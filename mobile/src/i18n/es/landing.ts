@@ -7,9 +7,6 @@ export const landing: Translation<typeof source> = {
   joinGroup: 'Unirse a un grupo',
   finePrint: 'Al continuar aceptas nuestros *Términos* y la *Política de privacidad*',
 
-  // 1.3.0 · the showcase in the phone
-  showcaseName: 'Sábado noche',
-  showcaseDeveloping: 'Revelado en',
-  showcaseDeveloped: 'Revelado',
-  showcaseA11y: 'LEFT en un teléfono: la cámara va gastando un carrete, se revela, y todas las fotos aparecen a la vez.',
+  // 1.3.0 · the moment's name in the phone
+  showcaseName: 'Escapada de invierno',
 };

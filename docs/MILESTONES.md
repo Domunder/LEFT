@@ -549,6 +549,10 @@ Schritte (jeder für sich fertig, typecheck + lint sauber):
    Entwicklung (verschwommene Abzüge, Countdown), Reveal (Abzüge werden
    nacheinander scharf). Dunkle Seite mit Glow statt Diashow; die
    Auth-Screens behalten die Diashow. Logo-Startanimation: nicht gebaut.
+   **Am selben Tag ersetzt (der User):** `LandingPhone` — nur ein Teil des
+   iPhones, das beim Öffnen von unten hereinfährt und hinter dem Text
+   ausläuft; darin die Kamera über einem Winterbild (Unsplash), ringsum
+   graue Suchermarken. Keine Schleife mehr. Nie auf einem Gerät.
 7. **Event-Einstellungen** als ein Sheet für den Host: Name, Ende
    (verlängern/verkürzen), Bild, Reveal. Ersetzt das Menü mit Rename / Change
    image. Look bleibt nach dem Start fest (ist ins JPEG gebacken).

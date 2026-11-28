@@ -1290,15 +1290,18 @@ A large soft light that **travels and dims through onboarding**.
 ## The photo backdrop
 
 **Since 1.3.0 (2026-11-28) Landing no longer uses it:** 01 stands on the dark
-page with `AmbientGlow`, and between the logo and the copy LEFT runs inside a
-tilted, floating iPhone (`components/ui/landing-showcase.tsx`, tokens
-`LandingShowcase`): the real `CameraMock` counts a roll down 24 → 20 with a
-shutter blink, the prints sit blurred under a countdown, then clear one after
-another — a loop of about ten seconds, stepped by a JS timer, only while the
-screen is focused. Reduced motion: the developed album, still and upright.
-The phone is sized from the room between the header and the copy. No start-up
-logo animation. **Not seen on a device.** The three auth screens still use
-the slideshow described here.
+page with `AmbientGlow`, and **only part of an iPhone** shows
+(`components/ui/landing-phone.tsx`, tokens `LandingPhone`; the user, the same
+day, replacing a tilted phone that looped camera → developing → reveal — do
+not bring the loop back): the phone rises from below on a spring when the
+screen opens, 70% of the screen wide, and runs on behind the copy, where a
+gradient takes it into the page. In it the real `CameraMock`, "24 left", over
+a snowy mountain photo (`assets/images/landing/`, Unsplash, credited there) in
+the Original look. Around it a viewfinder's marks in grey: four corner
+brackets and two crosses, fading in after the phone. It does nothing after
+that. Reduced motion: it fades in where it stands. No start-up logo animation.
+**Not seen on a device.** The three auth screens still use the slideshow
+described here.
 
 Landing (01, until 1.3.0) and the three auth screens sit on
 `components/ui/background-slideshow.tsx` (2026-11-16, replacing the looping

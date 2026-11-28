@@ -3,11 +3,11 @@
  *
  * App entry / marketing splash, and now the app's **only** way in.
  *
- * **Since 1.3.0 the app shows itself** (the user, replacing the full-bleed
- * photo slideshow here): between the logo and the copy LEFT runs inside a
- * tilted iPhone — the camera counts a roll down, the film develops, the prints
- * clear (`LandingShowcase`) — on the dark page with the ambient glow. The
- * auth screens keep the slideshow. A start-up logo animation was left out.
+ * **Since 1.3.0 there is no photo slideshow here** (the user): on the dark
+ * page with the ambient glow, part of an iPhone rises from below — LEFT's
+ * camera over a winter landscape — and runs on behind the copy, with a
+ * viewfinder's marks in grey around it (`LandingPhone`). It does nothing
+ * else. The auth screens keep the slideshow. No start-up logo animation.
  *
  * The logo header on top, and at
  * the bottom the three things a new user can do: sign in with Google, sign in
@@ -33,12 +33,11 @@
 import type { Session } from '@supabase/supabase-js';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AuthButton } from '@/components/ui/auth-button';
 import { AmbientGlow } from '@/components/ui/ambient-glow';
-import { LandingShowcase } from '@/components/ui/landing-showcase';
-import { phoneWidthFor } from '@/components/ui/phone-frame';
+import { LandingPhone } from '@/components/ui/landing-phone';
 import { PillButton } from '@/components/ui/pill-button';
 import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
@@ -48,7 +47,7 @@ import {
   Colors,
   LandingHeader,
   LandingPanel,
-  LandingShowcase as ShowcaseTokens,
+  LandingPhone as PhoneTokens,
   Spacing,
 } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
@@ -79,21 +78,14 @@ export default function LandingScreen() {
 
   const busy = phase.kind === 'signingIn';
 
-  // Where the showcase stands: under the header, above the copy.
+  // Where the phone stands: from under the header to a little behind the copy.
+  const { width } = useWindowDimensions();
   const [headerBottom, setHeaderBottom] = useState<number | null>(null);
   const [panelTop, setPanelTop] = useState<number | null>(null);
-  const room =
-    headerBottom !== null && panelTop !== null
-      ? panelTop - headerBottom - 2 * ShowcaseTokens.marginY
-      : 0;
+  const stageTop = headerBottom !== null ? headerBottom + PhoneTokens.marginY : 0;
+  const stageHeight = panelTop !== null ? panelTop + PhoneTokens.overlap - stageTop : 0;
   const stage =
-    headerBottom !== null && room > 0
-      ? {
-          top: headerBottom + ShowcaseTokens.marginY,
-          height: room,
-          phoneWidth: Math.floor(Math.min(ShowcaseTokens.maxWidth, phoneWidthFor(room))),
-        }
-      : null;
+    headerBottom !== null && stageHeight > 0 ? { top: stageTop, height: stageHeight } : null;
 
   /** Everything after a session exists — `hrefAfterSignIn()` in lib/entry.ts. */
   async function routeOnward(session: Session) {
@@ -150,7 +142,7 @@ export default function LandingScreen() {
 
   return (
     <Screen padded={false} edges={[]}>
-      <AmbientGlow preset={ShowcaseTokens.glow} />
+      <AmbientGlow preset={PhoneTokens.glow} />
 
       {/*
         The design's grain overlay (feTurbulence at 3.5%) is deliberately not
@@ -173,12 +165,12 @@ export default function LandingScreen() {
       </View>
 
       {/*
-        The phone takes the room between the header and the copy, whatever that
-        is on this device: sized once both are measured, never past its token.
+        Only part of the phone: it runs on behind the copy and dissolves there.
+        Placed once header and copy are measured, which is also when it rises.
       */}
       {stage ? (
-        <View style={[styles.stage, { top: stage.top, height: stage.height }]} pointerEvents="none">
-          <LandingShowcase width={stage.phoneWidth} />
+        <View style={[styles.stage, { top: stage.top }]} pointerEvents="none">
+          <LandingPhone width={width} height={stage.height} />
         </View>
       ) : null}
 
@@ -291,8 +283,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   panel: {
     position: 'absolute',

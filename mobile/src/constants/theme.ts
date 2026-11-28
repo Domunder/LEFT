@@ -1147,37 +1147,53 @@ export const FilmReady = {
 } as const;
 
 /**
- * 01's showcase (1.3.0): LEFT running inside the phone — camera, developing,
- * reveal. Sizes inside the phone are on `PhoneFrame`'s 402 pt canvas.
+ * 01's picture (1.3.0, 2026-11-28): part of an iPhone that rises from below,
+ * LEFT's camera over a winter landscape, with a viewfinder's marks in grey
+ * around it. Fractions are of the stage (header to copy) unless noted.
  */
-export const LandingShowcase = {
-  /** The roll the camera starts on, and how many frames it takes per loop. */
+export const LandingPhone = {
   roll: 24,
-  shots: 4,
-  /** One beat of the story. */
-  stepMs: 950,
-  /** Beats the developed album is held before the loop starts over. */
-  holdSteps: 4,
-  tiltDeg: -5,
-  floatMs: 3200,
-  floatTravel: 10,
-  flashOpacity: 0.85,
-  flashInMs: 60,
-  flashOutMs: 320,
-  columns: 3,
-  rows: 4,
-  gap: 6,
-  /** (402 - 4 gaps of 6) / 3. */
-  print: 126,
-  printRadius: 10,
-  blur: 36,
-  dim: 'rgba(16,16,16,0.45)',
-  revealMs: 520,
-  revealStaggerMs: 70,
-  header: { top: 74, paddingX: 22, bottom: 18, gap: 4, titleSize: 30, countGap: 10 },
-  /** The phone between the logo and the copy: never wider, and room around it. */
-  maxWidth: 230,
-  marginY: 18,
+  /** Neutral: the snow stays white. */
+  look: 'original',
+  /** The phone's width as a share of the screen's, and its ceiling. */
+  width: 0.7,
+  maxWidth: 320,
+  /** Room between the header and the phone's top edge. */
+  top: 14,
+  /** Room between the header and the stage. */
+  marginY: 12,
+  /** How far the stage reaches down behind the copy. */
+  overlap: 48,
+  /** The rise: how far below it starts, as a share of the stage's height. */
+  travel: 0.6,
+  delayMs: 160,
+  spring: { dampingRatio: 0.9, duration: 1100 },
+  /** The phone is fully opaque after this share of the way (1 / value). */
+  fadeInBy: 3,
+  /** Reduced motion: a fade in place. */
+  fadeMs: 420,
+  /** The phone's lower part going into the page. */
+  fade: {
+    share: 0.5,
+    colors: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.82)', '#101010'],
+    locations: [0, 0.6, 1],
+  },
+  marks: {
+    color: 'rgba(240,237,232,0.26)',
+    stroke: 1.5,
+    /** A corner bracket's arm. */
+    arm: 22,
+    /** A cross's width and height. */
+    cross: 12,
+    /** From the screen's side edges. */
+    inset: 22,
+    /** The lower brackets stand this far above the stage's bottom edge. */
+    bottom: 64,
+    /** The crosses, down the stage. */
+    crossAt: 0.36,
+    delayMs: 700,
+    fadeMs: 600,
+  },
   /** The glow behind the phone. */
   glow: 'films',
 } as const;
