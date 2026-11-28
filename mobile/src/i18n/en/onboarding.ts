@@ -81,9 +81,6 @@ export const onboarding = {
   // 05.1 · 1.3.0: the price beside the group, the mock camera, "film is ready"
   priceFree: 'Free',
   cameraMockA11y: 'The camera your guests get: {roll}',
-  readyHeadline: 'Your film is *ready.*',
-  readyBody: 'This is the invitation your guests open.',
-  readyCta: 'Invite your guests',
 
   // 1.3.0 · reveal modes
   revealHeadline: 'When should we *reveal the photos?*',

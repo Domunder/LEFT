@@ -79,6 +79,18 @@ export type OnboardingDraft = {
    * undefined (never asked) — off is the default. Free: it never prices the event.
    */
   missionsPerGuest?: number | null;
+  /**
+   * Set while an existing event is being edited with the creation steps
+   * (`lib/event-edit.ts`): a step saves and goes back instead of going on.
+   */
+  edit?: {
+    eventId: string;
+    status: 'setup' | 'live' | 'developed';
+    /** The end the event had when editing began (ISO). */
+    endsAt: string;
+    /** The tier the event has paid for; null is the free plan. */
+    unlockedProductId: string | null;
+  };
 };
 
 /** Why a draft cannot be turned into an event yet. */

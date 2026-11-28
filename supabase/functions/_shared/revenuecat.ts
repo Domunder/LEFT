@@ -49,6 +49,49 @@ export async function maxMembersFor(supabaseUrl: string, productId: string): Pro
   return resolved;
 }
 
+/**
+ * What a product is worth in the ledger: an event unlock (`maxMembers`) or an
+ * upgrade of an existing event (`upgradeSteps`, one to three tiers). Exactly one
+ * of the two is set — the table's check constraint insists on it.
+ */
+export type ProductGrant =
+  | { maxMembers: number; upgradeSteps: null }
+  | { maxMembers: null; upgradeSteps: number };
+
+const upgradeStepsCache = new Map<string, number | null>();
+
+/**
+ * The grant behind a product id, or null for a product that is not ours.
+ *
+ * The unlock table is asked first, so the four event products take exactly the
+ * path they always did. Only an id it does not know is then asked about as an
+ * upgrade (`public.upgrade_tier_steps()`, 1.3.0).
+ *
+ * A database from before that migration has no such function (PostgREST's
+ * PGRST202). That is "not an upgrade", not a failure: the functions may be
+ * deployed ahead of the migration, and an unknown product must still be
+ * answered 200 by the webhook rather than retried five times.
+ */
+export async function grantFor(supabaseUrl: string, productId: string): Promise<ProductGrant | null> {
+  const maxMembers = await maxMembersFor(supabaseUrl, productId);
+  if (maxMembers) return { maxMembers, upgradeSteps: null };
+
+  let steps = upgradeStepsCache.get(productId);
+
+  if (steps === undefined) {
+    const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { data, error } = await admin.rpc('upgrade_tier_steps', { p_product_id: productId });
+
+    if (error && error.code !== 'PGRST202') throw error;
+    if (error) console.warn('upgrade_tier_steps() is missing — is the event_plan migration applied?');
+
+    steps = typeof data === 'number' ? data : null;
+    upgradeStepsCache.set(productId, steps);
+  }
+
+  return steps ? { maxMembers: null, upgradeSteps: steps } : null;
+}
+
 /** One purchase as /v1/subscribers reports it, under `non_subscriptions[productId]`. */
 export type RcPurchase = {
   id?: string;
@@ -122,7 +165,7 @@ export async function recordPurchase(
   userId: string,
   productId: string,
   transactionId: string,
-  maxMembers: number,
+  grant: ProductGrant,
   purchase: RcPurchase
 ): Promise<boolean> {
   const admin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -131,7 +174,10 @@ export async function recordPurchase(
     user_id: userId,
     product_id: productId,
     store_transaction_id: transactionId,
-    max_members: maxMembers,
+    max_members: grant.maxMembers,
+    // Left out for an unlock, so this insert also works on a database from
+    // before the column existed.
+    ...(grant.upgradeSteps ? { upgrade_steps: grant.upgradeSteps } : {}),
     environment: purchase.is_sandbox ? 'SANDBOX' : 'PRODUCTION',
     store: purchase.store ?? null,
     purchased_at: purchase.purchase_date ?? new Date().toISOString(),
@@ -146,7 +192,7 @@ export async function recordPurchase(
 /**
  * Find one transaction in RevenueCat's records and write it to the ledger.
  *
- * `create-event`'s path: the client has just paid and named the transaction, and
+ * `create-event`'s and `upgrade-event`'s path: the client has just paid and named the transaction, and
  * the webhook has almost certainly not landed yet. Throws when RevenueCat has no
  * such transaction for this user — which is what stops a modified client from
  * inventing an id.
@@ -172,13 +218,13 @@ export async function reconcileTransaction(
     const match = purchases.find((p) => transactionIdsOf(p).includes(transactionId));
     if (!match) continue;
 
-    const maxMembers = await maxMembersFor(supabaseUrl, productId);
-    if (!maxMembers) continue;
+    const grant = await grantFor(supabaseUrl, productId);
+    if (!grant) continue;
 
     const ledgerId = ledgerIdOf(match);
     if (!ledgerId) continue;
 
-    await recordPurchase(supabaseUrl, userId, productId, ledgerId, maxMembers, match);
+    await recordPurchase(supabaseUrl, userId, productId, ledgerId, grant, match);
     return ledgerId;
   }
 
@@ -206,14 +252,14 @@ export async function restoreAllPurchases(
   for (const [productId, purchases] of Object.entries(byProduct)) {
     if (!Array.isArray(purchases)) continue;
 
-    const maxMembers = await maxMembersFor(supabaseUrl, productId);
-    if (!maxMembers) continue;
+    const grant = await grantFor(supabaseUrl, productId);
+    if (!grant) continue;
 
     for (const purchase of purchases) {
       const transactionId = ledgerIdOf(purchase);
       if (!transactionId) continue;
 
-      if (await recordPurchase(supabaseUrl, userId, productId, transactionId, maxMembers, purchase)) {
+      if (await recordPurchase(supabaseUrl, userId, productId, transactionId, grant, purchase)) {
         restored++;
       }
     }

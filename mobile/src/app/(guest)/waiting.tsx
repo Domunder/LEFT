@@ -233,6 +233,16 @@ export default function WaitingScreen() {
           {event && ends ? (
             <>
               <View style={styles.facts}>
+                {/* The automatic start (2026-11-28); this screen only shows before it. */}
+                {event.starts_at ? (
+                  <Fact
+                    icon="play"
+                    label={t('guest.starts', {
+                      date: formatEndDate(new Date(event.starts_at)),
+                      time: formatEndTime(new Date(event.starts_at)),
+                    })}
+                  />
+                ) : null}
                 <Fact
                   icon="camera"
                   label={
@@ -309,8 +319,8 @@ export default function WaitingScreen() {
             scale={GlassTokens.pressScale}
             onPress={() =>
               router.push({
-                pathname: '/(host)/invite',
-                params: { eventId: event.id, from: 'waiting' },
+                pathname: '/invite-sheet',
+                params: { eventId: event.id },
               })
             }>
             <Glass radius={GlassTokens.buttonSize / 2} interactive style={styles.qr}>

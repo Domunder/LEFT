@@ -77,9 +77,6 @@ export const onboarding: Translation<typeof source> = {
   // 05.1 · 1.3.0: the price beside the group, the mock camera, "film is ready"
   priceFree: 'Gratuit',
   cameraMockA11y: 'L’appareil de tes invités : {roll}',
-  readyHeadline: 'Ta pellicule est *prête.*',
-  readyBody: 'Voici l’invitation que tes invités ouvrent.',
-  readyCta: 'Inviter tes invités',
 
   // 1.3.0 · reveal modes
   revealHeadline: 'Quand devons-nous *révéler les photos ?*',

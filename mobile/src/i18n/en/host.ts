@@ -22,7 +22,6 @@ export const host = {
 
   // 10 · Your group
   showQr: 'Show the invite QR code',
-  groupEyebrow: 'Your Group',
   groupHeadline: {
     one: '*{count}*/{capacity} people\nhas joined.',
     other: '*{count}*/{capacity} people\nhave joined.',
@@ -30,6 +29,7 @@ export const host = {
   loadingGroup: 'Loading your group…',
   groupLoadFailed: 'Couldn’t load your group.\nCheck your connection and try again.',
   waitingForMembers: 'Waiting for members…',
+  joinedBadge: '{count}/{capacity} joined',
   groupFull: 'Group is full',
   spotsLeft: { one: '{count} spot left', other: '{count} spots left' },
   alreadyEnded: 'This event has already ended.',
@@ -42,6 +42,8 @@ export const host = {
   start: 'Start',
   starting: 'Starting…',
   startEvent: 'Start the Event',
+  startsAuto: 'Starts automatically {until}',
+  startNow: 'Start now',
 
   // Change image
   coverFailed: "Couldn't change the image",
@@ -60,14 +62,16 @@ export const host = {
 
   // 1.3.0 · event settings
   settingsTitle: 'Event settings',
+  settingsDates: 'Start and end',
+  settingsPlanValue: 'Up to {count} people · {roll} photos',
+  settingsFixedNote: 'Look, reveal and the automatic start are fixed once the event runs.',
+  settingsLook: 'Look',
+  settingsPlan: 'Group and roll',
+  settingsPlanSave: 'Save',
+  settingsPlanUpgrade: 'Upgrade · {price}',
   settingsName: 'Name',
-  settingsEnds: 'Ends',
   settingsEndOver: 'The event is over.',
-  settingsEndMinusHour: '1 hour earlier',
-  settingsEndPlusHour: '1 hour later',
-  settingsEndPlusDay: '1 day later',
   settingsReveal: 'Photos show',
-  settingsRevealFixed: 'Fixed since the event started.',
   settingsInvitation: 'Invitation image',
 
   // 1.3.0 · the guest book switch

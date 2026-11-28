@@ -58,6 +58,58 @@ export function tierFor(maxMembers: number, rollSize: RollSize): EventTier | nul
   return TIERS.find((tier) => tier.maxMembers >= maxMembers) ?? TIERS[TIERS.length - 1];
 }
 
+/** The tier a product id names, or null — for ids the server hands back (`event_plan_quote()`). */
+export function tierOfProduct(productId: string | null | undefined): EventTier | null {
+  return TIERS.find((tier) => tier.productId === productId) ?? null;
+}
+
+/** Something the store sells for an event that already exists. */
+export type PlanPurchase = {
+  productId: string;
+  /** Display price. Never charged from here — the store's own price is. */
+  price: string;
+};
+
+/**
+ * The upgrade consumables: the difference between two paid tiers, one, two or
+ * three tiers up. Mirrors `public.upgrade_tier_steps()`.
+ *
+ * The display prices are the tier prices' differences as the stores round
+ * them; the amounts themselves are set in the stores.
+ */
+export const UPGRADES: readonly PlanPurchase[] = [
+  { productId: 'left_upgrade_5', price: '$4.99' },
+  { productId: 'left_upgrade_10', price: '$9.99' },
+  { productId: 'left_upgrade_15', price: '$14.99' },
+];
+
+/**
+ * What a host buys to take an event from the tier it has unlocked to the tier
+ * a new plan needs — null when the plan is already covered.
+ *
+ * Mirrors `public.upgrade_product()`: a free event (`currentTier` null) buys
+ * the needed tier's own product; a paid one buys the difference. A display
+ * mirror like everything here — `set_event_plan()` decides, and
+ * `getPlanQuote()` asks the server which product it will accept.
+ */
+export function upgradeFor(currentTier: EventTier | null, neededTier: EventTier): PlanPurchase | null {
+  if (!currentTier) return { productId: neededTier.productId, price: neededTier.price };
+
+  const steps = TIERS.indexOf(neededTier) - TIERS.indexOf(currentTier);
+  if (steps <= 0) return null;
+
+  return UPGRADES[steps - 1] ?? null;
+}
+
+/** The display price of anything the store sells here, or null for an unknown id. */
+export function priceOfProduct(productId: string): string | null {
+  return (
+    tierOfProduct(productId)?.price ??
+    UPGRADES.find((upgrade) => upgrade.productId === productId)?.price ??
+    null
+  );
+}
+
 /** The paid CTA. Names the price: a button that opens a store sheet must. */
 export function ctaLabel(tier: EventTier): string {
   return t('onboarding.ctaPaid', { price: tier.price });

@@ -536,6 +536,84 @@ export const Invite = {
   },
 } as const;
 
+/**
+ * The invite sheet (2026-11-28): QR, link, Share and Save in a native bottom
+ * sheet. The buttons are glass capsules.
+ */
+export const InviteSheet = {
+  /** Under the grabber. */
+  paddingTop: 30,
+  /** Added to the home indicator's inset. */
+  paddingBottom: 4,
+  headlineTop: 6,
+  /** Headline -> the code. */
+  headGap: 22,
+  linkTop: 14,
+  actionsTop: 20,
+  action: {
+    height: 52,
+    gap: 10,
+    icon: 17,
+    iconGap: 8,
+    disabledOpacity: 0.4,
+  },
+} as const;
+
+/**
+ * 10's bubbles (2026-11-28): the people who joined, on a honeycomb that can
+ * be moved around inside the viewfinder, largest in the middle of the frame.
+ */
+export const MemberBubbles = {
+  /** The distance between two cells never grows past this. */
+  step: 74,
+  /** A bubble's diameter, as a share of that distance. */
+  fill: 0.84,
+  /** Initials are drawn from this diameter up, at this share of it. */
+  initialsFrom: 24,
+  initialsShare: 0.32,
+  /** Two fingers zoom in as far as this. */
+  maxZoom: 2.6,
+  /** How far the field can be moved, each way. */
+  wiggle: 34,
+  /** A bubble at the frame's edge: this size and this visible. */
+  edgeScale: 0.62,
+  edgeOpacity: 0.7,
+  /** Where "the edge" is, as a share of half the frame's smaller side. */
+  reach: 1.25,
+  /** A drag past the field's edge moves it by this share. */
+  resist: 0.3,
+  bg: 'rgba(255,255,255,0.1)',
+  border: 'rgba(255,255,255,0.18)',
+  hitSlop: 6,
+  /** The name over a tapped bubble. */
+  label: {
+    ms: 2400,
+    gap: 6,
+    width: 180,
+    bg: '#f0ede8',
+    text: '#101010',
+    paddingX: 10,
+    paddingY: 5,
+    radius: 11,
+  },
+  /** A new bubble: a spring with a little bounce. */
+  plop: { dampingRatio: 0.55, duration: 520 },
+  fadeMs: 200,
+  /** The rings leaving the lone host's bubble. */
+  ping: { ms: 2200, reach: 2.6, opacity: 0.5, color: 'rgba(240,237,232,0.5)' },
+} as const;
+
+/** 20's language wheel in its sheet (2026-11-28). */
+export const LanguageSheet = {
+  paddingTop: 30,
+  paddingBottom: 10,
+  headGap: 12,
+  columnWidth: 240,
+  ctaTop: 14,
+  /** The language changes this long after the sheet was closed. */
+  applyAfterMs: 350,
+} as const;
+
 export const Shadows = {
   /** Primary pill: inset top highlight + drop shadow. RN has no inset shadow, so
    *  the highlight is rendered as a separate overlay view inside PillButton. */
@@ -859,6 +937,37 @@ export const JoinSheet = {
  * 10 · Your Group — the roster chips, the spots-left pill and the screen's spacing.
  */
 export const Group = {
+  /** Between the settings and the QR button in the header. */
+  headerButtonGap: 10,
+  /**
+   * 10's viewfinder (2026-11-28): the landing's frame marks around the count
+   * of people who joined.
+   */
+  finder: {
+    minHeight: 200,
+    color: 'rgba(240,237,232,0.26)',
+    stroke: 1.5,
+    arm: 22,
+    /** Room for the name tag above the bubbles. */
+    bodyTop: 40,
+    /** Frame -> what follows. */
+    bottom: 20,
+    /** The waiting line -> the badge -> the frame's lower edge. */
+    footGap: 10,
+    footInset: 14,
+    /** "Waiting for members" and its three dots. */
+    dots: { size: 4, gap: 5, dim: 0.25, ms: 1200 },
+    /** The name tag, in from the top corners. */
+    tagInset: 10,
+    tagGap: 8,
+    light: 7,
+    lightDim: 0.3,
+    lightMs: 900,
+  },
+  /** "Starts automatically in 2 h" above the Missions row. */
+  start: { icon: 16, gap: 10, bottom: 14 },
+  /** How often 10 re-reads an event with a planned start. */
+  startPollMs: 15_000,
   /** The artboard's `padding: 58px 28px 40px`. */
   paddingBottom: 40,
   /** Header row -> eyebrow. */
@@ -1232,15 +1341,6 @@ export const RollSetup = {
   footnoteGap: 4,
 } as const;
 
-/** "Your film is ready" — the sheet after an event was created (1.3.0). */
-export const FilmReady = {
-  cardHeight: 290,
-  cardRadius: 22,
-  cardBorder: 'rgba(255,255,255,0.1)',
-  textGap: 6,
-  ctaGap: 6,
-} as const;
-
 /** 02's name suggestions (2026-11-28): a quiet row of pills under the field. */
 export const EventName = {
   suggestionsTop: 22,
@@ -1371,17 +1471,27 @@ export const Guestbook = {
 
 /** Event settings (1.3.0) — the host's sheet: name, end, reveal, invitation. */
 export const EventSettings = {
+  /** Back button -> title -> the name field. */
+  headerGap: 28,
+  titleGap: 20,
+  paddingBottom: 32,
   loadingHeight: 160,
-  sectionTop: 10,
-  sectionGap: 4,
-  pillGap: 8,
-  pillTop: 8,
+  /** Name field -> the list. */
+  cardTop: 22,
+  card: {
+    radius: 20,
+    paddingX: 16,
+    border: 'rgba(255,255,255,0.1)',
+    bg: 'rgba(255,255,255,0.04)',
+  },
   rowIcon: 17,
-  rowGap: 12,
-  rowPaddingY: 16,
-  errorHeight: 18,
-  /** The guest book's switch row. */
-  switchTop: 18,
+  rowGap: 14,
+  rowPaddingY: 15,
+  /** A row's label -> its current value. */
+  valueGap: 3,
+  /** A row the server would refuse. */
+  disabledOpacity: 0.45,
+  noteTop: 12,
 } as const;
 
 /** 04.2 · When the photos show (1.3.0): three prints, a caption, three choices. */
@@ -2105,6 +2215,9 @@ export const Settings = {
   },
 
   row: {
+    /** The glyph in front of a row's label. */
+    iconSize: 17,
+    iconGap: 12,
     paddingY: 16,
     paddingX: 18,
     labelSize: 14,

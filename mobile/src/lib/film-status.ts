@@ -22,7 +22,7 @@ import { isDeveloped, type Event } from './events';
 
 /** The route a card opens, matching where that event's flow actually continues. */
 export type FilmDestination =
-  | { pathname: '/(host)/invite'; params: { eventId: string } }
+  | { pathname: '/(host)/group'; params: { eventId: string } }
   | { pathname: '/(guest)/waiting'; params: { eventId: string } }
   | { pathname: '/(capture)/camera'; params: { eventId: string } }
   | { pathname: '/(library)/album/[id]'; params: { id: string } };
@@ -107,7 +107,7 @@ export function destinationFor(event: Event, userId: string | undefined): FilmDe
   switch (event.status) {
     case 'setup':
       return event.host_id === userId
-        ? { pathname: '/(host)/invite', params: { eventId: event.id } }
+        ? { pathname: '/(host)/group', params: { eventId: event.id } }
         : { pathname: '/(guest)/waiting', params: { eventId: event.id } };
     case 'live':
       // Past ends_at the photos are already readable, whatever the status says.

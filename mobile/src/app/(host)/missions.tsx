@@ -605,8 +605,10 @@ export default function MissionsScreen() {
             />
           }>
           <Intro
+            // Off: the empty state below explains and offers the one button.
+            bare={!missionsOn}
             right={
-              !locked ? (
+              !locked && missionsOn ? (
                 <ToggleSwitch
                   value={missionsOn}
                   disabled={pendingPerGuest !== undefined || selecting}
@@ -835,7 +837,7 @@ export default function MissionsScreen() {
 // ---------------------------------------------------------------------------
 
 /** The headline and its one line, the same in every state. */
-function Intro({ right }: { right?: React.ReactNode }) {
+function Intro({ right, bare = false }: { right?: React.ReactNode; bare?: boolean }) {
   return (
     <>
       <View style={styles.titleRow}>
@@ -844,9 +846,11 @@ function Intro({ right }: { right?: React.ReactNode }) {
         </Display>
         {right}
       </View>
-      <Body small color={Colors.textDim} style={styles.intro}>
-        {t('missions.intro')}
-      </Body>
+      {bare ? null : (
+        <Body small color={Colors.textDim} style={styles.intro}>
+          {t('missions.intro')}
+        </Body>
+      )}
     </>
   );
 }

@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components/ui/toast-host';
 import { startAnalytics } from '@/lib/analytics';
 import { getSession } from '@/lib/auth';
 import { adoptClipSession } from '@/lib/clip-handoff';
+import { getEvent } from '@/lib/events';
 import { OnboardingProvider } from '@/lib/onboarding-draft';
 import { onPushOpened, syncPush } from '@/lib/push';
 import { isSupabaseConfigured } from '@/lib/supabase';
@@ -197,7 +198,10 @@ export default function RootLayout() {
 
   /*
     A tapped notification opens what it was about: the album for "developed",
-    the camera for the reminder. Subscribed only once the Stack is mounted, for
+    the camera for the reminder, and for "Markus joined …" the host's group
+    while the event waits to start — the camera once it runs. That one has to
+    ask where the event stands; if it cannot, the camera is the answer, and it
+    knows what to do with an event in any state. Subscribed only once the Stack is mounted, for
     the reason given on `redirectTo`; a notification that launched the app is
     delivered here too, after the returning-user redirect, so it lands on top.
   */
@@ -207,6 +211,17 @@ export default function RootLayout() {
     return onPushOpened(({ eventId, kind }) => {
       if (kind === 'developed') {
         router.push({ pathname: '/(library)/album/[id]', params: { id: eventId } });
+      } else if (kind === 'member_joined') {
+        void getEvent(eventId)
+          .then((event) => event.status === 'setup')
+          .catch(() => false)
+          .then((waiting) => {
+            router.push(
+              waiting
+                ? { pathname: '/(host)/group', params: { eventId } }
+                : { pathname: '/(capture)/camera', params: { eventId } }
+            );
+          });
       } else {
         router.push({ pathname: '/(capture)/camera', params: { eventId } });
       }
@@ -258,6 +273,26 @@ export default function RootLayout() {
               */}
               <Stack.Screen
                 name="time-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
+              <Stack.Screen
+                name="invite-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
+              <Stack.Screen
+                name="language-sheet"
                 options={{
                   presentation: 'formSheet',
                   sheetAllowedDetents: 'fitToContents',

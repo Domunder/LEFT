@@ -13,6 +13,8 @@ export const settings: Translation<typeof source> = {
   notifyDevelopedA11y: 'Avisarme cuando se revelen las fotos de un evento',
   notifyReminder: 'Recordatorio antes del final',
   notifyReminderA11y: 'Recordármelo una hora antes de que termine un evento',
+  notifyJoins: 'Nuevos invitados',
+  notifyJoinsA11y: 'Avisarme cuando alguien se una a uno de mis eventos',
   pushOffTitle: 'Las notificaciones están desactivadas',
   pushOffBody: 'Actívalas en Ajustes.',
   privacy: 'Privacidad',

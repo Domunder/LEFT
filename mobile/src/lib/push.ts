@@ -1,10 +1,11 @@
 /**
  * Push notifications: this phone's token, and the permission that makes it.
  *
- * Two messages exist, both sent by the server (`send-notifications`): "your
- * photos are developed" and a reminder about an hour before an event ends. The
- * app's part is small — get a token, hand it to the server together with 20's
- * two switches, and take it back on sign-out.
+ * Three messages exist, all sent by the server (`send-notifications`): "your
+ * photos are developed", a reminder about an hour before an event ends, and —
+ * to a host only — "Markus joined …". The app's part is small — get a token,
+ * hand it to the server together with 20's three switches, and take it back
+ * on sign-out.
  *
  * **`expo-notifications` is required lazily, inside the calls.** A dev build
  * made before the package was added has no native module for it, and a
@@ -142,6 +143,7 @@ export async function syncPush({ ask }: { ask: boolean }): Promise<PushStatus> {
       p_platform: Platform.OS === 'android' ? 'android' : 'ios',
       p_notify_developed: prefs.developed,
       p_notify_reminder: prefs.reminder,
+      p_notify_joins: prefs.joins,
     });
     if (error) return 'unavailable';
 
@@ -192,12 +194,15 @@ export async function unregisterPush(): Promise<void> {
 }
 
 /** Where a tapped notification leads. Null for anything this app did not send. */
-export type PushTarget = { eventId: string; kind: 'developed' | 'ending_soon' };
+export type PushTarget = {
+  eventId: string;
+  kind: 'developed' | 'ending_soon' | 'member_joined';
+};
 
 function targetFrom(data: unknown): PushTarget | null {
   const { eventId, kind } = (data ?? {}) as { eventId?: unknown; kind?: unknown };
   if (typeof eventId !== 'string' || !eventId) return null;
-  if (kind !== 'developed' && kind !== 'ending_soon') return null;
+  if (kind !== 'developed' && kind !== 'ending_soon' && kind !== 'member_joined') return null;
   return { eventId, kind };
 }
 

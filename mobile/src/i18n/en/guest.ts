@@ -42,6 +42,7 @@ export const guest = {
   rollEach: { one: '{count} photo each', other: '{count} photos each' },
   rollEachUnlimited: 'Unlimited photos each',
   develops: 'Develops {date} at {time}',
+  starts: 'Starts {date}, {time}',
   onListAs: "You are {name} on the host's list.",
   listHint: 'The host planned something for some of you by name.',
   changeName: 'Change your name',

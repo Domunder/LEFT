@@ -13,6 +13,7 @@
 
 import { Children, cloneElement, isValidElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
+import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Label } from '@/components/ui/typography';
@@ -51,6 +52,8 @@ export function SettingsGroup({ title, children }: SettingsGroupProps) {
 
 type SettingsListRowProps = {
   label: string;
+  /** A glyph in front of the label (2026-11-28, the user: every row has one). */
+  icon?: React.ComponentProps<typeof Feather>['name'];
   /** The control on the right — a ToggleSwitch. Omit for a tappable row. */
   children?: ReactNode;
   /** Makes the whole row a button. Mutually exclusive with `children` in practice. */
@@ -75,6 +78,7 @@ type SettingsListRowProps = {
 
 export function SettingsListRow({
   label,
+  icon,
   children,
   onPress,
   destructive,
@@ -83,7 +87,16 @@ export function SettingsListRow({
 }: SettingsListRowProps) {
   const content = (
     <>
-      <Text style={[styles.label, destructive && styles.destructive]}>{label}</Text>
+      <View style={styles.lead}>
+        {icon ? (
+          <Feather
+            name={icon}
+            size={Settings.row.iconSize}
+            color={destructive ? Colors.destructive : Colors.textMuted}
+          />
+        ) : null}
+        <Text style={[styles.label, destructive && styles.destructive]}>{label}</Text>
+      </View>
       {children}
     </>
   );
@@ -144,9 +157,17 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Settings.group.divider,
   },
+  // Icon and label together, so the control stays at the row's far end.
+  lead: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Settings.row.iconGap,
+  },
   label: {
     ...Typography.settingsRow,
     color: Colors.textStrong,
+    flexShrink: 1,
   },
   destructive: {
     color: Colors.destructive,

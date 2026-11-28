@@ -25,8 +25,9 @@
  *    a reference; it stood small beside the cards before): the event's
  *    picture, its name and 13's own counter, which rolls to the picked
  *    number. The six rolls are one row under it.
- *  - After the event exists a sheet says "Your film is ready" with the
- *    invitation (`FilmReadySheet`), and its button goes on to 09.
+ *  - After the event exists the host lands on 10 with the QR sheet open
+ *    (`invite-sheet`; 2026-11-28, the user — "Your film is ready" and the
+ *    full-screen 09 are gone).
  *
  * **Missions are not asked here** (2026-11-28, the user; a switch stood under
  * the roll since 2026-11-17). An event is created with missions off, and the
@@ -49,9 +50,7 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-n
 import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { CameraMock } from '@/components/ui/camera-mock';
-import { FilmReadySheet } from '@/components/ui/film-ready-sheet';
 import { GroupSegments } from '@/components/ui/group-segments';
-import type { InviteContent } from '@/components/ui/invite-card';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { PillButton } from '@/components/ui/pill-button';
 import { RollChoices } from '@/components/ui/roll-choices';
@@ -74,12 +73,16 @@ import {
 import { Typography } from '@/constants/typography';
 import { useEventCreation, type CreationPhase } from '@/hooks/use-event-creation';
 import { t } from '@/i18n';
-import { getSession, resolveDisplayName } from '@/lib/auth';
-import { setEventReveal } from '@/lib/events';
+import { setEventReveal, setEventStart } from '@/lib/events';
 import { applyCover, choiceSource, DEFAULT_COVER } from '@/lib/event-cover';
 import { draftToCreateEventInput, useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
 import { DEFAULT_GROUP_SIZE, DEFAULT_ROLL_SIZE, rollWords, type RollSize } from '@/lib/roll';
-import { ctaLabel, tierFor, type EventTier } from '@/lib/tiers';
+import { messageFor } from '@/lib/auth-errors';
+import { changeEventPlan, PurchaseCancelledError, type PlanChangePhase } from '@/lib/purchases';
+import { ctaLabel, tierFor, tierOfProduct, upgradeFor, type EventTier } from '@/lib/tiers';
+
+/** A start closer than this is "now": the host starts the event on 10. */
+const START_MARGIN_MS = 60_000;
 
 const EASING = Easing.bezier(...Motion.bezier).factory();
 
@@ -146,11 +149,34 @@ export default function GroupSizeScreen() {
     name: draft.filmName?.trim() || t('onboarding.inviteNameFallback'),
   }));
 
-  /** The created event and its invitation: the "film is ready" sheet is up. */
-  const [ready, setReady] = useState<{ eventId: string; invite: InviteContent } | null>(null);
+  /** The event exists and this screen is on its way out: no second create. */
+  const [created, setCreated] = useState(false);
 
   // A mirror of the server's rule, for the copy and the button only.
   const tier = tierFor(groupSize, rollSize);
+
+  /*
+    Editing an existing event (`lib/event-edit.ts`): the same two questions,
+    saved with `changeEventPlan()`. What the event has not paid for yet costs
+    the difference, named on the button.
+  */
+  const edit = draft.edit ?? null;
+  const [planPhase, setPlanPhase] = useState<PlanChangePhase | 'idle' | null>(null);
+  const upgrade = edit && tier ? upgradeFor(tierOfProduct(edit.unlockedProductId), tier) : null;
+
+  async function savePlan() {
+    if (!edit || planPhase !== null) return;
+    setPlanPhase('idle');
+    try {
+      await changeEventPlan(edit.eventId, { maxMembers: groupSize, rollSize }, setPlanPhase);
+      haptic.success();
+      router.back();
+    } catch (e) {
+      // A dismissed store sheet is not an error: back to the choices.
+      if (!(e instanceof PurchaseCancelledError)) creation.fail(messageFor(e));
+      setPlanPhase(null);
+    }
+  }
 
   const { width: windowWidth } = useWindowDimensions();
   const phoneWidth = Math.min(
@@ -173,6 +199,10 @@ export default function GroupSizeScreen() {
 
   async function handleContinue() {
     if (creation.busy) return;
+    if (edit) {
+      void savePlan();
+      return;
+    }
 
     // Missions start off; the host turns them on from 10.
     const chosen = { maxMembers: groupSize, rollSize, missionsPerGuest: null };
@@ -223,38 +253,22 @@ export default function GroupSizeScreen() {
       await setEventReveal(event.id, draft.reveal).catch(() => undefined);
     }
 
-    // Whose invitation it is. Best effort: without a name the chip is left out.
-    const hostName = await getSession()
-      .then((session) => (session?.user ? resolveDisplayName(session.user) : null))
-      .catch(() => null);
+    // The automatic start (2026-11-28). Best effort: without it the host starts
+    // the event by hand, as before. A start that is already here is not sent —
+    // the server refuses a time that is not in the future.
+    if (draft.startsAt && draft.startsAt.getTime() > Date.now() + START_MARGIN_MS) {
+      await setEventStart(event.id, draft.startsAt).catch(() => undefined);
+    }
 
     // Load-bearing: the draft outlives this group, so without it the next event
     // starts prefilled with this one's answers.
     reset();
 
-    // One beat before the QR (1.3.0): the invitation, and "Your film is ready".
-    setReady({
-      eventId: event.id,
-      invite: {
-        look: event.look,
-        source: scene.source,
-        name: event.name,
-        hostName,
-        endsAt: new Date(event.ends_at),
-        rollSize: event.roll_size,
-        reveal: draft.reveal,
-      },
-    });
-  }
+    setCreated(true);
 
-  // On to the QR: the host plans missions from 10's Missions row while guests
-  // join, until the start. 09 reads
-  // `eventId`; it falls back to the newest event only when missing.
-  function goToInvite() {
-    if (!ready) return;
-    const { eventId } = ready;
-    setReady(null);
-    router.replace({ pathname: '/(host)/invite', params: { eventId } });
+    // On to Your group with the QR sheet open over it (2026-11-28, the user;
+    // "Your film is ready" and the full-screen 09 stood here before).
+    router.replace({ pathname: '/(host)/group', params: { eventId: event.id, invite: '1' } });
   }
 
   return (
@@ -300,7 +314,13 @@ export default function GroupSizeScreen() {
               key={tier?.price ?? 'free'}
               entering={FadeIn.duration(Motion.duration)}
               style={[styles.priceTag, !tier && styles.priceFree]}>
-              {tier ? tier.price : t('onboarding.priceFree')}
+              {edit
+                ? upgrade
+                  ? `+ ${upgrade.price}`
+                  : ''
+                : tier
+                  ? tier.price
+                  : t('onboarding.priceFree')}
             </Animated.Text>
           </View>
 
@@ -365,13 +385,24 @@ export default function GroupSizeScreen() {
       )}
 
       <PillButton
-        label={ctaFor(creation.phase.kind, tier)}
+        label={
+          edit
+            ? planPhase === 'purchasing'
+              ? t('onboarding.ctaOpeningStore')
+              : planPhase === 'settling'
+                ? t('onboarding.ctaConfirming')
+                : planPhase !== null
+                  ? t('onboarding.ctaWorking')
+                  : upgrade
+                    ? t('host.settingsPlanUpgrade', { price: upgrade.price })
+                    : t('common.save')
+            : ctaFor(creation.phase.kind, tier)
+        }
         onPress={() => void handleContinue()}
-        disabled={creation.busy || ready !== null}
+        disabled={creation.busy || created || planPhase !== null}
         style={styles.cta}
       />
 
-      <FilmReadySheet content={ready?.invite ?? null} onContinue={goToInvite} />
     </Screen>
   );
 }

@@ -2,7 +2,7 @@
  * A moment's menu (2026-11-21, the user) — opened by a long press on a
  * Moments card and by the album's ••• button.
  *
- *  - The host: **Event settings** (1.3.0: one sheet, `(modals)/event-settings`,
+ *  - The host: **Event settings** (1.3.0: one sheet, `(host)/event-settings`,
  *    for name, end, reveal and the invitation image — it replaces "Rename"
  *    and "Change image", and with them the iOS-only `Alert.prompt`) and
  *    Delete. Delete is for everyone and asks first, naming
@@ -112,7 +112,7 @@ export function useMomentActions({ onGone }: Handlers) {
               label: t('library.menuSettings'),
               run: () =>
                 router.push({
-                  pathname: '/(modals)/event-settings',
+                  pathname: '/(host)/event-settings',
                   params: { eventId: target.event.id },
                 }),
             },

@@ -23,7 +23,6 @@ export const host: Translation<typeof source> = {
     'Komm zu „{name}“ auf LEFT — jeder hat nur eine begrenzte Zahl Fotos, und am Ende werden alle gemeinsam entwickelt.\n\n{url}\n\nCode: {code}',
 
   showQr: 'QR-Code der Einladung zeigen',
-  groupEyebrow: 'Deine Gruppe',
   groupHeadline: {
     one: '*{count}*/{capacity} Personen\nist dabei.',
     other: '*{count}*/{capacity} Personen\nsind dabei.',
@@ -32,6 +31,7 @@ export const host: Translation<typeof source> = {
   groupLoadFailed:
     'Deine Gruppe konnte nicht geladen werden.\nPrüfe deine Verbindung und versuche es erneut.',
   waitingForMembers: 'Warten auf Gäste…',
+  joinedBadge: '{count}/{capacity} dabei',
   groupFull: 'Gruppe ist voll',
   spotsLeft: { one: '{count} Platz frei', other: '{count} Plätze frei' },
   alreadyEnded: 'Dieses Event ist schon vorbei.',
@@ -45,6 +45,8 @@ export const host: Translation<typeof source> = {
   start: 'Starten',
   starting: 'Startet…',
   startEvent: 'Event starten',
+  startsAuto: 'Startet automatisch {until}',
+  startNow: 'Jetzt starten',
 
   coverFailed: 'Das Bild konnte nicht geändert werden',
   coverHeadline: 'Deine *Einladung.*',
@@ -61,14 +63,16 @@ export const host: Translation<typeof source> = {
 
   // 1.3.0 · event settings
   settingsTitle: 'Event-Einstellungen',
+  settingsDates: 'Beginn und Ende',
+  settingsPlanValue: 'Bis zu {count} Personen · {roll} Fotos',
+  settingsFixedNote: 'Look, Enthüllung und automatischer Start stehen fest, sobald das Event läuft.',
+  settingsLook: 'Look',
+  settingsPlan: 'Gruppe und Film',
+  settingsPlanSave: 'Speichern',
+  settingsPlanUpgrade: 'Upgrade · {price}',
   settingsName: 'Name',
-  settingsEnds: 'Endet',
   settingsEndOver: 'Das Event ist vorbei.',
-  settingsEndMinusHour: '1 Stunde früher',
-  settingsEndPlusHour: '1 Stunde später',
-  settingsEndPlusDay: '1 Tag später',
   settingsReveal: 'Fotos sichtbar',
-  settingsRevealFixed: 'Steht fest, seit das Event läuft.',
   settingsInvitation: 'Bild der Einladung',
 
   // 1.3.0 · the guest book switch

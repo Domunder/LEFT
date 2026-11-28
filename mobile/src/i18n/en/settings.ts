@@ -12,6 +12,8 @@ export const settings = {
   notifyDevelopedA11y: 'Notify me when an event’s photos are developed',
   notifyReminder: 'Reminder before it ends',
   notifyReminderA11y: 'Remind me about an hour before an event ends',
+  notifyJoins: 'Guests joining',
+  notifyJoinsA11y: 'Notify me when guests join an event I host',
   pushOffTitle: 'Notifications are off',
   pushOffBody: 'Turn them on in Settings.',
   privacy: 'Privacy',

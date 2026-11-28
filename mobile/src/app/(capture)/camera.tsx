@@ -280,8 +280,8 @@ export default function CameraScreen() {
       }
       onOpenInvite={() =>
         router.push({
-          pathname: '/(host)/invite',
-          params: { eventId: event.id, from: 'camera' },
+          pathname: '/invite-sheet',
+          params: { eventId: event.id },
         })
       }
     />

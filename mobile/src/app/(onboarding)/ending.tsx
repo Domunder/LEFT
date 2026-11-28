@@ -46,6 +46,8 @@ import { t } from '@/i18n';
 import { formatEndDate, formatEndTime, formatTimeUntil } from '@/lib/event-end';
 import { haptic } from '@/lib/haptics';
 import { requestTime } from '@/lib/time-request';
+import { useEventEdit } from '@/lib/event-edit';
+import { setEventEnd, setEventStart } from '@/lib/events';
 import { useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
 
 const T = EndCalendar.time;
@@ -78,6 +80,9 @@ type Range = {
   /** Both days were picked; the next tap starts over. */
   complete: boolean;
 };
+
+/** A start closer than this is "now": nothing is planned. */
+const START_MARGIN_MS = 60_000;
 
 export default function EndingScreen() {
   const router = useRouter();
@@ -169,8 +174,36 @@ export default function EndingScreen() {
     router.push('/time-sheet');
   }
 
+  const { edit, saving, save } = useEventEdit();
+
+  /**
+   * Editing: the end always, the automatic start only before the event runs
+   * (a start that is already here is cleared — the host starts it by hand).
+   * In the order the server accepts: it refuses a start past the current end
+   * and an end before the current start.
+   */
+  async function saveDates(start: Date, end: Date) {
+    if (!edit) return;
+    if (edit.status !== 'setup') {
+      await setEventEnd(edit.eventId, end);
+      return;
+    }
+    const planned = start.getTime() > new Date().getTime() + START_MARGIN_MS ? start : null;
+    if (planned && planned.getTime() >= new Date(edit.endsAt).getTime()) {
+      await setEventEnd(edit.eventId, end);
+      await setEventStart(edit.eventId, planned);
+    } else {
+      await setEventStart(edit.eventId, planned);
+      await setEventEnd(edit.eventId, end);
+    }
+  }
+
   function handleContinue() {
     if (!isValid || !startsAt || !endsAt) return;
+    if (edit) {
+      void save(() => saveDates(startsAt, endsAt));
+      return;
+    }
     patch({ startsAt, endsAt });
     router.push('/(onboarding)/reveal');
   }
@@ -238,10 +271,10 @@ export default function EndingScreen() {
       </ScrollView>
 
       <PillButton
-        label={t('common.continue')}
-        icon="arrow-right"
+        label={edit ? t('common.save') : t('common.continue')}
+        icon={edit ? undefined : 'arrow-right'}
         onPress={handleContinue}
-        disabled={!isValid}
+        disabled={!isValid || saving}
         style={styles.cta}
       />
     </Screen>

@@ -20,6 +20,15 @@ import { Platform } from 'react-native';
 
 import { t } from '@/i18n';
 
+import {
+  getPlanQuote,
+  isPurchaseUnsettled,
+  setEventPlan,
+  upgradeEvent,
+  type Event,
+  type EventPlan,
+} from './events';
+import { getSupabase } from './supabase';
 import type { EventTier } from './tiers';
 
 /** Same test lib/auth.ts makes for the providers. Constant for the process lifetime. */
@@ -136,16 +145,22 @@ export async function forgetUser(): Promise<void> {
  * why this throws on a missing product rather than returning null.
  */
 export async function getTierProduct(tier: EventTier) {
-  const mod = ensureConfigured();
-  const products = await mod.default.getProducts(
-    [tier.productId],
-    mod.PRODUCT_CATEGORY.NON_SUBSCRIPTION
-  );
+  return getStoreProduct(tier.productId);
+}
 
-  const product = products.find((p) => p.identifier === tier.productId);
+/**
+ * The store product behind any id LEFT sells — the four tiers and the three
+ * upgrades (`left_upgrade_5` / `_10` / `_15`). `priceString` on the result is
+ * the store's own localised price.
+ */
+export async function getStoreProduct(productId: string) {
+  const mod = ensureConfigured();
+  const products = await mod.default.getProducts([productId], mod.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+
+  const product = products.find((p) => p.identifier === productId);
   if (!product) {
     throw new Error(
-      `${tier.productId} is not available in this store — check it is approved and the bundle id matches.`
+      `${productId} is not available in this store — check it is approved and the bundle id matches.`
     );
   }
   return product;
@@ -168,7 +183,17 @@ export type TierPurchase = {
  * webhook has not delivered yet. It is never trusted on its own.
  */
 export async function purchaseTier(tier: EventTier): Promise<TierPurchase> {
-  const product = await getTierProduct(tier);
+  return purchaseProduct(tier.productId);
+}
+
+/**
+ * Charge for any product LEFT sells, by id — `purchaseTier()` for a new event,
+ * and the settings sheet's upgrades (`changeEventPlan()` below). The same
+ * contract: resolves once the store took the money, and the id it returns only
+ * helps the server find the purchase.
+ */
+export async function purchaseProduct(productId: string): Promise<TierPurchase> {
+  const product = await getStoreProduct(productId);
 
   const mod = ensureConfigured();
 
@@ -181,7 +206,7 @@ export async function purchaseTier(tier: EventTier): Promise<TierPurchase> {
       entries here — taking the first would spend the wrong one.
     */
     const latest = customerInfo.nonSubscriptionTransactions
-      .filter((t) => t.productIdentifier === tier.productId)
+      .filter((t) => t.productIdentifier === productId)
       .sort((a, b) => Date.parse(b.purchaseDate) - Date.parse(a.purchaseDate))[0];
 
     if (!latest) throw new Error(t('onboarding.errorNoTransaction'));
@@ -203,4 +228,106 @@ export async function purchaseTier(tier: EventTier): Promise<TierPurchase> {
 export async function restore(): Promise<void> {
   const mod = ensureConfigured();
   await mod.default.restorePurchases();
+}
+
+/**
+ * Waits between attempts while an upgrade's purchase settles, in ms — the
+ * same ladder `useEventCreation` climbs, for the same reason: the money has
+ * changed hands, so giving up quickly is the wrong move.
+ */
+const UPGRADE_SETTLE_BACKOFF_MS = [500, 1000, 2000, 4000, 8000] as const;
+
+/**
+ * Purchases made for a plan change that the server has not applied yet, by
+ * event and product. What keeps a retry from charging twice: the next
+ * `changeEventPlan()` for the same event and product reuses the transaction.
+ *
+ * Memory only. After an app kill the purchase is still safe — Restore
+ * Purchases writes it to the ledger, unspent — but the sheet would ask for
+ * the money again; `pendingPlanPurchase()` is for telling the host first.
+ */
+const paidForPlan = new Map<string, string>();
+
+const planKey = (eventId: string, productId: string) => `${eventId}:${productId}`;
+
+/** The transaction already paid for this event and product in this session, if any. */
+export function pendingPlanPurchase(eventId: string, productId: string): string | undefined {
+  return paidForPlan.get(planKey(eventId, productId));
+}
+
+export type PlanChangePhase =
+  /** The store's sheet is open. */
+  | 'purchasing'
+  /** Paid, but the server cannot see the purchase yet. Retrying on a backoff. */
+  | 'settling'
+  | 'applying';
+
+/**
+ * Change an event's group and roll, paying the difference when there is one.
+ *
+ * `useEventCreation`'s order, for an event that exists: ask the server what
+ * the plan costs this event (`getPlanQuote()`); when nothing, apply it; else
+ * pay first — the tier's own product from free, an upgrade from a paid tier —
+ * and then have `upgrade-event` spend that purchase on the event. A purchase
+ * that is never applied stays unspent in the ledger; nothing here grants
+ * anything.
+ *
+ * Throws `PurchaseCancelledError` when the store sheet is dismissed (return to
+ * idle silently), `PurchaseUnsettledError` when the server still cannot see
+ * the purchase after the backoff (calling again reuses it, no second charge),
+ * and the server's refusals with their `hint` (`shrink`, `below_members`,
+ * `event_closed`, …) — go through `messageFor()`.
+ */
+export async function changeEventPlan(
+  eventId: string,
+  plan: EventPlan,
+  onPhase?: (phase: PlanChangePhase) => void
+): Promise<Event> {
+  const quote = await getPlanQuote(eventId, plan);
+  const productId = quote.purchaseProductId;
+
+  if (!productId) {
+    onPhase?.('applying');
+    return setEventPlan(eventId, plan);
+  }
+
+  const key = planKey(eventId, productId);
+  let transactionId = paidForPlan.get(key);
+
+  if (!transactionId) {
+    /*
+      Bind purchases to the real user first, as 05.1 does. Read from the
+      Supabase client rather than lib/auth, which imports this module.
+    */
+    if (!PURCHASES_UNAVAILABLE) {
+      const { data } = await getSupabase().auth.getSession();
+      const user = data.session?.user;
+      if (!user) throw new Error(t('onboarding.errorNeedSignIn'));
+      await identify(user.id);
+    }
+
+    onPhase?.('purchasing');
+    transactionId = (await purchaseProduct(productId)).transactionId;
+    paidForPlan.set(key, transactionId);
+  }
+
+  onPhase?.('applying');
+  let lastError: unknown;
+
+  for (const wait of [...UPGRADE_SETTLE_BACKOFF_MS, null]) {
+    try {
+      const event = await upgradeEvent(eventId, plan, transactionId);
+      // Spent: holding it any longer would offer it to a second change.
+      paidForPlan.delete(key);
+      return event;
+    } catch (e) {
+      if (!isPurchaseUnsettled(e)) throw e;
+      lastError = e;
+      if (wait === null) break;
+      onPhase?.('settling');
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+
+  throw lastError;
 }

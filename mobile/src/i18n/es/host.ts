@@ -23,7 +23,6 @@ export const host: Translation<typeof source> = {
     'Únete a "{name}" en LEFT — un número limitado de fotos por persona, reveladas juntas al terminar.\n\n{url}\n\nCódigo: {code}',
 
   showQr: 'Mostrar el código QR de invitación',
-  groupEyebrow: 'Tu grupo',
   groupHeadline: {
     one: '*{count}*/{capacity} personas\nse ha unido.',
     other: '*{count}*/{capacity} personas\nse han unido.',
@@ -31,6 +30,7 @@ export const host: Translation<typeof source> = {
   loadingGroup: 'Cargando tu grupo…',
   groupLoadFailed: 'No se pudo cargar tu grupo.\nComprueba tu conexión e inténtalo de nuevo.',
   waitingForMembers: 'Esperando a los invitados…',
+  joinedBadge: '{count}/{capacity} dentro',
   groupFull: 'El grupo está lleno',
   spotsLeft: { one: 'Queda {count} plaza', other: 'Quedan {count} plazas' },
   alreadyEnded: 'Este evento ya ha terminado.',
@@ -43,6 +43,8 @@ export const host: Translation<typeof source> = {
   start: 'Iniciar',
   starting: 'Iniciando…',
   startEvent: 'Iniciar el evento',
+  startsAuto: 'Empieza automáticamente {until}',
+  startNow: 'Empezar ahora',
 
   coverFailed: 'No se pudo cambiar la imagen',
   coverHeadline: 'Tu *invitación.*',
@@ -59,14 +61,16 @@ export const host: Translation<typeof source> = {
 
   // 1.3.0 · event settings
   settingsTitle: 'Ajustes del evento',
+  settingsDates: 'Inicio y fin',
+  settingsPlanValue: 'Hasta {count} personas · {roll} fotos',
+  settingsFixedNote: 'El look, la revelación y el inicio automático quedan fijos cuando el evento empieza.',
+  settingsLook: 'Look',
+  settingsPlan: 'Grupo y carrete',
+  settingsPlanSave: 'Guardar',
+  settingsPlanUpgrade: 'Mejorar · {price}',
   settingsName: 'Nombre',
-  settingsEnds: 'Termina',
   settingsEndOver: 'El evento ha terminado.',
-  settingsEndMinusHour: '1 hora antes',
-  settingsEndPlusHour: '1 hora después',
-  settingsEndPlusDay: '1 día después',
   settingsReveal: 'Las fotos se ven',
-  settingsRevealFixed: 'Fijado desde que empezó el evento.',
   settingsInvitation: 'Imagen de la invitación',
 
   // 1.3.0 · the guest book switch

@@ -23,7 +23,6 @@ export const host: Translation<typeof source> = {
     'Rejoins « {name} » sur LEFT — un nombre limité de photos chacun, développées ensemble à la fin.\n\n{url}\n\nCode : {code}',
 
   showQr: 'Afficher le QR code d’invitation',
-  groupEyebrow: 'Ton groupe',
   groupHeadline: {
     one: '*{count}*/{capacity} personnes\na rejoint.',
     other: '*{count}*/{capacity} personnes\nont rejoint.',
@@ -31,6 +30,7 @@ export const host: Translation<typeof source> = {
   loadingGroup: 'Chargement de ton groupe…',
   groupLoadFailed: 'Impossible de charger ton groupe.\nVérifie ta connexion et réessaie.',
   waitingForMembers: 'En attente des invités…',
+  joinedBadge: '{count}/{capacity} ont rejoint',
   groupFull: 'Le groupe est complet',
   spotsLeft: { one: '{count} place restante', other: '{count} places restantes' },
   alreadyEnded: 'Cet événement est déjà terminé.',
@@ -43,6 +43,8 @@ export const host: Translation<typeof source> = {
   start: 'Démarrer',
   starting: 'Démarrage…',
   startEvent: 'Démarrer l’événement',
+  startsAuto: 'Commence automatiquement {until}',
+  startNow: 'Commencer maintenant',
 
   coverFailed: 'Impossible de changer l’image',
   coverHeadline: 'Ton *invitation.*',
@@ -59,14 +61,16 @@ export const host: Translation<typeof source> = {
 
   // 1.3.0 · event settings
   settingsTitle: 'Réglages de l’événement',
+  settingsDates: 'Début et fin',
+  settingsPlanValue: 'Jusqu’à {count} personnes · {roll} photos',
+  settingsFixedNote: 'Le look, la révélation et le début automatique sont fixés une fois l’événement lancé.',
+  settingsLook: 'Look',
+  settingsPlan: 'Groupe et pellicule',
+  settingsPlanSave: 'Enregistrer',
+  settingsPlanUpgrade: 'Passer au niveau supérieur · {price}',
   settingsName: 'Nom',
-  settingsEnds: 'Fin',
   settingsEndOver: 'L’événement est terminé.',
-  settingsEndMinusHour: '1 heure plus tôt',
-  settingsEndPlusHour: '1 heure plus tard',
-  settingsEndPlusDay: '1 jour plus tard',
   settingsReveal: 'Photos visibles',
-  settingsRevealFixed: 'Fixé depuis le début de l’événement.',
   settingsInvitation: 'Image de l’invitation',
 
   // 1.3.0 · the guest book switch

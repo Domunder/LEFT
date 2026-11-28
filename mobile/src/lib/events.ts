@@ -120,6 +120,12 @@ async function describeFunctionError(error: unknown): Promise<Error> {
     try {
       const body = await context.json();
       if (body?.hint === 'unsettled') return new PurchaseUnsettledError();
+      if (body?.hint === 'payment_required') {
+        return new PlanPaymentRequiredError(
+          typeof body.details === 'string' && body.details ? body.details : null,
+          typeof body.error === 'string' ? body.error : undefined
+        );
+      }
       if (body?.error) {
         const failure = new Error(String(body.error));
         /*
@@ -354,6 +360,176 @@ export async function setEventEnd(eventId: string, endsAt: Date): Promise<Event>
   });
   if (error) throw error;
   return data as unknown as Event;
+}
+
+/**
+ * When the event starts on its own — host only, before the start only
+ * (`set_event_start()`). Null: no automatic start, the host taps "Start the
+ * Event". The clock starts a due event within a minute, missions dealt and
+ * locked exactly as the tap would.
+ *
+ * Refusals keep the server's `hint`: `past` (not in the future), `after_end`
+ * (not before the end), `event_closed` (already started or over).
+ * `setEventEnd()` in turn answers `before_start` for an end in front of it.
+ */
+export async function setEventStart(eventId: string, startsAt: Date | null): Promise<Event> {
+  const { data, error } = await getSupabase().rpc('set_event_start', {
+    p_event_id: eventId,
+    // The generated type has no null here; the function clears on null.
+    p_starts_at: (startsAt ? startsAt.toISOString() : null) as unknown as string,
+  });
+  if (error) throw error;
+  return data as unknown as Event;
+}
+
+/**
+ * Change the look — host only, before the start only (`set_event_look()`,
+ * `hint = 'started'` afterwards: the look is baked into every photo).
+ */
+export async function setEventLook(eventId: string, look: FilmLook): Promise<Event> {
+  const { data, error } = await getSupabase().rpc('set_event_look', {
+    p_event_id: eventId,
+    p_look: look,
+  });
+  if (error) throw error;
+  return data as unknown as Event;
+}
+
+/** Group and roll — what `set_event_plan()` changes. */
+export type EventPlan = {
+  maxMembers: number;
+  /** 5, 10, 16, 24, 36, or null for the unlimited roll. */
+  rollSize: RollSize;
+};
+
+/**
+ * The plan is not covered by what the event has paid for
+ * (`hint = 'payment_required'`). `requiredProductId` is the tier the plan
+ * needs (`left_small` … `left_unlimited`) — not necessarily what to buy: an
+ * event that already paid buys the difference (`getPlanQuote()`, or
+ * `upgradeFor()` in lib/tiers.ts).
+ */
+export class PlanPaymentRequiredError extends Error {
+  readonly requiredProductId: string | null;
+
+  constructor(requiredProductId: string | null, message = 'This plan needs a purchase') {
+    super(message);
+    this.name = 'PlanPaymentRequiredError';
+    this.requiredProductId = requiredProductId;
+  }
+}
+
+export function isPlanPaymentRequired(e: unknown): e is PlanPaymentRequiredError {
+  return e instanceof PlanPaymentRequiredError;
+}
+
+/** `set_event_plan()`'s refusals a screen may want to tell apart, by `hint`. */
+export type PlanRefusal =
+  | 'event_closed'
+  | 'demo'
+  | 'below_members'
+  | 'shrink'
+  | 'purchase_spent'
+  | 'wrong_product';
+
+/** The server's hint on a thrown value, whether it came from an RPC or an edge function. */
+export function hintOf(e: unknown): string | null {
+  const hint = (e as { hint?: unknown } | null)?.hint;
+  return typeof hint === 'string' && hint ? hint : null;
+}
+
+/**
+ * Change group and roll — host only, while the event is not over
+ * (`set_event_plan()`). Before the start anything valid goes; once live only
+ * upwards (`hint = 'shrink'`), and never below the people already in
+ * (`below_members`).
+ *
+ * For a change that costs nothing. One that does throws
+ * `PlanPaymentRequiredError`; pay and go through `upgradeEvent()` —
+ * `changeEventPlan()` in lib/purchases.ts does the whole of it.
+ */
+export async function setEventPlan(eventId: string, plan: EventPlan): Promise<Event> {
+  const { data, error } = await getSupabase().rpc('set_event_plan', {
+    p_event_id: eventId,
+    p_max_members: plan.maxMembers,
+    // The generated type has no null here; null is the unlimited roll.
+    p_roll_size: plan.rollSize as unknown as number,
+  });
+  if (error) {
+    if (error.hint === 'payment_required') {
+      throw new PlanPaymentRequiredError(error.details || null, error.message);
+    }
+    throw error;
+  }
+  return data as unknown as Event;
+}
+
+/** What a plan would cost this event. Product ids; null means free / nothing. */
+export type PlanQuote = {
+  /** The tier the event may use today without paying. */
+  unlockedProductId: string | null;
+  /** The tier the plan needs. */
+  requiredProductId: string | null;
+  /** What to buy to get there: a tier's product from free, `left_upgrade_*` from a paid tier. */
+  purchaseProductId: string | null;
+};
+
+/**
+ * Ask the server what a plan would cost (`event_plan_quote()`, host only) —
+ * for the price on the button before anything is bought. It checks the price
+ * only; whether the plan is otherwise allowed is `setEventPlan()`'s answer.
+ */
+export async function getPlanQuote(eventId: string, plan: EventPlan): Promise<PlanQuote> {
+  const { data, error } = await getSupabase().rpc('event_plan_quote', {
+    p_event_id: eventId,
+    p_max_members: plan.maxMembers,
+    p_roll_size: plan.rollSize as unknown as number,
+  });
+  if (error) throw error;
+
+  const row = (data ?? [])[0] as
+    | { unlocked_product: string | null; required_product: string | null; purchase_product: string | null }
+    | undefined;
+  // No row: not this user's event to change. The sheet is the host's alone, so
+  // nobody meets this in the normal flow (the server's own wording, untranslated).
+  if (!row) throw new Error('only the host can change this');
+
+  return {
+    unlockedProductId: row.unlocked_product,
+    requiredProductId: row.required_product,
+    purchaseProductId: row.purchase_product,
+  };
+}
+
+/**
+ * Change the plan with a purchase just made — the `upgrade-event` edge
+ * function, `createEvent()`'s counterpart for an event that exists. It asks
+ * RevenueCat about `transactionId`, writes the ledger row and has
+ * `set_event_plan()` spend it on this event and apply the plan in one
+ * transaction: a refusal spends nothing, and a retry with the same
+ * transaction is the same answer.
+ *
+ * Throws `PurchaseUnsettledError` while the server cannot see the purchase
+ * yet (retry shortly), `PlanPaymentRequiredError` when the purchase does not
+ * reach the plan; other refusals carry the server's `hint`.
+ */
+export async function upgradeEvent(
+  eventId: string,
+  plan: EventPlan,
+  transactionId: string
+): Promise<Event> {
+  const { data, error } = await getSupabase().functions.invoke<{ event: Event }>('upgrade-event', {
+    body: {
+      eventId,
+      maxMembers: plan.maxMembers,
+      rollSize: plan.rollSize,
+      transactionId,
+    },
+  });
+
+  if (error) throw await describeFunctionError(error);
+  if (!data?.event) throw new Error('The plan was not changed');
+  return data.event;
 }
 
 /**

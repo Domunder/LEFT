@@ -1236,6 +1236,87 @@ Chrome** (`web/src/site.ts`, guides, FAQ) — change it when 1.3.0 ships.
   **An open camera on another phone keeps its old countdown** until its next
   re-read. The web camera and the clip poll every 15 s.
 
+## Automatic start, invite sheet, plan changes (1.3.0, 2026-11-28)
+
+Decided with the user. Migrations `20261128050000_event_start.sql` and
+`20261128060000_event_plan.sql`, edge function `upgrade-event`: verified
+locally with SQL and HTTP, **on staging since 2026-11-28, not on production**.
+The screens are **not seen on a device**; a real purchase never ran.
+
+- **The invite is a native sheet, `invite-sheet`** (root route, formSheet,
+  fit to contents): QR, the link, "Share link" (filled) and "Save QR". It
+  replaces the full-screen 09 everywhere — `(host)/invite` is deleted, and so
+  is "Your film is ready" (`FilmReadySheet`). Creating goes **05.1 → 10 with
+  the sheet open** (`invite=1`); 10's QR button, the camera's invite tile and
+  12's QR button open the same sheet. A Moments card in `setup` opens 10.
+  This supersedes every "09" route mentioned above.
+- **`events.starts_at`**: `set_event_start()` (host, `setup` only, null
+  clears; hints `event_closed`, `past`, `after_end`), written by 05.1 right
+  after the create from the draft's start, best effort. The cron job
+  `start-due-events` (every minute) starts a due event exactly as the host's
+  tap does (`open_event()`; the trigger deals the missions) — **without the
+  "Start the Event asks first" alert**. Once live, `starts_at` is when it
+  really started. `set_event_end()` refuses an end before the start
+  (`before_start`); `invite_preview()` returns `starts_at`.
+- **10** shows "Starts automatically in 2 h" with the date under it, its button
+  reads "Start now", and while a start is planned it re-reads the event every
+  15 s and follows it into the camera. **12** lists "Starts Sat, 28 Nov, 18:00".
+  11's invitation still says "Until …" (not adapted), and so do the web camera
+  and the clip.
+- **Event settings is a list, `(host)/event-settings`** (the user, the same
+  day, after a sheet of pills and steps: "just make a list where you then can
+  go to a screen"; `(modals)/event-settings` and the sheet are gone), from
+  10's settings button and the moment's menu. The name is typed there, the
+  guest book is a switch, and every other row opens **the creation step that
+  set it, in edit mode** (`lib/event-edit.ts`): the event goes into the
+  onboarding draft with `draft.edit`, and 03, 04, 04.2 and 05.1 then save
+  through the setters and go back instead of going on ("Save", no step dots).
+  The list clears the draft on every return. Look, reveal and the automatic
+  start are dimmed once the event runs. A full screen, not a sheet: a screen
+  pushed from a native sheet opens inside it (my call).
+- **10, redesigned (the same day, the user):** no "Your group" heading. A
+  viewfinder frame (the landing's corner marks, `Group.finder`) holds the
+  event's name beside a breathing light and **the people who joined as
+  bubbles** (`components/ui/member-bubbles.tsx`, tokens `MemberBubbles`): the
+  host in the middle of a honeycomb, everyone else on a random free cell of
+  the innermost ring with room (dense, never clockwise; a seat never moves),
+  sized so all rings fit the frame; a new one plops in on a bouncy spring.
+  The field moves a little under the finger and pinches up to
+  `MemberBubbles.maxZoom`, bubbles shrink towards the edge, and a tap shows a
+  name for a moment. **In dev, a tap on the badge adds a pretend guest, a long
+  press ten.** Alone, rings pulse out of the host's bubble and
+  "Waiting for members" has three running dots. A "3/25 joined" badge stands
+  at the frame's foot; "47 spots left" and the chips are gone
+  (`member-chip.tsx` is unused now). Then the start line, the Missions row
+  and the button.
+- **The Missions screen explains itself once:** while missions are off, the
+  header's switch and intro line are hidden and the empty state's text and
+  "Switch on" are the only ones.
+- **A push to the host when a guest joins** (2026-11-28, the user: only
+  outside the app). Migration `20261128070000_join_notifications.sql`: an
+  outbox of its own, `join_notices`, written by a trigger on `event_members`
+  (not hosts, demos or ended events). The first join goes out at once ("Anna
+  joined Summer Trip"), further ones within `join_notice_window()` (5 min) as
+  one "3 more people joined …". A third switch on 20 (`notify_joins`,
+  default on); a tap opens 10 in `setup`, else the camera. Verified locally
+  with SQL and a stand-in for Expo; **on staging, real delivery untested.**
+- **20's rows have icons** (`SettingsListRow`'s `icon`), and **the language
+  is picked on a wheel in a native sheet, `language-sheet`** (root route,
+  formSheet), each language with its flag (`LANGUAGE_FLAGS` in `i18n`); the
+  system's action sheet is gone. **Not seen on a device.**
+- **A plan change is `set_event_plan()`** (host; anything valid in `setup`,
+  only upwards once live; hints `below_members`, `shrink`,
+  `payment_required`, `demo`, …). A plan the event has not paid for costs
+  **the difference**: `changeEventPlan()` in `lib/purchases.ts` asks
+  `event_plan_quote()`, buys the tier's own product from free or
+  `left_upgrade_5` / `_10` / `_15` (one, two, three tiers) from a paid one,
+  and `upgrade-event` spends it. The ledger: `purchases.upgrade_steps`,
+  `max_members` nullable, one *unlock* per event. **The three upgrade products
+  do not exist in the stores yet**, and their prices in `UPGRADES`
+  (`lib/tiers.ts`) are placeholders.
+- A new root route needs the typed-routes file regenerated (`expo start`);
+  the local `.expo/types/router.d.ts` was patched by hand.
+
 ## Languages (1.3.0, 2026-11-28)
 
 - **English, German, French, Spanish, Italian — the app only.** The web

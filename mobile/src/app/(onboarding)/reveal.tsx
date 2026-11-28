@@ -47,8 +47,14 @@ import { Colors, RevealStep as T, Spacing } from '@/constants/theme';
 import { FontFamily } from '@/constants/typography';
 import { t, type TKey } from '@/i18n';
 import { defaultEndsAt, formatEndDate, formatEndTime } from '@/lib/event-end';
-import { DEFAULT_REVEAL, type RevealChoice, type RevealMode } from '@/lib/events';
+import {
+  DEFAULT_REVEAL,
+  setEventReveal,
+  type RevealChoice,
+  type RevealMode,
+} from '@/lib/events';
 import { haptic } from '@/lib/haptics';
+import { useEventEdit } from '@/lib/event-edit';
 import { useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
 
 type IconName = React.ComponentProps<typeof Feather>['name'];
@@ -74,6 +80,7 @@ export default function RevealScreen() {
   useStep(4);
 
   const [choice, setChoice] = useState<RevealChoice>(draft.reveal ?? DEFAULT_REVEAL);
+  const { edit, saving, save } = useEventEdit();
   // 04 always fills this; the fallback only keeps a deep link here from crashing.
   const [fallbackEnd] = useState(defaultEndsAt);
   const endsAt = draft.endsAt ?? fallbackEnd;
@@ -198,9 +205,14 @@ export default function RevealScreen() {
       </Rise>
 
       <PillButton
-        label={t('common.continue')}
-        icon="arrow-right"
+        label={edit ? t('common.save') : t('common.continue')}
+        icon={edit ? undefined : 'arrow-right'}
+        disabled={saving}
         onPress={() => {
+          if (edit) {
+            void save(() => setEventReveal(edit.eventId, choice));
+            return;
+          }
           patch({ reveal: choice });
           router.push('/(onboarding)/cover');
         }}

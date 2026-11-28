@@ -26,7 +26,7 @@ import { ONBOARDING_STEPS, useOnboarding } from '@/lib/onboarding-draft';
  * note on OnboardingProvider says why it was left where it is.
  */
 export default function OnboardingLayout() {
-  const { glow, step } = useOnboarding();
+  const { glow, step, draft } = useOnboarding();
   const insets = useSafeAreaInsets();
 
   // 03's pictures, decoded while the host is still naming the event on 02.
@@ -59,7 +59,8 @@ export default function OnboardingLayout() {
       <View
         style={[styles.dotsLayer, { top: insets.top + StepDots.headerCenterOffset }]}
         pointerEvents="none">
-        <ProgressDots step={step} total={ONBOARDING_STEPS} />
+        {/* Editing one value of an existing event is not a step of anything. */}
+        {draft.edit ? null : <ProgressDots step={step} total={ONBOARDING_STEPS} />}
       </View>
     </View>
   );

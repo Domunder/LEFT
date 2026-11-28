@@ -38,6 +38,8 @@ import { t } from '@/i18n';
 import type { FilmLook } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { LOOK_STAGE_PHOTOS } from '@/lib/look-images';
+import { useEventEdit } from '@/lib/event-edit';
+import { setEventLook } from '@/lib/events';
 import { useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
 
 /** The tiles’ swatch: the friends’ picture, in each look (the user: people, not a landscape). */
@@ -65,7 +67,13 @@ export default function LookScreen() {
     setTurn((current) => current + 1);
   }
 
+  const { edit, saving, save } = useEventEdit();
+
   function handleContinue() {
+    if (edit) {
+      void save(() => setEventLook(edit.eventId, look));
+      return;
+    }
     patch({ look });
     router.push('/(onboarding)/ending');
   }
@@ -115,9 +123,10 @@ export default function LookScreen() {
       </Rise>
 
       <PillButton
-        label={t('common.continue')}
-        icon="arrow-right"
+        label={edit ? t('common.save') : t('common.continue')}
+        icon={edit ? undefined : 'arrow-right'}
         onPress={handleContinue}
+        disabled={saving}
         style={styles.cta}
       />
     </Screen>

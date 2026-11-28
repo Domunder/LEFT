@@ -22,7 +22,6 @@ export const host: Translation<typeof source> = {
     'Unisciti a "{name}" su LEFT — un numero limitato di foto a testa, sviluppate insieme alla fine.\n\n{url}\n\nCodice: {code}',
 
   showQr: 'Mostra il codice QR dell’invito',
-  groupEyebrow: 'Il tuo gruppo',
   groupHeadline: {
     one: '*{count}*/{capacity} persone\nsi è unita.',
     other: '*{count}*/{capacity} persone\nsi sono unite.',
@@ -30,6 +29,7 @@ export const host: Translation<typeof source> = {
   loadingGroup: 'Carico il tuo gruppo…',
   groupLoadFailed: 'Impossibile caricare il tuo gruppo.\nControlla la connessione e riprova.',
   waitingForMembers: 'In attesa degli ospiti…',
+  joinedBadge: '{count}/{capacity} dentro',
   groupFull: 'Il gruppo è al completo',
   spotsLeft: { one: '{count} posto libero', other: '{count} posti liberi' },
   alreadyEnded: 'Questo evento è già finito.',
@@ -42,6 +42,8 @@ export const host: Translation<typeof source> = {
   start: 'Avvia',
   starting: 'Avvio…',
   startEvent: 'Avvia l’evento',
+  startsAuto: 'Inizia automaticamente {until}',
+  startNow: 'Inizia ora',
 
   coverFailed: 'Impossibile cambiare l’immagine',
   coverHeadline: 'Il tuo *invito.*',
@@ -58,14 +60,16 @@ export const host: Translation<typeof source> = {
 
   // 1.3.0 · event settings
   settingsTitle: 'Impostazioni dell’evento',
+  settingsDates: 'Inizio e fine',
+  settingsPlanValue: 'Fino a {count} persone · {roll} foto',
+  settingsFixedNote: 'Look, rivelazione e avvio automatico sono fissi una volta iniziato l’evento.',
+  settingsLook: 'Look',
+  settingsPlan: 'Gruppo e rullino',
+  settingsPlanSave: 'Salva',
+  settingsPlanUpgrade: 'Upgrade · {price}',
   settingsName: 'Nome',
-  settingsEnds: 'Finisce',
   settingsEndOver: 'L’evento è finito.',
-  settingsEndMinusHour: '1 ora prima',
-  settingsEndPlusHour: '1 ora dopo',
-  settingsEndPlusDay: '1 giorno dopo',
   settingsReveal: 'Foto visibili',
-  settingsRevealFixed: 'Fissato da quando l’evento è iniziato.',
   settingsInvitation: 'Immagine dell’invito',
 
   // 1.3.0 · the guest book switch

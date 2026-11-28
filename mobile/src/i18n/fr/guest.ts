@@ -41,6 +41,7 @@ export const guest: Translation<typeof source> = {
   rollEach: { one: '{count} photo chacun', other: '{count} photos chacun' },
   rollEachUnlimited: 'Photos illimitées pour chacun',
   develops: 'Développement le {date} à {time}',
+  starts: 'Commence {date}, {time}',
   onListAs: 'Tu es {name} sur la liste de l’hôte.',
   listHint: 'L’hôte a prévu quelque chose pour certains d’entre vous, par leur nom.',
   changeName: 'Changer de nom',

@@ -42,11 +42,9 @@ import type { Session } from '@supabase/supabase-js';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActionSheetIOS,
   ActivityIndicator,
   Alert,
   Linking,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -67,11 +65,9 @@ import { Colors, ScrollEdge as Edge, Settings as S } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import {
   getLanguageChoice,
+  LANGUAGE_FLAGS,
   LANGUAGE_NAMES,
-  LANGUAGES,
-  setLanguage,
   t,
-  type Language,
 } from '@/i18n';
 import { ANALYTICS_CONFIGURED, isAnalyticsEnabled, setAnalyticsEnabled } from '@/lib/analytics';
 import { getSession, isAnonymous, resolveDisplayName, signOut } from '@/lib/auth';
@@ -171,34 +167,9 @@ export default function SettingsScreen() {
 
   const languageChoice = getLanguageChoice();
 
+  /** A wheel in a native sheet (`language-sheet`), each language with its flag. */
   function pickLanguage() {
-    const choices: (Language | null)[] = [null, ...LANGUAGES];
-    const labels = choices.map((code) =>
-      code ? LANGUAGE_NAMES[code] : t('settings.languageSystem')
-    );
-
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          title: t('settings.languageRow'),
-          options: [...labels, t('common.cancel')],
-          cancelButtonIndex: labels.length,
-          userInterfaceStyle: 'dark',
-        },
-        (index) => {
-          if (index < choices.length) setLanguage(choices[index]);
-        }
-      );
-      return;
-    }
-
-    Alert.alert(t('settings.languageRow'), undefined, [
-      ...choices.map((code, index) => ({
-        text: labels[index],
-        onPress: () => setLanguage(code),
-      })),
-      { text: t('common.cancel'), style: 'cancel' as const },
-    ]);
+    router.push('/language-sheet');
   }
 
   const profile = profileFrom(session);
@@ -366,24 +337,27 @@ export default function SettingsScreen() {
 
           <SettingsGroup title={t('settings.language')}>
             {/*
-              1.3.0. The system's own list: six short options need no sheet of
-              ours. Picking one remounts the app's tree (root layout), which is
-              how every screen behind this one changes too.
+              1.3.0. A wheel in a native sheet (2026-11-28, the user; it was
+              the system's action sheet). Picking one remounts the app's tree
+              (root layout), which is how every screen behind this one changes.
             */}
-            <SettingsListRow label={t('settings.languageRow')} onPress={pickLanguage}>
+            <SettingsListRow icon="globe" label={t('settings.languageRow')} onPress={pickLanguage}>
               <Text style={styles.value}>
-                {languageChoice ? LANGUAGE_NAMES[languageChoice] : t('settings.languageSystem')}
+                {languageChoice
+                  ? `${LANGUAGE_FLAGS[languageChoice]}  ${LANGUAGE_NAMES[languageChoice]}`
+                  : t('settings.languageSystem')}
               </Text>
             </SettingsListRow>
           </SettingsGroup>
 
           <SettingsGroup title={t('settings.notifications')}>
             {/*
-              Both are honoured by the server, per device: the choice travels
+              All are honoured by the server, per device: the choice travels
               with the push token (lib/push.ts) and `notification_recipients()`
-              leaves this phone out of a kind that is switched off.
+              (`join_notice_recipients()` for the third) leaves this phone out
+              of a kind that is switched off.
             */}
-            <SettingsListRow label={t('settings.notifyDeveloped')}>
+            <SettingsListRow icon="image" label={t('settings.notifyDeveloped')}>
               <ToggleSwitch
                 value={prefs.developed}
                 onValueChange={(next) => setPref('developed', next)}
@@ -391,11 +365,20 @@ export default function SettingsScreen() {
               />
             </SettingsListRow>
 
-            <SettingsListRow label={t('settings.notifyReminder')}>
+            <SettingsListRow icon="clock" label={t('settings.notifyReminder')}>
               <ToggleSwitch
                 value={prefs.reminder}
                 onValueChange={(next) => setPref('reminder', next)}
                 accessibilityLabel={t('settings.notifyReminderA11y')}
+              />
+            </SettingsListRow>
+
+            {/* Only a host ever gets this one; the server batches it. */}
+            <SettingsListRow icon="user-plus" label={t('settings.notifyJoins')}>
+              <ToggleSwitch
+                value={prefs.joins}
+                onValueChange={(next) => setPref('joins', next)}
+                accessibilityLabel={t('settings.notifyJoinsA11y')}
               />
             </SettingsListRow>
           </SettingsGroup>
@@ -408,7 +391,7 @@ export default function SettingsScreen() {
           */}
           {ANALYTICS_CONFIGURED ? (
             <SettingsGroup title={t('settings.privacy')}>
-              <SettingsListRow label={t('settings.shareUsage')}>
+              <SettingsListRow icon="bar-chart-2" label={t('settings.shareUsage')}>
                 <ToggleSwitch
                   value={usageData}
                   onValueChange={(next) => {
@@ -423,16 +406,16 @@ export default function SettingsScreen() {
 
           <SettingsGroup title={t('settings.account')}>
             <SettingsListRow
-              label={t('settings.terms')}
+              icon="file-text" label={t('settings.terms')}
               onPress={() => router.push('/(legal)/terms')}
             />
             <SettingsListRow
-              label={t('settings.privacyPolicy')}
+              icon="shield" label={t('settings.privacyPolicy')}
               onPress={() => router.push('/(legal)/privacy')}
             />
             {/* 1.3.0: opens the mail app; a phone without one is told the address. */}
             <SettingsListRow
-              label={t('settings.contactSupport')}
+              icon="mail" label={t('settings.contactSupport')}
               onPress={() => {
                 Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() =>
                   Alert.alert(
@@ -448,19 +431,19 @@ export default function SettingsScreen() {
               control slot a toggle would occupy.
             */}
             <SettingsListRow
-              label={restoring ? t('settings.restoring') : t('settings.restore')}
+              icon="refresh-cw" label={restoring ? t('settings.restoring') : t('settings.restore')}
               disabled={restoring}
               onPress={() => void handleRestore()}>
               {restoring ? <ActivityIndicator size="small" color={Colors.textMuted} /> : null}
             </SettingsListRow>
-            <SettingsListRow label={t('settings.logOut')} destructive onPress={handleLogOut} />
+            <SettingsListRow icon="log-out" label={t('settings.logOut')} destructive onPress={handleLogOut} />
             {/*
               Apple 5.1.1(v). A sheet rather than 20's own Alert pattern: the
               consequences take three lines to state honestly, which is more than
               an alert gets read for.
             */}
             <SettingsListRow
-              label={t('settings.deleteAccount')}
+              icon="trash-2" label={t('settings.deleteAccount')}
               destructive
               onPress={() => router.push('/(modals)/delete-account')}
             />
