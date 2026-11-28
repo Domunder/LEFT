@@ -2,27 +2,40 @@
  * 04.2 · When the photos show (1.3.0, the plan's step 5). Not in the prototype.
  *
  * The host decides when everyone sees everyone's photos:
+ *  - **During the event** — as they are taken; nothing is hidden.
  *  - **When it ends** — LEFT's original rule and the preselection.
  *  - **Later** — some hours after the end ("the morning after").
- *  - **During the event** — as they are taken; nothing is hidden.
  *
- * Above the choices three prints show what a guest will see: their own sharp,
- * the others' blurred — or all sharp for a live reveal — and one line says
- * until when, with the real date from 04.
+ * **Rebuilt 2026-11-28 (the user, from a reference):** three sample prints
+ * side by side — a bride with her friends, a dance floor, a toast — each with
+ * a guest's name, and under them the three choices as tiles in a row. The
+ * prints *are* the explanation: sharp for a live reveal; blurred with a lock
+ * and the event's real end from 04 for "when it ends"; blurred with the later
+ * date for a delay. One line under them says the same in words. The delay is
+ * set by the hour with − and + (1 to 168 hours, what the server takes; held
+ * down, a button keeps stepping). The radio
+ * list with a paragraph per choice is gone.
+ *
+ * The choices stand in the order they happen (during, at the end, later), so
+ * the default is the middle one.
  *
  * The choice rides in the draft; 05.1 writes it right after the event exists
  * (`setEventReveal`). The server holds it in RLS (`is_event_revealed()`), and
  * it cannot change once the event has started.
  */
 
-import { Image, type ImageSource } from 'expo-image';
+import { Feather } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  withTiming,
+} from 'react-native-reanimated';
 
-import { ChoicePillButton } from '@/components/ui/choice-pill';
-import { LookPreview } from '@/components/ui/look-preview';
 import { PillButton } from '@/components/ui/pill-button';
 import { PressScale } from '@/components/ui/press-scale';
 import { em } from '@/components/ui/rich';
@@ -30,32 +43,29 @@ import { Rise } from '@/components/ui/rise';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Body, Display } from '@/components/ui/typography';
-import { DEFAULT_LOOK } from '@/constants/looks';
-import { samplesFor } from '@/constants/samples';
-import { Colors, Motion, RevealStep as T, Spacing } from '@/constants/theme';
-import { Typography } from '@/constants/typography';
+import { Colors, RevealStep as T, Spacing } from '@/constants/theme';
+import { FontFamily } from '@/constants/typography';
 import { t, type TKey } from '@/i18n';
 import { defaultEndsAt, formatEndDate, formatEndTime } from '@/lib/event-end';
-import { choiceSource, DEFAULT_COVER } from '@/lib/event-cover';
-import { DEFAULT_REVEAL, REVEAL_DELAYS, type RevealChoice, type RevealMode } from '@/lib/events';
+import { DEFAULT_REVEAL, type RevealChoice, type RevealMode } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
 
-/** Reading order: the default in the middle would hide it; it leads. */
-const MODES: readonly { mode: RevealMode; titleKey: TKey; bodyKey: TKey }[] = [
-  { mode: 'end', titleKey: 'onboarding.revealEnd', bodyKey: 'onboarding.revealEndBody' },
-  { mode: 'delayed', titleKey: 'onboarding.revealDelayed', bodyKey: 'onboarding.revealDelayedBody' },
-  { mode: 'live', titleKey: 'onboarding.revealLive', bodyKey: 'onboarding.revealLiveBody' },
+type IconName = React.ComponentProps<typeof Feather>['name'];
+
+/** In the order they happen. */
+const MODES: readonly { mode: RevealMode; icon: IconName; titleKey: TKey; bodyKey: TKey }[] = [
+  { mode: 'live', icon: 'eye', titleKey: 'onboarding.revealLive', bodyKey: 'onboarding.revealLiveBody' },
+  { mode: 'end', icon: 'lock', titleKey: 'onboarding.revealEnd', bodyKey: 'onboarding.revealEndBody' },
+  { mode: 'delayed', icon: 'clock', titleKey: 'onboarding.revealDelayed', bodyKey: 'onboarding.revealDelayedBody' },
 ];
 
-const DELAY_KEYS: Record<(typeof REVEAL_DELAYS)[number], TKey> = {
-  12: 'onboarding.revealDelay12',
-  24: 'onboarding.revealDelay24',
-  72: 'onboarding.revealDelay72',
-  168: 'onboarding.revealDelay168',
-};
-
-const [OTHER_A, OTHER_B] = samplesFor('reveal', 2);
+/** Bundled stock pictures; credits beside the files. */
+const PRINTS: readonly { photo: number; nameKey: TKey }[] = [
+  { photo: require('@/assets/images/reveal/reveal-wedding.jpg'), nameKey: 'onboarding.revealGuestA' },
+  { photo: require('@/assets/images/reveal/reveal-dance.jpg'), nameKey: 'onboarding.revealGuestB' },
+  { photo: require('@/assets/images/reveal/reveal-toast.jpg'), nameKey: 'onboarding.revealGuestC' },
+];
 
 export default function RevealScreen() {
   const router = useRouter();
@@ -70,7 +80,7 @@ export default function RevealScreen() {
 
   const showsAt =
     choice.mode === 'delayed'
-      ? new Date(endsAt.getTime() + (choice.delayHours ?? REVEAL_DELAYS[0]) * 3_600_000)
+      ? new Date(endsAt.getTime() + (choice.delayHours ?? T.delay.start) * 3_600_000)
       : endsAt;
   const when = { date: formatEndDate(showsAt), time: formatEndTime(showsAt) };
   const caption =
@@ -85,85 +95,107 @@ export default function RevealScreen() {
     haptic.select();
     setChoice({
       mode,
-      delayHours: mode === 'delayed' ? (choice.delayHours ?? REVEAL_DELAYS[0]) : null,
+      delayHours: mode === 'delayed' ? (choice.delayHours ?? T.delay.start) : null,
     });
   }
 
-  const live = choice.mode === 'live';
+  /** One hour more or less, within what the server takes. */
+  function step(by: number) {
+    setChoice((current) => {
+      const hours = current.delayHours ?? T.delay.start;
+      const next = Math.min(T.delay.max, Math.max(T.delay.min, hours + by));
+      if (next === hours) return current;
+      haptic.tick();
+      return { mode: 'delayed', delayHours: next };
+    });
+  }
+
+  const hidden = choice.mode !== 'live';
+  const delayHours = choice.delayHours ?? T.delay.start;
 
   return (
     <Screen transparent>
       <ScreenHeader style={styles.header} />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        alwaysBounceVertical={false}>
-        <Rise>
-          <Display size="md" style={styles.headline}>
-            {em(t('onboarding.revealHeadline'))}
-          </Display>
-        </Rise>
+      <Rise>
+        <Display size="xl" style={styles.headline}>
+          {em(t('onboarding.revealHeadline'))}
+        </Display>
+      </Rise>
 
-        <Rise index={1}>
-          <View style={styles.prints} accessible accessibilityRole="image" accessibilityLabel={caption}>
-            <Print source={OTHER_A} sharp={live} side />
-            <View style={styles.print}>
-              <LookPreview
-                look={draft.look ?? DEFAULT_LOOK}
-                source={choiceSource(draft.cover ?? DEFAULT_COVER)}
+      <Rise index={1}>
+        <View style={styles.prints} accessible accessibilityRole="image" accessibilityLabel={caption}>
+          {PRINTS.map((print) => (
+            <Print
+              key={print.nameKey}
+              photo={print.photo}
+              name={t(print.nameKey)}
+              hidden={hidden}
+              date={when.date}
+              time={when.time}
+            />
+          ))}
+        </View>
+        <Body small color={Colors.textDim} style={styles.caption}>
+          {caption}
+        </Body>
+      </Rise>
+
+      {/* Takes the slack, so the choices sit above the button on any screen. */}
+      <View style={styles.spacer} />
+
+      <Rise index={2}>
+        <View accessibilityRole="radiogroup" style={styles.options}>
+          {MODES.map(({ mode, icon, titleKey, bodyKey }) => {
+            const selected = mode === choice.mode;
+            const state = selected ? 1 : 0;
+            return (
+              <PressScale
+                key={mode}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${t(titleKey)}. ${t(bodyKey)}`}
+                onPress={() => select(mode)}
+                style={[
+                  styles.option,
+                  { backgroundColor: T.option.bg[state], borderColor: T.option.border[state] },
+                ]}>
+                <Feather name={icon} size={T.option.icon} color={T.option.color[state]} />
+                <Text style={[styles.optionLabel, { color: T.option.color[state] }]}>
+                  {t(titleKey)}
+                </Text>
+              </PressScale>
+            );
+          })}
+        </View>
+
+        {/* How much later, by the hour. The row keeps its height, so nothing jumps. */}
+        <View style={styles.delay}>
+          {choice.mode === 'delayed' ? (
+            <View style={styles.stepper}>
+              <StepButton
+                icon="minus"
+                label={t('onboarding.revealDelayLess')}
+                disabled={delayHours <= T.delay.min}
+                onStep={() => step(-1)}
               />
-              <View style={styles.tag}>
-                <Text style={styles.tagText}>{t('guest.introYours')}</Text>
-              </View>
+              {/* Short on screen — the cards and the line above carry the date; spoken in full. */}
+              <Text
+                style={styles.delayValue}
+                accessibilityLiveRegion="polite"
+                accessibilityLabel={t('onboarding.revealDelayAfter', { count: delayHours })}>
+                {t('onboarding.revealDelayShort', { count: delayHours })}
+              </Text>
+              <StepButton
+                icon="plus"
+                label={t('onboarding.revealDelayMore')}
+                disabled={delayHours >= T.delay.max}
+                onStep={() => step(1)}
+              />
             </View>
-            <Print source={OTHER_B} sharp={live} side />
-          </View>
-          <Body small color={Colors.textDim} style={styles.caption}>
-            {caption}
-          </Body>
-        </Rise>
-
-        <Rise index={2}>
-          <View accessibilityRole="radiogroup" style={styles.options}>
-            {MODES.map(({ mode, titleKey, bodyKey }) => {
-              const selected = mode === choice.mode;
-              return (
-                <PressScale
-                  key={mode}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  onPress={() => select(mode)}
-                  style={[styles.option, selected && styles.optionSelected]}>
-                  <View style={[styles.radio, selected && styles.radioSelected]}>
-                    {selected ? <View style={styles.radioDot} /> : null}
-                  </View>
-                  <View style={styles.optionText}>
-                    <Text style={styles.optionTitle}>{t(titleKey)}</Text>
-                    <Body small color={Colors.textDim}>
-                      {t(bodyKey)}
-                    </Body>
-
-                    {mode === 'delayed' && selected ? (
-                      <View style={styles.delays}>
-                        {REVEAL_DELAYS.map((hours) => (
-                          <ChoicePillButton
-                            key={hours}
-                            label={t(DELAY_KEYS[hours])}
-                            selected={choice.delayHours === hours}
-                            onPress={() => setChoice({ mode: 'delayed', delayHours: hours })}
-                          />
-                        ))}
-                      </View>
-                    ) : null}
-                  </View>
-                </PressScale>
-              );
-            })}
-          </View>
-        </Rise>
-      </ScrollView>
+          ) : null}
+        </View>
+      </Rise>
 
       <PillButton
         label={t('common.continue')}
@@ -178,25 +210,105 @@ export default function RevealScreen() {
   );
 }
 
-/** Someone else's print: blurred and dim, clearing when the reveal is live. */
-function Print({ source, sharp, side }: { source: ImageSource; sharp: boolean; side?: boolean }) {
-  // The dependency array is required: `sharp` is a plain prop read in a worklet.
-  const veil = useAnimatedStyle(
-    () => ({ opacity: withTiming(sharp ? 0 : 1, { duration: Motion.duration }) }),
-    [sharp]
-  );
+type StepButtonProps = {
+  icon: 'minus' | 'plus';
+  label: string;
+  disabled: boolean;
+  onStep: () => void;
+};
+
+/** One step per tap; held down, it keeps stepping. */
+function StepButton({ icon, label, disabled, onStep }: StepButtonProps) {
+  const repeat = useRef<ReturnType<typeof setInterval> | null>(null);
+  // The interval outlives the render it was started in.
+  const latest = useRef(onStep);
+  latest.current = onStep;
+
+  function stop() {
+    if (repeat.current !== null) clearInterval(repeat.current);
+    repeat.current = null;
+  }
+
+  useEffect(() => stop, []);
+  // At the end of the range the button goes off under the finger.
+  useEffect(() => {
+    if (disabled) stop();
+  }, [disabled]);
+
   return (
-    <View style={[styles.print, side && styles.printSide]}>
-      <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
+    <PressScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onStep}
+      onLongPress={() => {
+        stop();
+        repeat.current = setInterval(() => latest.current(), T.delay.repeatMs);
+      }}
+      onPressOut={stop}
+      style={[styles.stepButton, disabled && styles.stepButtonDisabled]}>
+      <Feather name={icon} size={T.delay.icon} color={Colors.text} />
+    </PressScale>
+  );
+}
+
+type PrintProps = {
+  photo: number;
+  name: string;
+  /** Blurred, with the lock and the date it shows; sharp otherwise. */
+  hidden: boolean;
+  date: string;
+  time: string;
+};
+
+/** Someone's photo as the other guests see it: hidden until a date, or not at all. */
+function Print({ photo, name, hidden, date, time }: PrintProps) {
+  // The dependency array is required: `hidden` is a plain prop read in a worklet.
+  // A fade also under reduced motion: nothing travels.
+  const veil = useAnimatedStyle(
+    () => ({
+      opacity: withTiming(hidden ? 1 : 0, {
+        duration: T.card.fadeMs,
+        reduceMotion: ReduceMotion.Never,
+      }),
+    }),
+    [hidden]
+  );
+
+  return (
+    <View style={styles.print}>
+      <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+
       <Animated.View style={[StyleSheet.absoluteFill, veil]}>
         <Image
-          source={source}
+          source={photo}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          blurRadius={T.blur}
+          blurRadius={T.card.blur}
         />
         <View style={[StyleSheet.absoluteFill, styles.dim]} />
       </Animated.View>
+
+      <LinearGradient
+        colors={[...T.card.shade]}
+        locations={[...T.card.shadeStops]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+
+      <Animated.View style={[styles.meta, veil]}>
+        <Feather name="lock" size={T.card.lock} color={Colors.text} />
+        <Text style={styles.metaText} numberOfLines={2}>
+          {date}
+          {'\n'}
+          {time}
+        </Text>
+      </Animated.View>
+
+      <Text style={styles.name} numberOfLines={1}>
+        {name}
+      </Text>
     </View>
   );
 }
@@ -205,104 +317,105 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: T.headerGap,
   },
-  scroll: {
-    flex: 1,
-    marginHorizontal: -Spacing.screenX,
-  },
-  scrollContent: {
-    paddingHorizontal: Spacing.screenX,
-  },
   headline: {
     textAlign: 'center',
     marginBottom: T.headlineGap,
   },
   prints: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: T.print.gap,
+    gap: T.card.gap,
   },
   print: {
-    width: T.print.width,
-    aspectRatio: 3 / 4,
-    borderRadius: T.print.radius,
+    flex: 1,
+    aspectRatio: T.card.aspect,
+    borderRadius: T.card.radius,
+    borderWidth: 1,
+    borderColor: T.card.border,
     overflow: 'hidden',
     backgroundColor: Colors.surfaceFaint,
-  },
-  printSide: {
-    width: T.print.sideWidth,
+    justifyContent: 'space-between',
+    padding: T.card.padding,
   },
   dim: {
-    backgroundColor: T.print.dim,
+    backgroundColor: T.card.dim,
   },
-  tag: {
-    position: 'absolute',
-    left: T.tag.inset,
-    bottom: T.tag.inset,
-    paddingVertical: T.tag.paddingY,
-    paddingHorizontal: T.tag.paddingX,
-    borderRadius: T.tag.radius,
-    backgroundColor: T.tag.bg,
+  meta: {
+    flexDirection: 'row',
+    gap: T.card.lockGap,
   },
-  tagText: {
-    ...Typography.labelSm,
+  metaText: {
+    flex: 1,
+    fontFamily: FontFamily.medium,
+    fontSize: T.card.metaSize,
+    lineHeight: T.card.metaLine,
+    color: Colors.text,
+  },
+  name: {
+    fontFamily: FontFamily.displayMedium,
+    fontSize: T.card.nameSize,
     color: Colors.text,
   },
   caption: {
     textAlign: 'center',
     marginTop: T.captionGap,
-    marginBottom: T.optionsGap,
     minHeight: T.captionMinHeight,
   },
+  spacer: {
+    flex: 1,
+  },
   options: {
+    flexDirection: 'row',
     gap: T.option.gap,
+    marginTop: T.option.top,
   },
   option: {
-    flexDirection: 'row',
-    gap: T.option.innerGap,
-    paddingVertical: T.option.paddingY,
-    paddingHorizontal: T.option.paddingX,
+    flex: 1,
+    minHeight: T.option.minHeight,
+    justifyContent: 'space-between',
+    padding: T.option.padding,
     borderRadius: T.option.radius,
     borderWidth: 1,
-    borderColor: T.option.border,
-    backgroundColor: T.option.bg,
   },
-  optionSelected: {
-    borderColor: Colors.text,
-    backgroundColor: T.option.selectedBg,
+  optionLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: T.option.labelSize,
+    lineHeight: T.option.labelLine,
   },
-  radio: {
-    width: T.radio.size,
-    height: T.radio.size,
-    borderRadius: T.radio.size / 2,
-    borderWidth: T.radio.border,
-    borderColor: T.radio.color,
+  delay: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: T.radio.top,
+    marginTop: T.delay.top,
+    height: T.delay.height,
   },
-  radioSelected: {
-    borderColor: Colors.text,
-  },
-  radioDot: {
-    width: T.radio.dot,
-    height: T.radio.dot,
-    borderRadius: T.radio.dot / 2,
-    backgroundColor: Colors.text,
-  },
-  optionText: {
-    flex: 1,
-    gap: T.option.textGap,
-  },
-  optionTitle: {
-    ...Typography.groupHeading,
-    color: Colors.text,
-  },
-  delays: {
+  // One control, not three loose pieces: a capsule with a key at each end.
+  stepper: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: T.delaysGap,
-    marginTop: T.delaysTop,
+    alignItems: 'center',
+    gap: T.delay.capsule.gap,
+    padding: T.delay.capsule.padding,
+    borderRadius: T.delay.height / 2,
+    borderWidth: 1,
+    borderColor: T.delay.capsule.border,
+    backgroundColor: T.delay.capsule.bg,
+  },
+  delayValue: {
+    minWidth: T.delay.valueMinWidth,
+    textAlign: 'center',
+    fontFamily: FontFamily.numeric,
+    fontSize: T.delay.valueSize,
+    color: Colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  stepButton: {
+    width: T.delay.button,
+    height: T.delay.button,
+    borderRadius: T.delay.button / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: T.delay.bg,
+  },
+  stepButtonDisabled: {
+    opacity: T.delay.disabledOpacity,
   },
   cta: {
     marginTop: Spacing.lg,

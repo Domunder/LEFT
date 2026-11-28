@@ -1107,6 +1107,14 @@ host. **Local only, never seen on a device.**
   look, end, reveal, invitation, group), and 05.1 writes it right after the
   create, best effort — a failure leaves the default, which never shows more
   than chosen.
+- **The step's screen, rebuilt 2026-11-28 (the user, from a reference):**
+  three sample prints side by side (bride with friends, dance floor, toast —
+  `assets/images/reveal/`, crops of the website's pictures) with a guest's
+  name, sharp for a live reveal, blurred with a lock and the date they show
+  otherwise; under them the three choices as tiles in a row, in the order
+  they happen (during · at the end · later), and the delay pills under the
+  tiles. The radio list is gone; tokens `RevealStep`. No scroll view on it
+  any more. **Not seen on a device.**
 - **"Develop now" means now in every mode**: `end_event()` ends the event and
   sets a delayed reveal's delay to 0; it also works after the end while a
   delay still runs.

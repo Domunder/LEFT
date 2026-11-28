@@ -85,7 +85,7 @@ export const onboarding: Translation<typeof source> = {
   readyCta: 'Invitar a tus invitados',
 
   // 1.3.0 · reveal modes
-  revealHeadline: '¿Cuándo se *ven las fotos?*',
+  revealHeadline: '¿Cuándo *mostramos las fotos?*',
   revealEnd: 'Al terminar',
   revealEndBody: 'Todos ven todas las fotos a la vez. El clásico.',
   revealDelayed: 'Más tarde',
@@ -99,4 +99,11 @@ export const onboarding: Translation<typeof source> = {
   revealCaptionEnd: 'Ocultas hasta el {date}, {time}: cuando termina el evento.',
   revealCaptionDelayed: 'Ocultas hasta el {date}, {time}.',
   revealCaptionLive: 'Todos ven cada foto al momento.',
+  revealDelayAfter: { one: '{count} hora después del final', other: '{count} horas después del final' },
+  revealDelayShort: '+{count} h',
+  revealDelayLess: 'Una hora antes',
+  revealDelayMore: 'Una hora después',
+  revealGuestA: 'Anna',
+  revealGuestB: 'Marco',
+  revealGuestC: 'Lea',
 };

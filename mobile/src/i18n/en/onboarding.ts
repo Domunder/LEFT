@@ -89,7 +89,7 @@ export const onboarding = {
   readyCta: 'Invite your guests',
 
   // 1.3.0 · reveal modes
-  revealHeadline: 'When do the *photos show?*',
+  revealHeadline: 'When should we *reveal the photos?*',
   revealEnd: 'When it ends',
   revealEndBody: 'Everyone sees every photo at once. The classic.',
   revealDelayed: 'Later',
@@ -103,4 +103,11 @@ export const onboarding = {
   revealCaptionEnd: 'Hidden until {date}, {time} — when the event ends.',
   revealCaptionDelayed: 'Hidden until {date}, {time}.',
   revealCaptionLive: 'Everyone sees every photo right away.',
+  revealDelayAfter: { one: '{count} hour after the end', other: '{count} hours after the end' },
+  revealDelayShort: '+{count} h',
+  revealDelayLess: 'One hour earlier',
+  revealDelayMore: 'One hour later',
+  revealGuestA: 'Anna',
+  revealGuestB: 'Marco',
+  revealGuestC: 'Lea',
 } satisfies Namespace;

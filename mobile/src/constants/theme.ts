@@ -1343,28 +1343,71 @@ export const EventSettings = {
 /** 04.2 · When the photos show (1.3.0): three prints, a caption, three choices. */
 export const RevealStep = {
   headerGap: 44,
-  headlineGap: 24,
-  print: { width: 96, sideWidth: 78, gap: 10, radius: 12, dim: 'rgba(16,16,16,0.45)' },
-  blur: 40,
-  tag: { inset: 6, paddingX: 7, paddingY: 3, radius: 6, bg: 'rgba(16,16,16,0.6)' },
-  captionGap: 14,
+  headlineGap: 28,
+  /** The three sample prints: what a guest sees of the others' photos. */
+  card: {
+    gap: 8,
+    /** Width over height. */
+    aspect: 0.62,
+    radius: 22,
+    border: 'rgba(255,255,255,0.14)',
+    padding: 10,
+    blur: 28,
+    dim: 'rgba(16,16,16,0.28)',
+    /** Top and bottom shades, so the lock line and the name stay readable. */
+    shade: ['rgba(16,16,16,0.55)', 'rgba(16,16,16,0)', 'rgba(16,16,16,0)', 'rgba(16,16,16,0.6)'],
+    shadeStops: [0, 0.32, 0.6, 1],
+    lock: 12,
+    lockGap: 5,
+    metaSize: 11,
+    metaLine: 14,
+    nameSize: 19,
+    fadeMs: 320,
+  },
+  captionGap: 16,
   /** Two lines, so the choices do not move when the sentence wraps. */
   captionMinHeight: 40,
-  optionsGap: 18,
+  /** The three choices, side by side. */
   option: {
-    gap: 10,
-    innerGap: 14,
-    paddingY: 14,
-    paddingX: 16,
-    radius: 18,
-    textGap: 3,
-    border: 'rgba(255,255,255,0.12)',
-    bg: 'rgba(255,255,255,0.03)',
-    selectedBg: 'rgba(255,255,255,0.07)',
+    gap: 8,
+    top: 18,
+    radius: 20,
+    padding: 14,
+    minHeight: 104,
+    icon: 18,
+    labelSize: 14,
+    labelLine: 18,
+    border: ['rgba(255,255,255,0.1)', 'rgba(240,237,232,0.85)'],
+    bg: ['rgba(255,255,255,0.04)', 'rgba(255,255,255,0.1)'],
+    color: ['rgba(240,237,232,0.6)', '#f0ede8'],
   },
-  radio: { size: 20, border: 1.5, dot: 10, top: 2, color: 'rgba(240,237,232,0.35)' },
-  delaysGap: 8,
-  delaysTop: 10,
+  /** The delays under the choices; the row keeps its height when it is empty. */
+  delay: {
+    top: 14,
+    /** The row's height, kept while the stepper is not shown. */
+    height: 56,
+    /** One capsule holding − · the value · +, in the choice tiles' material. */
+    capsule: {
+      padding: 6,
+      gap: 6,
+      bg: 'rgba(255,255,255,0.04)',
+      border: 'rgba(255,255,255,0.1)',
+    },
+    /** The two round keys inside it. */
+    button: 44,
+    icon: 18,
+    bg: 'rgba(240,237,232,0.12)',
+    disabledOpacity: 0.35,
+    /** "+16 h", in the numerals' face. */
+    valueSize: 26,
+    valueMinWidth: 104,
+    /** The server's range, in hours, and where a new delay starts. */
+    min: 1,
+    max: 168,
+    start: 12,
+    /** Holding a button keeps stepping, this often. */
+    repeatMs: 70,
+  },
 } as const;
 
 /** 11.5 · the guest's swipe-through intro (`(guest)/intro`, 2026-11-21). */
