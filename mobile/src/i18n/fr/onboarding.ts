@@ -25,9 +25,9 @@ export const onboarding: Translation<typeof source> = {
   placeholderGraduation: 'Promo 2026',
   placeholderOther: 'Notre pellicule',
 
-  lookHeadline: 'Quelle pellicule\n*tu charges ?*',
+  lookHeadline: 'Quel look\n*veux-tu utiliser ?*',
   lookGoldenBlurb: 'Chaud et nostalgique. Des couleurs douces et ensoleillées.',
-  lookOriginalBlurb: 'Fidèle à la réalité. Sans filtre, juste la photo.',
+  lookOriginalBlurb: 'L’appareil photo normal de ton téléphone. Sans filtre.',
   lookChromeBlurb: 'Froid et calme. Des verts et des bleus atténués.',
   lookFadedBlurb: 'Délavé et doux, comme un vieux tirage.',
   lookMonoBlurb: 'Un noir et blanc net. Intemporel.',

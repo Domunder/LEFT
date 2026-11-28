@@ -26,9 +26,9 @@ export const onboarding = {
   placeholderOther: 'Our Film',
 
   // 03 · Film (the look)
-  lookHeadline: 'Which film are\n*you loading?*',
+  lookHeadline: 'Which look do\n*you want to use?*',
   lookGoldenBlurb: 'Warm and nostalgic. Soft, sunny colour.',
-  lookOriginalBlurb: 'True to life. No filter, just the photo.',
+  lookOriginalBlurb: 'Your phone’s normal camera. No filter.',
   lookChromeBlurb: 'Cool and calm. Muted greens and blues.',
   lookFadedBlurb: 'Washed out and gentle, like an old print.',
   lookMonoBlurb: 'Clean black and white. Timeless.',

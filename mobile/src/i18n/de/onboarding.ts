@@ -25,9 +25,9 @@ export const onboarding: Translation<typeof source> = {
   placeholderGraduation: 'Abschluss 2026',
   placeholderOther: 'Unser Film',
 
-  lookHeadline: 'Welchen Film\n*legst du ein?*',
+  lookHeadline: 'Welchen Look\n*möchtest du?*',
   lookGoldenBlurb: 'Warm und nostalgisch. Weiche, sonnige Farben.',
-  lookOriginalBlurb: 'Wie gesehen. Kein Filter, nur das Foto.',
+  lookOriginalBlurb: 'Die normale Kamera deines Handys. Kein Filter.',
   lookChromeBlurb: 'Kühl und ruhig. Gedämpftes Grün und Blau.',
   lookFadedBlurb: 'Verblasst und sanft, wie ein alter Abzug.',
   lookMonoBlurb: 'Klares Schwarz-Weiß. Zeitlos.',

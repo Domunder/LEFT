@@ -165,6 +165,12 @@ Deviations already decided (do not re-litigate):
   host’s first name) and carry the type the server still needs (the mission
   library is matched to it); a name typed freely is `other`. French does not
   elide "de Anna". **Not seen on a device.**
+- **03 is a stack of prints over a row of look tiles** (2026-11-28, the user,
+  from a reference; the two-by-two `LookCard` grid is deleted). Three sample
+  prints at the top in the chosen look (`components/ui/look-stack.tsx`,
+  tokens `LookPicker`), four tiles with a swatch and the name, one line about
+  the look. Picking a look sends the front print to the back on a spring;
+  reduced motion changes only the look. **Not seen on a device.**
 - **Screens carry states the artboard does not draw** — loading, error, empty,
   permission-denied, roll empty, event ended.
 

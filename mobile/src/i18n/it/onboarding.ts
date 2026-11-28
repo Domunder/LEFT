@@ -25,9 +25,9 @@ export const onboarding: Translation<typeof source> = {
   placeholderGraduation: 'Classe 2026',
   placeholderOther: 'Il nostro rullino',
 
-  lookHeadline: 'Quale rullino\n*vuoi caricare?*',
+  lookHeadline: 'Quale look\n*vuoi usare?*',
   lookGoldenBlurb: 'Caldo e nostalgico. Colori morbidi e solari.',
-  lookOriginalBlurb: 'Fedele al vero. Nessun filtro, solo la foto.',
+  lookOriginalBlurb: 'La normale fotocamera del tuo telefono. Nessun filtro.',
   lookChromeBlurb: 'Freddo e calmo. Verdi e blu tenui.',
   lookFadedBlurb: 'Sbiadito e delicato, come una vecchia stampa.',
   lookMonoBlurb: 'Bianco e nero pulito. Senza tempo.',

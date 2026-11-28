@@ -553,55 +553,53 @@ export const Motion = {
 } as const;
 
 /**
- * 03 · Film — the four look cards, in a two-by-two grid.
+ * 03 · Film (rebuilt 2026-11-28): three sample prints stacked at the top, drawn
+ * in the chosen look, and the looks as a row of tiles under them.
  *
- * Not in the prototype: this screen replaced "Format" when LEFT became a photo
- * app. Geometry only — the two-state palette is LookCardState; the artwork is a
- * sample photo drawn by `LookPreview`.
+ * A print's place in the stack is a slot — 0 is the front. Offsets are
+ * fractions of a print's width, so the stack is one drawing at any size.
  */
-export const LookCard = {
-  /** Between cards, both axes. */
-  gap: 12,
-  radius: 18,
-  /** A little taller than wide, like a print — the tallest a card gets. */
-  aspectRatio: 4 / 5,
-  /**
-   * The shortest a card may be squeezed to so both rows fit without scrolling.
-   * Below this (a small phone at a large text size) the grid scrolls instead.
-   */
-  minHeight: 132,
-  /** Name and blurb sit inside the card, bottom-left. */
-  padding: 14,
-  /** Name -> blurb. */
-  textGap: 3,
-  nameSize: 19,
-  blurbSize: 11,
-  blurbLineHeight: 15,
-  /** Press-in scale. Feedback lands on touch-down, not on release. */
-  pressedScale: 0.97,
-  pressSpring: { damping: 18, stiffness: 260 },
-  /** Headline -> grid, and the eyebrow/headline rhythm 02 uses. */
+export const LookPicker = {
+  /** Back button -> headline, as on 02. */
   headerGap: 52,
-  eyebrowGap: 14,
-  /** Behind the preview while the sample photo decodes. */
-  bg: '#141316',
-  /** Bottom-up darkening under the name and blurb, so they read over any photo. */
-  textScrim: ['rgba(8,8,10,0)', 'rgba(8,8,10,0.55)', 'rgba(8,8,10,0.9)'] as const,
-  textScrimLocations: [0.35, 0.7, 1] as const,
-} as const;
-
-/**
- * Selected / unselected pairs for a look card.
- *
- * Ordered [unselected, selected] so a card can pick its end with one flag and
- * animate between them.
- */
-export const LookCardState = {
-  border: ['rgba(255,255,255,0.07)', 'rgba(255,255,255,0.55)'] as const,
-  /** Flat dim over the photo — light, so an unchosen look can still be judged. */
-  dim: ['rgba(0,0,0,0.28)', 'rgba(0,0,0,0)'] as const,
-  name: ['rgba(240,237,232,0.72)', 'rgba(240,237,232,1)'] as const,
-  blurb: ['rgba(240,237,232,0.5)', 'rgba(240,237,232,0.8)'] as const,
+  headlineGap: 20,
+  print: {
+    /** Height over width. */
+    aspect: 1.18,
+    /** The print's width: this share of the stage's width, or of its height. */
+    widthShare: 0.56,
+    heightShare: 0.62,
+    radius: 22,
+    border: 2,
+    borderColor: 'rgba(240,237,232,0.92)',
+    bg: '#141316',
+    shadow: { color: '#000', opacity: 0.45, radius: 16, offsetY: 8 },
+  },
+  /** Front, middle, back. */
+  slots: [
+    { x: 0.2, y: 0.13, rotate: 4, scale: 1 },
+    { x: -0.24, y: 0.02, rotate: -7, scale: 0.94 },
+    { x: 0.03, y: -0.2, rotate: 2, scale: 0.9 },
+  ],
+  /** The reshuffle when a look is picked: a soft landing with a little life. */
+  spring: { dampingRatio: 0.78, duration: 620 },
+  /** Each print starts a beat after the one in front of it. */
+  staggerMs: 45,
+  tiles: {
+    gap: 8,
+    radius: 20,
+    paddingY: 12,
+    paddingX: 6,
+    swatch: 44,
+    swatchRadius: 12,
+    labelGap: 8,
+    labelSize: 13,
+    bg: ['rgba(255,255,255,0.05)', 'rgba(255,255,255,0.12)'],
+    border: ['rgba(255,255,255,0.07)', 'rgba(240,237,232,0.7)'],
+    label: ['rgba(240,237,232,0.6)', 'rgba(240,237,232,1)'],
+    top: 18,
+  },
+  blurb: { top: 16, minHeight: 40, fadeMs: 220 },
 } as const;
 
 /**

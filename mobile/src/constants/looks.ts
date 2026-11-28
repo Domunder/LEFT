@@ -48,7 +48,8 @@ const RETIRED: readonly FilmLook[] = ['chrome'];
 /** What 03 offers a host. `LOOKS` is every look an event can have. */
 export const OFFERED_LOOKS: readonly LookOption[] = LOOKS.filter(
   (look) => !RETIRED.includes(look.id)
-);
+  // "Original" first: the phone's own picture, and the others read against it.
+).sort((a, b) => Number(b.id === 'original') - Number(a.id === 'original'));
 
 export const DEFAULT_LOOK: FilmLook = 'golden';
 

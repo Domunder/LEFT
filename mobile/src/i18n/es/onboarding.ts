@@ -25,9 +25,9 @@ export const onboarding: Translation<typeof source> = {
   placeholderGraduation: 'Promoción 2026',
   placeholderOther: 'Nuestro carrete',
 
-  lookHeadline: '¿Qué carrete\n*vas a cargar?*',
+  lookHeadline: '¿Qué look\n*quieres usar?*',
   lookGoldenBlurb: 'Cálido y nostálgico. Colores suaves y soleados.',
-  lookOriginalBlurb: 'Tal cual. Sin filtro, solo la foto.',
+  lookOriginalBlurb: 'La cámara normal de tu móvil. Sin filtro.',
   lookChromeBlurb: 'Frío y sereno. Verdes y azules apagados.',
   lookFadedBlurb: 'Desvaído y suave, como una copia antigua.',
   lookMonoBlurb: 'Blanco y negro limpio. Atemporal.',
