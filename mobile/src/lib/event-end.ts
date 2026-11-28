@@ -201,6 +201,21 @@ export function monthMatrix(month: Date, firstDay: number = weekStartsOn()): Dat
 }
 
 /**
+ * Only the weeks the month has a day in — four, five or six of them — still
+ * whole weeks, so the first and the last may borrow days from the neighbours.
+ * 04's calendar (2026-11-28, the user): no rows of another month's days.
+ */
+export function monthWeeks(month: Date, firstDay: number = weekStartsOn()): Date[] {
+  const days = monthMatrix(month, firstDay);
+  const kept: Date[] = [];
+  for (let week = 0; week < WEEKS_SHOWN; week += 1) {
+    const row = days.slice(week * 7, week * 7 + 7);
+    if (row.some((day) => isSameMonth(day, month))) kept.push(...row);
+  }
+  return kept;
+}
+
+/**
  * The grid's column headings — "Su Mo Tu…", rotated to the local week start.
  *
  * `Intl` offers 'narrow' (one letter, so Tuesday and Thursday are both "T") and
@@ -215,9 +230,9 @@ export function weekdayLabels(firstDay: number = weekStartsOn()): string[] {
   );
 }
 
-/** "August 2026" — the calendar's title row. */
+/** "Aug 2026" — the calendar's title row. */
 export function formatMonthTitle(month: Date): string {
-  return new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric' }).format(month);
+  return new Intl.DateTimeFormat(locale(), { month: 'short', year: 'numeric' }).format(month);
 }
 
 /** Hours the time wheel offers — 0-23, or 1-12 on a 12-hour locale. */

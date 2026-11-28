@@ -1,21 +1,35 @@
 /**
- * Rise — a block that arrives with its screen: a short lift and a fade.
+ * Rise — a block of an onboarding screen, arriving with it.
  *
- * Onboarding screens cross-fade (see `Transitions` in the theme), so the
- * movement that says "next" has to come from the content. Give blocks an
- * ascending `index` and they arrive one after another, headline first, the
- * way a page is read.
+ * Onboarding screens are transparent over one travelling glow, so the native
+ * transition is off (see the onboarding layout): the old screen is gone at
+ * once, and what says "next" is the new screen's blocks coming in from the
+ * right, one a beat after the other in reading order (`index`), on a
+ * critically damped spring. Going back shows the earlier screen as it was —
+ * it is still mounted, and nothing replays.
  *
- * It only runs on mount, on a critically damped spring, and never again — a
- * block that re-lifted on every state change would be noise. Under reduced
- * motion Reanimated skips layout animations, so the block is simply there.
+ * A transform and an opacity on a shared value, not a layout `entering`
+ * animation: Skia canvases inside an entering block sometimes stayed blank
+ * until the next render (03's look pictures).
+ *
+ * Reduced motion: a short fade in place.
  */
 
-import type { PropsWithChildren } from 'react';
+import { useEffect, type PropsWithChildren } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
-import { Springs, Transitions } from '@/constants/theme';
+import { Transitions } from '@/constants/theme';
+
+const T = Transitions.arrive;
 
 type RiseProps = PropsWithChildren<{
   /** Place in the screen's reading order; each step waits one stagger longer. */
@@ -24,14 +38,26 @@ type RiseProps = PropsWithChildren<{
 }>;
 
 export function Rise({ index = 0, style, children }: RiseProps) {
-  const entering = FadeInDown.delay(index * Transitions.rise.stagger)
-    .springify(Springs.settle.duration)
-    .dampingRatio(Springs.settle.dampingRatio)
-    .withInitialValues({ opacity: 0, transform: [{ translateY: Transitions.rise.travel }] });
+  const reduceMotion = useReducedMotion();
+  /** 0 = still to the right, 1 = in place. */
+  const arrived = useSharedValue(0);
 
-  return (
-    <Animated.View entering={entering} style={style}>
-      {children}
-    </Animated.View>
+  useEffect(() => {
+    arrived.value = reduceMotion
+      ? withTiming(1, { duration: T.fadeMs, reduceMotion: ReduceMotion.Never })
+      : withDelay(
+          index * T.stagger,
+          withSpring(1, { ...T.spring, reduceMotion: ReduceMotion.Never })
+        );
+  }, [arrived, index, reduceMotion]);
+
+  const arriving = useAnimatedStyle(
+    () => ({
+      opacity: arrived.value,
+      transform: [{ translateX: reduceMotion ? 0 : (1 - arrived.value) * T.travel }],
+    }),
+    [reduceMotion]
   );
+
+  return <Animated.View style={[style, arriving]}>{children}</Animated.View>;
 }

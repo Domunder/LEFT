@@ -37,10 +37,11 @@ import { FontFamily } from '@/constants/typography';
 import { t } from '@/i18n';
 import type { FilmLook } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
+import { LOOK_STAGE_PHOTOS } from '@/lib/look-images';
 import { useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
 
 /** The tiles’ swatch: the friends’ picture, in each look (the user: people, not a landscape). */
-const SWATCH = require('@/assets/images/landing/friends.jpg');
+const SWATCH = LOOK_STAGE_PHOTOS[0];
 
 export default function LookScreen() {
   const router = useRouter();

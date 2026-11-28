@@ -21,7 +21,7 @@
  */
 
 import { haptic } from '@/lib/haptics';
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -78,16 +78,52 @@ function copyCount(length: number): number {
 const WINDOW_HALF = 16;
 const WINDOW_SHIFT = 6;
 
+/**
+ * How long a lifted finger may go without momentum starting before the wheel
+ * is read where it stands. Only a safety net: a release that still has to
+ * glide to a row reports from the end of that glide.
+ */
+const REST_MS = 250;
+
+/**
+ * How many rows from `from` the nearest row that can be chosen is — signed,
+ * forward on a tie; a looping column may go round the end. Zero when there is
+ * none, or `from` itself can be chosen.
+ */
+function stepToEnabled(items: readonly WheelItem[], from: number, loop: boolean): number {
+  let best = 0;
+  for (let i = 0; i < items.length; i += 1) {
+    if (items[i].disabled) continue;
+    const steps = loop ? [i - from, i - from + items.length, i - from - items.length] : [i - from];
+    for (const step of steps) {
+      if (step === 0) return 0;
+      const closer = Math.abs(step) < Math.abs(best) || (Math.abs(step) === Math.abs(best) && step > 0);
+      if (best === 0 || closer) best = step;
+    }
+  }
+  return best;
+}
+
+/** The tick under the finger, one per row passed — the iOS clock's. */
+function tick() {
+  haptic.tick();
+}
+
 export type WheelItem = {
   /** Stable identity for the row. */
   key: string;
   /** What the row displays. */
   label: string;
+  /** Drawn greyed; the wheel will not rest on it, it rolls on to the nearest row that can be chosen. */
+  disabled?: boolean;
 };
 
 type WheelProps = {
   items: readonly WheelItem[];
-  /** Index of the selected row. Seeds the scroll position; not re-applied after. */
+  /**
+   * Index of the selected row. Seeds the scroll position; a change the wheel
+   * did not report itself (the owner correcting the choice) rolls it there.
+   */
   index: number;
   /** Fired when the wheel settles on a new row. */
   onIndexChange: (index: number) => void;
@@ -119,7 +155,11 @@ export function Wheel({
   const rows = useMemo(
     () =>
       Array.from({ length: copies }, (_, copy) =>
-        items.map((item) => ({ key: `${item.key}#${copy}`, label: item.label }))
+        items.map((item) => ({
+          key: `${item.key}#${copy}`,
+          label: item.label,
+          disabled: item.disabled === true,
+        }))
       ).flat(),
     [items, copies]
   );
@@ -135,10 +175,20 @@ export function Wheel({
   */
   const [anchors, setAnchors] = useState<number[]>([initialRow]);
   const anchorRow = useSharedValue(initialRow);
+  /** The row a jump back to the middle copy is headed for; -1 when none is under way. */
+  const jumpRow = useSharedValue(-1);
+
+  const count = items.length;
+  const lastRow = rows.length - 1;
+  /** One turn of a looping column, in points. Zero when it does not loop. */
+  const period = loop ? count * WheelToken.itemHeight : 0;
 
   useAnimatedReaction(
-    () => Math.round(offset.value / WheelToken.itemHeight),
-    (row) => {
+    () => Math.min(Math.max(Math.round(offset.value / WheelToken.itemHeight), 0), lastRow),
+    (row, previous) => {
+      // A tick for every row passed. The jump back to the middle copy moves by
+      // whole turns, which is no row passed at all.
+      if (previous !== null && (row - previous) % count !== 0) scheduleOnRN(tick);
       if (Math.abs(row - anchorRow.value) < WINDOW_SHIFT) return;
       anchorRow.value = row;
       scheduleOnRN(setAnchors, [row]);
@@ -165,28 +215,100 @@ export function Wheel({
     offset.value = target;
     scrollRef.current?.scrollTo({ y: target, animated: false });
   }, [anchors, offset, scrollRef]);
-  // The last index we reported, so the haptic fires once per row crossed rather
-  // than on every scroll frame that rounds to the same row.
+  // The last index we reported, so a settle on the same row reports nothing.
   const lastReported = useRef(index);
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
-      offset.value = event.contentOffset.y;
+      const y = event.contentOffset.y;
+      /*
+        Around a jump, scroll events from where the column *was* can still
+        arrive after it has moved. Taking one would send the window of mounted
+        rows back there and leave the column empty (seen on a device,
+        2026-11-28: the numbers vanished for a moment as the wheel locked in).
+        So until an event from the landing place comes in, the others are stale.
+      */
+      if (jumpRow.value >= 0) {
+        if (Math.abs(y / WheelToken.itemHeight - jumpRow.value) > 1) return;
+        jumpRow.value = -1;
+      }
+      offset.value = y;
     },
   });
 
-  function settle(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    const row = Math.round(event.nativeEvent.contentOffset.y / WheelToken.itemHeight);
+  // The owner moved the choice (a time corrected to the earliest allowed one).
+  useEffect(() => {
+    if (index === lastReported.current) return;
+    lastReported.current = index;
+    const row = Math.min(Math.max(Math.round(offset.value / WheelToken.itemHeight), 0), lastRow);
+    const current = ((row % count) + count) % count;
+    scrollRef.current?.scrollTo({
+      y: (row + index - current) * WheelToken.itemHeight,
+      animated: true,
+    });
+  }, [index, count, lastRow, offset, scrollRef]);
+
+  /** Waiting to see whether a lifted finger is followed by momentum. */
+  const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function clearRest() {
+    if (rest.current !== null) clearTimeout(rest.current);
+    rest.current = null;
+  }
+
+  useEffect(() => clearRest, []);
+
+  /**
+   * The finger lifted. Only a wheel standing still on a row has settled; one
+   * still moving, or gliding to its row, settles when that ends. Settling here
+   * regardless used to jump a wheel back to its middle copy mid-glide.
+   */
+  function endDrag(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    const y = event.nativeEvent.contentOffset.y;
+    const speed = event.nativeEvent.velocity?.y ?? 0;
+    const rows = y / WheelToken.itemHeight;
+    const onRow = Math.abs(rows - Math.round(rows)) < 0.01;
+    clearRest();
+    if (speed === 0 && onRow) {
+      settle(y);
+      return;
+    }
+    rest.current = setTimeout(() => settle(offset.value), REST_MS);
+  }
+
+  function endMomentum(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    clearRest();
+    settle(event.nativeEvent.contentOffset.y);
+  }
+
+  function settle(y: number) {
+    const row = Math.round(y / WheelToken.itemHeight);
     const clamped = Math.min(Math.max(row, 0), rows.length - 1);
     // Which item of the real list that row is a copy of.
     const selected = ((clamped % items.length) + items.length) % items.length;
+
+    // Not a row to rest on: roll on to the nearest one that is. The end of that
+    // roll settles again, and recentres then.
+    if (items[selected]?.disabled) {
+      const step = stepToEnabled(items, selected, loop);
+      if (step !== 0) {
+        const next = (((selected + step) % count) + count) % count;
+        scrollRef.current?.scrollTo({
+          y: (clamped + step) * WheelToken.itemHeight,
+          animated: true,
+        });
+        if (next !== lastReported.current) {
+          lastReported.current = next;
+          onIndexChange(next);
+        }
+        return;
+      }
+    }
 
     if (loop) recentre(selected, clamped);
 
     if (selected === lastReported.current) return;
     lastReported.current = selected;
-    // Web has no haptics engine; calling through is a no-op but noisy in logs.
-    haptic.select();
     onIndexChange(selected);
   }
 
@@ -194,16 +316,16 @@ export function Wheel({
    * Put the settled row back on the middle copy, without animating.
    *
    * Every copy is identical, so the jump is invisible: the row under the band
-   * reads the same before and after. `offset` is written by hand too (in the
-   * layout effect that performs the jump), because the scroll event that would
-   * update it lands a frame later, and for that frame the curve would be drawn
-   * against the copy we just left.
+   * reads the same before and after — and is *drawn* the same, because a row's
+   * curve is measured against the scroll offset modulo one turn (see WheelRow).
+   * The landing rows therefore already look right before the column arrives.
    */
   function recentre(selected: number, row: number) {
     const targetRow = middleStart + selected;
     if (row === targetRow) return;
     // Mount the landing rows first; the layout effect above jumps once they exist.
     pendingJump.current = targetRow * WheelToken.itemHeight;
+    jumpRow.value = targetRow;
     anchorRow.value = targetRow;
     setAnchors([row, targetRow]);
   }
@@ -218,17 +340,26 @@ export function Wheel({
         showsVerticalScrollIndicator={false}
         snapToInterval={WheelToken.itemHeight}
         decelerationRate="fast"
-        // Both are needed for full coverage: momentum-end fires after a fling,
-        // scroll-end after a slow drag that never gains momentum.
-        onMomentumScrollEnd={settle}
-        onScrollEndDrag={settle}
+        // Both are needed for full coverage: momentum-end fires after a fling or
+        // a glide to the nearest row, drag-end after a release already on a row.
+        onMomentumScrollBegin={clearRest}
+        onMomentumScrollEnd={endMomentum}
+        onScrollBeginDrag={clearRest}
+        onScrollEndDrag={endDrag}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         accessibilityLabel={accessibilityLabel}
         contentContainerStyle={styles.content}>
         <View style={{ height: rows.length * WheelToken.itemHeight }}>
           {mounted.map((i) => (
-            <WheelRow key={rows[i].key} label={rows[i].label} position={i} offset={offset} />
+            <WheelRow
+              key={rows[i].key}
+              label={rows[i].label}
+              disabled={rows[i].disabled}
+              position={i}
+              offset={offset}
+              period={period}
+            />
           ))}
         </View>
       </Animated.ScrollView>
@@ -238,17 +369,33 @@ export function Wheel({
 
 type WheelRowProps = {
   label: string;
+  disabled: boolean;
   position: number;
   offset: ReturnType<typeof useSharedValue<number>>;
+  /** One turn of a looping column in points; 0 for a column with two ends. */
+  period: number;
 };
 
 /** Memoised: moving the window mounts the new rows without redrawing the rest. */
-const WheelRow = memo(function WheelRow({ label, position, offset }: WheelRowProps) {
+const WheelRow = memo(function WheelRow({
+  label,
+  disabled,
+  position,
+  offset,
+  period,
+}: WheelRowProps) {
   const animated = useAnimatedStyle(() => {
     const centre = position * WheelToken.itemHeight;
+    let delta = offset.value - centre;
+    // On a looping column, the distance to the nearest copy of this row: every
+    // copy is drawn alike, so a jump between copies changes nothing on screen.
+    if (period > 0) {
+      delta = ((delta % period) + period) % period;
+      if (delta > period / 2) delta -= period;
+    }
     // Signed: positive means this row has passed above the centre of the window,
     // which is the half of the cylinder whose top edge leans away from the eye.
-    const signed = (offset.value - centre) / WheelToken.itemHeight;
+    const signed = delta / WheelToken.itemHeight;
     const distance = Math.abs(signed);
 
     const degrees = Math.max(
@@ -264,12 +411,12 @@ const WheelRow = memo(function WheelRow({ label, position, offset }: WheelRowPro
         { scale: interpolate(distance, [0, 1, 2], [...WheelToken.scale], Extrapolation.CLAMP) },
       ],
     };
-  });
+  }, [position, period]);
 
   return (
     <Animated.View
       style={[styles.row, { top: position * WheelToken.itemHeight }, animated]}>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, disabled && styles.labelDisabled]} numberOfLines={1}>
         {label}
       </Text>
     </Animated.View>
@@ -295,5 +442,8 @@ const styles = StyleSheet.create({
   label: {
     ...Typography.wheel,
     color: Colors.text,
+  },
+  labelDisabled: {
+    color: WheelToken.disabledColor,
   },
 });

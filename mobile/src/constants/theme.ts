@@ -241,6 +241,57 @@ export const Field = {
 } as const;
 
 /**
+ * 04's month calendar and time slider (2026-11-28, the user, from a reference;
+ * the two wheels are gone). A day is a square cell; the chosen one is a
+ * rounded tile. The times are set on `TimeWheel` (tokens `Wheel`).
+ */
+export const EndCalendar = {
+  title: { gap: 10, bottom: 10, arrow: 20, hit: 44, size: 17 },
+  weekdayBottom: 6,
+  weekdaySize: 12,
+  cellHeight: 46,
+  daySize: 16,
+  /** The tile behind the chosen day. */
+  chosen: {
+    size: 42,
+    radius: 14,
+    /** Solid, so the range's band does not show through the tile. */
+    bg: '#34322f',
+    border: 'rgba(240,237,232,0.75)',
+  },
+  /** Today, when it is not the chosen day: a small dot under the numeral. */
+  todayDot: 4,
+  todayDotBottom: 5,
+  /** Days of the neighbouring months, and days that cannot be picked. */
+  dimmed: 'rgba(240,237,232,0.2)',
+  /** The pop-up the times are set in. */
+  sheet: { top: 30, headGap: 4, headBottom: 14, noteTop: 10, noteBottom: 12 },
+  /** The band between the first and the last day. */
+  rangeBg: 'rgba(240,237,232,0.08)',
+  /** Paging by a sideways drag: how far, or how fast, turns the page. */
+  swipe: { activate: 12, failY: 10, distance: 0.22, velocity: 500, outMs: 150, resist: 0.25 },
+  time: {
+    top: 16,
+    /** Between the two tiles, and between them and the slider. */
+    gap: 10,
+    labelGap: 2,
+    valueSize: 22,
+    tile: {
+      radius: 16,
+      paddingY: 10,
+      paddingX: 14,
+      /** [closed, open] */
+      bg: ['rgba(255,255,255,0.05)', 'rgba(255,255,255,0.1)'],
+      border: ['rgba(255,255,255,0.07)', 'rgba(240,237,232,0.7)'],
+    },
+    /** A first day that is not today starts at noon; today starts now. */
+    startMinutes: 12 * 60,
+    endMinutes: 23 * 60 + 59,
+    untilTop: 12,
+  },
+} as const;
+
+/**
  * 04 · Event End, rebuilt 2026-11-15. Top to bottom: the question, the answer
  * written large, and the two
  * wheels (days, sideways; time, upright). Nothing behind a popover.
@@ -311,6 +362,8 @@ export const Wheel = {
   maxDegrees: 62,
   /** Viewing distance for that tilt. Lower is a more pronounced curve. */
   perspective: 620,
+  /** A row that cannot be chosen (a time already past). */
+  disabledColor: 'rgba(240,237,232,0.22)',
 } as const;
 
 
@@ -2034,12 +2087,16 @@ export const Springs = {
  * Not seen on a device.
  */
 export const Transitions = {
-  onboardingFadeMs: 260,
-  rise: {
-    /** How far a block lifts into place. */
-    travel: 16,
-    /** Wait per step of reading order. */
-    stagger: 70,
+  /**
+   * A new onboarding screen replaces the old one at once; its blocks then come
+   * in from the right, one a beat after the other.
+   */
+  arrive: {
+    travel: 44,
+    stagger: 45,
+    spring: { dampingRatio: 1, duration: 420 },
+    /** Reduced motion: a fade in place. */
+    fadeMs: 200,
   },
 } as const;
 

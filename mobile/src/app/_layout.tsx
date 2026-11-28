@@ -12,7 +12,7 @@ import { OnboardingProvider } from '@/lib/onboarding-draft';
 import { onPushOpened, syncPush } from '@/lib/push';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { startUploadQueue } from '@/lib/upload-queue';
-import { Colors } from '@/constants/theme';
+import { Colors, Radii } from '@/constants/theme';
 import { useAppFonts } from '@/hooks/use-app-fonts';
 import { initLanguage, useLanguage } from '@/i18n';
 
@@ -252,6 +252,20 @@ export default function RootLayout() {
               <Stack.Screen name="(library)" />
               <Stack.Screen name="(legal)" />
               <Stack.Screen name="settings" />
+              {/*
+                04's time picker: the system's own sheet — as tall as its
+                content, a grabber, swipe down or tap outside to dismiss.
+              */}
+              <Stack.Screen
+                name="time-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
               <Stack.Screen
                 name="(modals)"
                 options={{

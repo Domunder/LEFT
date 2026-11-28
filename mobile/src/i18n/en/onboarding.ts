@@ -36,11 +36,16 @@ export const onboarding = {
   // 03.1 · Event cover
 
   // 04 · Event end
-  endingHeadline: 'When does\n*the event end?*',
+  endingHeadline: 'When does *{name}* start and end?',
   endingA11y: 'Ends {date} at {time}, {until}',
   endingA11yPast: 'Ends {date} at {time}, which has already passed',
-  endingDeveloped: 'The film is developed {until}.',
+  endingDeveloped: 'The event ends {until}.',
   endingPast: 'That has already passed — pick a later time.',
+  endingStarts: 'Starts',
+  endingEnds: 'Ends',
+  endingBeforeStart: 'The end has to be after the start.',
+  endingPrevMonth: 'Previous month',
+  endingNextMonth: 'Next month',
 
   // 05.1 · Group and roll
   groupHeadline: 'How many people\n*for your event?*',

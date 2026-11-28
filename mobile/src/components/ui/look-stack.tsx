@@ -36,6 +36,7 @@ import Animated, {
 import { LookPreview } from '@/components/ui/look-preview';
 import { LookPicker as T } from '@/constants/theme';
 import type { FilmLook } from '@/lib/events';
+import { LOOK_STAGE_PHOTOS } from '@/lib/look-images';
 
 const COUNT = T.slots.length;
 const SLOTS = [0, 1, 2];
@@ -44,12 +45,8 @@ const YS = T.slots.map((slot) => slot.y);
 const ROTATIONS = T.slots.map((slot) => slot.rotate);
 const SCALES = T.slots.map((slot) => slot.scale);
 
-/** Bundled stock pictures; credits beside each file. Friends in front (the user). */
-const PHOTOS = [
-  require('@/assets/images/landing/friends.jpg'),
-  require('@/assets/images/landing/mountains.jpg'),
-  require('@/assets/images/covers/cover-2.jpg'),
-];
+/** Bundled stock pictures, friends in front (the user); decoded ahead by onboarding. */
+const PHOTOS = LOOK_STAGE_PHOTOS;
 
 type LookStackProps = {
   look: FilmLook;

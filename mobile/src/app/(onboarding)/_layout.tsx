@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AmbientGlow } from '@/components/ui/ambient-glow';
 import { ProgressDots } from '@/components/ui/progress-dots';
-import { Colors, StepDots, Transitions } from '@/constants/theme';
+import { Colors, StepDots } from '@/constants/theme';
+import { LOOK_STAGE_PHOTOS, preloadLookImages } from '@/lib/look-images';
 import { ONBOARDING_STEPS, useOnboarding } from '@/lib/onboarding-draft';
 
 /**
@@ -27,6 +29,11 @@ export default function OnboardingLayout() {
   const { glow, step } = useOnboarding();
   const insets = useSafeAreaInsets();
 
+  // 03's pictures, decoded while the host is still naming the event on 02.
+  useEffect(() => {
+    preloadLookImages(LOOK_STAGE_PHOTOS);
+  }, []);
+
   return (
     <View style={styles.root}>
       <AmbientGlow preset={glow} />
@@ -35,10 +42,12 @@ export default function OnboardingLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: 'transparent' },
-          // Transparent screens: a slide would drag one screen's text through
-          // the next one's. They cross-fade; the content rises (`Rise`).
-          animation: 'fade',
-          animationDuration: Transitions.onboardingFadeMs,
+          // Transparent screens over one glow: every native transition tried
+          // showed the old screen and the new one at once (a slide dragged one
+          // text through the other, the cross-fade and `simple_push` blended
+          // them — the user, 2026-11-28). So the switch itself is instant and
+          // the new screen's blocks come in from the right (`Rise`).
+          animation: 'none',
         }}
       />
 

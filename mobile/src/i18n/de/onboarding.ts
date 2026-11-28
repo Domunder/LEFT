@@ -33,11 +33,16 @@ export const onboarding: Translation<typeof source> = {
   lookMonoBlurb: 'Klares Schwarz-Weiß. Zeitlos.',
 
 
-  endingHeadline: 'Wann endet\n*das Event?*',
+  endingHeadline: 'Wann beginnt und endet *{name}*?',
   endingA11y: 'Endet {date} um {time}, {until}',
   endingA11yPast: 'Endet {date} um {time}, das ist schon vorbei',
-  endingDeveloped: 'Der Film wird {until} entwickelt.',
+  endingDeveloped: 'Das Event endet {until}.',
   endingPast: 'Das ist schon vorbei — wähle eine spätere Zeit.',
+  endingStarts: 'Beginnt',
+  endingEnds: 'Endet',
+  endingBeforeStart: 'Das Ende muss nach dem Start liegen.',
+  endingPrevMonth: 'Vorheriger Monat',
+  endingNextMonth: 'Nächster Monat',
 
   groupHeadline: 'Wie viele Leute\n*bei deinem Event?*',
   groupSubcopy: 'Jeder bekommt einen eigenen Film.',

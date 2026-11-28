@@ -11,9 +11,8 @@
  * rather than a long scroll back the other way. The meridiem column is not — two
  * rows spinning forever would only be a way to lose track of which is showing.
  *
- * There is no Done button. A column reports when it settles on a new row, which
- * applies immediately; the popover stays open, because an hour without a minute
- * is half a choice, and it closes on a tap outside.
+ * A column reports when it settles on a new row. With `min`, times before it
+ * are greyed out and cannot be rested on (2026-11-28, the user).
  *
  * The band is drawn here rather than per column so it is one continuous shape
  * across all of them, as Apple's is — three separate bands with gaps between them
@@ -38,9 +37,15 @@ type TimeWheelProps = {
   value: Date;
   /** The whole moment with the new clock time on it. */
   onChange: (next: Date) => void;
+  /**
+   * The earliest minute that may be chosen. Hours and minutes before it are
+   * greyed and the wheels will not rest on them; a choice that would fall
+   * before it is moved to it.
+   */
+  min?: Date;
 };
 
-export function TimeWheel({ value, onChange }: TimeWheelProps) {
+export function TimeWheel({ value, onChange, min }: TimeWheelProps) {
   // Pure functions of the device locale, which cannot change while the panel is
   // open, so there is nothing to hold in state.
   const hour24 = prefersHour24();
@@ -53,8 +58,18 @@ export function TimeWheel({ value, onChange }: TimeWheelProps) {
   function setClock(hour: number, minute: number, isPm: boolean) {
     const next = new Date(value);
     next.setHours(hour24 ? hour : toHour24(hour, isPm), minute, 0, 0);
-    onChange(next);
+    // 14:50 with the hour turned back to the current one, at 13:20 → 13:20.
+    onChange(next.getTime() < floor ? new Date(floor) : next);
   }
+
+  const floor = min ? Math.floor(min.getTime() / 60_000) * 60_000 : -Infinity;
+  /** Whether that clock time on the value's day lies before the earliest one. */
+  function isPast(hour: number, minute: number): boolean {
+    const moment = new Date(value);
+    moment.setHours(hour, minute, 0, 0);
+    return moment.getTime() < floor;
+  }
+  const hourNow = value.getHours();
 
   return (
     <View style={styles.root}>
@@ -62,7 +77,10 @@ export function TimeWheel({ value, onChange }: TimeWheelProps) {
 
       <View style={styles.columns}>
         <Wheel
-          items={numerals(hours, 'h')}
+          items={numerals(hours, 'h', (hour) =>
+            // Greyed once even its last minute is past.
+            isPast(hour24 ? hour : toHour24(hour, parts.isPm), 59)
+          )}
           index={Math.max(0, hours.indexOf(parts.hour))}
           onIndexChange={(i) => setClock(hours[i], parts.minute, parts.isPm)}
           loop
@@ -70,7 +88,7 @@ export function TimeWheel({ value, onChange }: TimeWheelProps) {
         />
 
         <Wheel
-          items={numerals(minutes, 'm')}
+          items={numerals(minutes, 'm', (minute) => isPast(hourNow, minute))}
           index={Math.max(0, minutes.indexOf(parts.minute))}
           onIndexChange={(i) => setClock(parts.hour, minutes[i], parts.isPm)}
           loop
@@ -85,7 +103,7 @@ export function TimeWheel({ value, onChange }: TimeWheelProps) {
         {!hour24 && (
           <Wheel
             items={[
-              { key: 'am', label: t('dates.am') },
+              { key: 'am', label: t('dates.am'), disabled: isPast(11, 59) },
               { key: 'pm', label: t('dates.pm') },
             ]}
             index={parts.isPm ? 1 : 0}
@@ -99,10 +117,15 @@ export function TimeWheel({ value, onChange }: TimeWheelProps) {
 }
 
 /** Zero-padded rows, so 09 and 10 are the same width in the column. */
-function numerals(values: number[], prefix: string): WheelItem[] {
+function numerals(
+  values: number[],
+  prefix: string,
+  disabled: (value: number) => boolean
+): WheelItem[] {
   return values.map((value) => ({
     key: `${prefix}${value}`,
     label: String(value).padStart(2, '0'),
+    disabled: disabled(value),
   }));
 }
 

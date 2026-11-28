@@ -1,9 +1,10 @@
 /**
  * The app's haptic vocabulary — the only file that imports `expo-haptics`.
  *
- * Five words, so the same kind of moment feels the same everywhere:
+ * Six words, so the same kind of moment feels the same everywhere:
  *
- *   select   a choice changed: a pill, a card, a switch, a wheel row, a lens
+ *   select   a choice changed: a pill, a card, a switch, a lens
+ *   tick     one row of a wheel passing under the finger, many in a row
  *   tap      a primary button committed
  *   press    something physical gave way: the shutter, a long press
  *   success  a moment worth marking: the last shot, the reveal
@@ -23,6 +24,12 @@ function fire(run: () => Promise<void>) {
 
 export const haptic = {
   select: () => fire(() => Haptics.selectionAsync()),
+  /**
+   * An impact, not the selection feedback: fired once per wheel row, the
+   * selection ticks did not keep pace with a fast wheel (the user, 2026-11-28)
+   * — the system seems to thin them out. Assumed, not measured.
+   */
+  tick: () => fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
   tap: () => fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
   press: () => fire(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
   success: () => fire(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),

@@ -45,6 +45,11 @@ export type OnboardingDraft = {
   look?: FilmLook;
   /** 03.1 · The event image (2026-11-21). Applied right after the event exists. */
   cover?: CoverChoice;
+  /**
+   * 04 · When the event starts (2026-11-28). Kept on the draft only: the server
+   * does not take it yet, so the host still starts the event by hand.
+   */
+  startsAt?: Date;
   /** 04 · Event End */
   endsAt?: Date;
   /** 04.2 · When the photos show (1.3.0). Undefined is the default: at the end. */

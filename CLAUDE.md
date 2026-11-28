@@ -171,6 +171,15 @@ Deviations already decided (do not re-litigate):
   tokens `LookPicker`), four tiles with a swatch and the name, one line about
   the look. Picking a look sends the front print to the back on a spring;
   reduced motion changes only the look. **Not seen on a device.**
+- **Onboarding screens switch at once and their content slides in**
+  (2026-11-28, the user, after the cross-fade of 1.3.0 step 1 and then
+  `simple_push` both showed the old and the new screen blended): the Stack’s
+  `animation` is `none`, and `Rise` brings each block in from the right on a
+  spring (`Transitions.arrive`), driven by a shared value, not a layout
+  `entering`. Going back replays nothing. **03’s look pictures sometimes
+  stayed blank until the next render**, cause not found: `LookPreview` keys
+  its canvas on its size and repaints 120 and 600 ms after it first can draw.
+  **Not seen on a device; the blank pictures are unconfirmed as fixed.**
 - **Screens carry states the artboard does not draw** — loading, error, empty,
   permission-denied, roll empty, event ended.
 
@@ -546,7 +555,26 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   `NewMomentCard` stack of sample prints ("Start your moment", join
   capsule) — the only place the stock pictures (`constants/samples.ts`) and
   `PhotoStack` are still used. **Not seen on a device.**
-- **04 Event End is one screen, no popovers** (decided 2026-11-15): the
+- **04 picks the start and the end on a month calendar** (2026-11-28, the
+  user, from a reference — it replaces the screen described in the next
+  bullet; `DayStrip` is deleted).
+  `MonthCalendar` (one month, "Nov 2026", arrows, a year ahead) pages
+  sideways under the finger. Nothing chosen at first: the first tap is a
+  one-day event (from now if that day is today, else noon, to 23:59), a second tap on another day makes the range,
+  a third starts over. Only the weeks the month has a day in are drawn. Under
+  it two small tiles, start left and end right; a tap opens the time sheet,
+  **a native iOS sheet** (root route `time-sheet`, `presentation: 'formSheet'`,
+  `fitToContents`, grabber; swipe down or tap outside closes it — the user,
+  replacing the app's own locked `Sheet` in a `Modal`) with the hour and
+  minute wheels (`TimeWheel`; a slider was built and dropped the same day).
+  The request and its callbacks travel through `lib/time-request.ts`. The
+  line under the tiles reads "The event ends in 5 days." Its Done is off for a time in the past,
+  or an end not after the start. The headline names the event.
+  Tokens `EndCalendar`. **The start lives on the draft only (`startsAt`):
+  the server has no `starts_at`, nothing starts an event on its own, and the
+  host still taps "Start the Event".** The automatic start (column, setter,
+  cron job, 12 and 10 saying when) is not built. **Not seen on a device.**
+- **Superseded 2026-11-28.** 04 Event End is one screen, no popovers (decided 2026-11-15): the
   question, then the answer written large (day, time, "developed in 5 days"),
   and two wheels straight on the screen, no card — `DayStrip` (days sideways, the centred
   day is the choice, days fade and shrink towards the edges) and `TimeWheel`.
