@@ -53,7 +53,7 @@ export function FilmReadySheet({ content, onContinue }: FilmReadySheetProps) {
               </Body>
             </View>
 
-            <InviteHeader {...content} style={styles.card} />
+            <InviteHeader {...content} compact style={styles.card} />
 
             <PillButton
               label={t('onboarding.readyCta')}

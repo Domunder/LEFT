@@ -60,13 +60,18 @@ export type InviteContent = {
   reveal?: RevealChoice | null;
 };
 
-type InviteHeaderProps = InviteContent & { style?: StyleProp<ViewStyle> };
+type InviteHeaderProps = InviteContent & {
+  style?: StyleProp<ViewStyle>;
+  /** A short card: the whole picture is dimmed so the text reads on a bright one. */
+  compact?: boolean;
+};
 
 /** The picture in a box of its own, with the text at its foot (the "film is ready" sheet; 11 above a list of names). */
 export function InviteHeader({
   look,
   source,
   style,
+  compact = false,
   ...text
 }: InviteHeaderProps) {
   return (
@@ -74,8 +79,8 @@ export function InviteHeader({
       {/* Keyed so a new picture starts a fresh decode instead of showing the last one. */}
       <LookPreview key={String(source)} look={look} source={source} />
       <LinearGradient
-        colors={T.fade}
-        locations={T.fadeLocations}
+        colors={compact ? T.compactFade : T.fade}
+        locations={compact ? T.compactFadeLocations : T.fadeLocations}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />

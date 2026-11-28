@@ -1106,6 +1106,13 @@ Decided by the user — do not re-litigate:
   over the event's picture; the six rolls are one row under it and the
   counter rolls to the pick. The reference's "visibility" section was left
   out on purpose (the user). **Not seen on a device.**
+- **05.1 no longer asks about missions** (2026-11-28, the user): the switch
+  and `missions-setup.tsx` are gone, every event is created with missions
+  off, and the host switches them on from 10's Missions row
+  (`(host)/missions`) before the start. While they are off and the event is
+  in `setup`, that row is an invitation: "Add photo missions", an example
+  mission under it and a plus; otherwise "Missions" over its status. **Not
+  seen on a device.**
 
 ## Reveal modes (1.3.0, 2026-11-28)
 

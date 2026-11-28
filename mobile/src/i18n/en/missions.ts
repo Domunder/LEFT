@@ -7,6 +7,9 @@ export const missions = {
   rowOff: 'Off',
   rowOn: 'On · {count} per guest',
   rowA11y: 'Missions, {status}',
+  // 10's row while missions are off and the event has not started
+  rowAddTitle: 'Add photo missions',
+  rowAddExample: 'Like “A photo with someone you’ve never met.”',
   lockedStartedError: 'The event has started, so the missions are locked.',
   nameDuplicate: 'That name is already on the list.',
   noEvent: 'No event to show.',

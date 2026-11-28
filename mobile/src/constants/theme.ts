@@ -1111,6 +1111,13 @@ export const InviteCard = {
   /** Late, so most of the picture stays clear (the user, 2026-11-28). */
   fadeLocations: [0.6, 0.88, 1] as const,
   /**
+   * A short card ("Your film is ready"): the text covers most of it, so the
+   * whole picture is dimmed and it goes dark early. On the bright default
+   * cover the late fade left the name unreadable (the user, 2026-11-28).
+   */
+  compactFade: ['rgba(16,16,16,0.3)', 'rgba(16,16,16,0.74)', 'rgba(16,16,16,0.94)'] as const,
+  compactFadeLocations: [0, 0.4, 1] as const,
+  /**
    * The picture as the whole screen's background (11 and its mock): clear at
    * the top, darkening only behind the text, the name field and the button.
    */
@@ -1227,7 +1234,7 @@ export const RollSetup = {
 
 /** "Your film is ready" — the sheet after an event was created (1.3.0). */
 export const FilmReady = {
-  cardHeight: 250,
+  cardHeight: 290,
   cardRadius: 22,
   cardBorder: 'rgba(255,255,255,0.1)',
   textGap: 6,
@@ -2376,34 +2383,6 @@ export const ScrollEdge = {
 } as const;
 
 /**
- * 05.1 · The Missions section under the roll (`missions-setup.tsx`).
- *
- * Not in the prototype. Built from 05.1's own parts — the divider, the
- * eyebrow label, the roll cards — and 20's switch, so it reads as one more
- * answer on the same page rather than a new kind of control.
- */
-export const MissionsSetup = {
-  /** Roll section (or its "No subscription." line) -> divider. */
-  dividerTop: 24,
-  /** Divider -> the "Missions" row. Matches `GroupRow.dividerGap`. */
-  dividerBottom: 24,
-  /** Title -> switch, the least they are kept apart when large text wraps the title. */
-  rowGap: 16,
-  /** Title row -> the explanatory line. */
-  explainerGap: 6,
-  /** Explanatory line -> "Missions per guest". */
-  countGap: 20,
-  /** Three cards across the full width, so they get more air than the roll's six. */
-  card: {
-    ...RollChoice,
-    gap: 8,
-    paddingX: 8,
-  },
-  /** The count row fading in and out when the switch flips; opacity only. */
-  fadeMs: 220,
-} as const;
-
-/**
  * 11 · Guest name — "Are you one of these?", the names a host listed for
  * personal missions (`NamePicker`). Not in the prototype. Since 2026-11-19
  * (the user) the names come first, one per row, and "Add your name" closes
@@ -2596,6 +2575,11 @@ export const MissionsEditor = {
     radius: 18,
     iconSize: 16,
     chevronSize: 15,
+    /** The round badge the icon stands in. */
+    badge: 36,
+    badgeBg: 'rgba(240,237,232,0.08)',
+    /** Title -> the line under it. */
+    textGap: 2,
     /** Row -> the error line / the CTA. */
     marginBottom: 12,
   },

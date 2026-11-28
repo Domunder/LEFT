@@ -185,6 +185,10 @@ export default function GroupScreen() {
   const capacity = event?.max_members ?? 0;
   const spotsLeft = Math.max(capacity - count, 0);
 
+  // Off, and still time to plan them: the row invites instead of reporting.
+  const offerMissions =
+    event != null && event.missions_per_guest == null && event.status === 'setup';
+
   return (
     <Screen transparent style={styles.screen}>
       <ScreenHeader
@@ -302,27 +306,45 @@ export default function GroupScreen() {
         Missions (2026-11-17). Here, just above the start, because the start is
         what deals them and locks the list: the last thing to check before the
         tap. Opens read-only once the event is running.
+
+        While they are off and the event has not started, the row is an
+        invitation with an example (2026-11-28, the user: 05.1 no longer asks,
+        so this is where a host learns missions exist).
       */}
       {event ? (
         <PressScale
           accessibilityRole="button"
-          accessibilityLabel={t('missions.rowA11y', {
-            status: missionsStatus(event.missions_per_guest),
-          })}
+          accessibilityLabel={
+            offerMissions
+              ? `${t('missions.rowAddTitle')}. ${t('missions.rowAddExample')}`
+              : t('missions.rowA11y', { status: missionsStatus(event.missions_per_guest) })
+          }
           onPress={() =>
             router.push({ pathname: '/(host)/missions', params: { eventId: event.id } })
           }
           scale={Press.cardScale}
           style={styles.missions}>
-          <Feather name="target" size={MissionsEditor.entry.iconSize} color={Colors.textMuted} />
-          <Text style={styles.missionsLabel}>{t('missions.title')}</Text>
-          <Text style={styles.missionsStatus} numberOfLines={1}>
-            {missionsStatus(event.missions_per_guest)}
-          </Text>
+          <View style={styles.missionsBadge}>
+            <Feather
+              name="target"
+              size={MissionsEditor.entry.iconSize}
+              color={offerMissions ? Colors.text : Colors.textMuted}
+            />
+          </View>
+          <View style={styles.missionsText}>
+            <Text style={styles.missionsLabel}>
+              {offerMissions ? t('missions.rowAddTitle') : t('missions.title')}
+            </Text>
+            <Text style={styles.missionsStatus} numberOfLines={2}>
+              {offerMissions
+                ? t('missions.rowAddExample')
+                : missionsStatus(event.missions_per_guest)}
+            </Text>
+          </View>
           <Feather
-            name="chevron-right"
+            name={offerMissions ? 'plus' : 'chevron-right'}
             size={MissionsEditor.entry.chevronSize}
-            color={Colors.textFaint}
+            color={offerMissions ? Colors.text : Colors.textFaint}
           />
         </PressScale>
       ) : null}
@@ -401,15 +423,25 @@ const styles = StyleSheet.create({
     backgroundColor: MissionsEditor.card.bg,
     marginBottom: MissionsEditor.entry.marginBottom,
   },
+  missionsBadge: {
+    width: MissionsEditor.entry.badge,
+    height: MissionsEditor.entry.badge,
+    borderRadius: MissionsEditor.entry.badge / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: MissionsEditor.entry.badgeBg,
+  },
+  missionsText: {
+    flex: 1,
+    gap: MissionsEditor.entry.textGap,
+  },
   missionsLabel: {
     ...Typography.settingsRow,
     color: Colors.textStrong,
-    flex: 1,
   },
   missionsStatus: {
     ...Typography.metaMd,
     color: Colors.textFaint,
-    flexShrink: 1,
   },
   error: {
     textAlign: 'center',

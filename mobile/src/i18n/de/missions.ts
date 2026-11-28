@@ -8,6 +8,9 @@ export const missions: Translation<typeof source> = {
   rowOff: 'Aus',
   rowOn: 'An · {count} pro Gast',
   rowA11y: 'Missionen, {status}',
+  // 10's row while missions are off and the event has not started
+  rowAddTitle: 'Foto-Missionen hinzufügen',
+  rowAddExample: 'Zum Beispiel: „Ein Foto mit jemandem, den du noch nicht kennst.“',
   lockedStartedError: 'Das Event läuft schon, die Missionen sind gesperrt.',
   nameDuplicate: 'Dieser Name steht schon auf der Liste.',
   noEvent: 'Kein Event vorhanden.',

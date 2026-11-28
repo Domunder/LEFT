@@ -28,18 +28,12 @@
  *  - After the event exists a sheet says "Your film is ready" with the
  *    invitation (`FilmReadySheet`), and its button goes on to 09.
  *
- * **Missions (2026-11-17)** sit under both answers as an optional third one:
- * a switch, off by default, and when on "Missions per guest" 1 · 2 · 3
- * (`MissionsSetup`). They are free — `tierFor()` never sees them, so the price
- * on the button cannot move when the switch does. The server seeds the list
- * from the event type; the host edits it before the start, not here.
+ * **Missions are not asked here** (2026-11-28, the user; a switch stood under
+ * the roll since 2026-11-17). An event is created with missions off, and the
+ * host switches them on and plans them from 10's Missions row before the start.
  *
  * Deviations from the prototype (which drew a film-length dial here, for video):
  *  - The roll row replaces the dial and its legend.
- *  - The Missions section is not in the prototype at all (see above). Turning
- *    it on grows the centred content, so every section moves on a layout
- *    spring rather than jumping, and the page scrolls the new row into view
- *    when it no longer fits.
  *  - The artboard pads this screen to 24px; it keeps the flow's standard 28.
  *  - The CTA carries no arrow icon, unlike 02/03/04.
  *
@@ -49,23 +43,15 @@
 
 import { haptic } from '@/lib/haptics';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-  type ScrollViewInstance,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { CameraMock } from '@/components/ui/camera-mock';
 import { FilmReadySheet } from '@/components/ui/film-ready-sheet';
 import { GroupSegments } from '@/components/ui/group-segments';
 import type { InviteContent } from '@/components/ui/invite-card';
-import { MissionsSetup } from '@/components/ui/missions-setup';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { PillButton } from '@/components/ui/pill-button';
 import { RollChoices } from '@/components/ui/roll-choices';
@@ -80,7 +66,6 @@ import {
   GroupRow,
   GroupSegments as SegmentTokens,
   LengthChoice,
-  MissionsSetup as MissionsTokens,
   Motion,
   RollSetup,
   Spacing,
@@ -98,16 +83,16 @@ import { ctaLabel, tierFor, type EventTier } from '@/lib/tiers';
 
 const EASING = Easing.bezier(...Motion.bezier).factory();
 
-/** The group question arrives after the headline, the roll trails it, missions last. */
-const ENTER_DELAY = { group: 120, roll: 180, missions: 240 } as const;
+/** The group question arrives after the headline, the roll trails it. */
+const ENTER_DELAY = { group: 120, roll: 180 } as const;
 
 function entering(delay: number) {
   return FadeInDown.duration(Motion.duration).easing(EASING).delay(delay);
 }
 
 /**
- * How the sections move when the content grows or shrinks (the missions count
- * row, the "No subscription." line). Critically damped, no overshoot; under
+ * How the sections move when the content grows or shrinks (the
+ * "No subscription." line). Critically damped, no overshoot; under
  * reduced motion Reanimated skips it and the sections simply take their place.
  */
 const LAYOUT = LinearTransition.springify(Springs.settle.duration).dampingRatio(
@@ -153,11 +138,6 @@ export default function GroupSizeScreen() {
     draft.rollSize === undefined ? DEFAULT_ROLL_SIZE : draft.rollSize
   );
 
-  // Null (and an unanswered draft) is "missions off", the default.
-  const [missionsPerGuest, setMissionsPerGuest] = useState<number | null>(
-    draft.missionsPerGuest ?? null
-  );
-
   // What the mock camera shows, held from the first render: the draft is reset
   // after the create, and the camera behind the sheet must not change with it.
   const [scene] = useState(() => ({
@@ -169,8 +149,7 @@ export default function GroupSizeScreen() {
   /** The created event and its invitation: the "film is ready" sheet is up. */
   const [ready, setReady] = useState<{ eventId: string; invite: InviteContent } | null>(null);
 
-  // A mirror of the server's rule, for the copy and the button only. Missions
-  // are free, so they are deliberately not an input here.
+  // A mirror of the server's rule, for the copy and the button only.
   const tier = tierFor(groupSize, rollSize);
 
   const { width: windowWidth } = useWindowDimensions();
@@ -178,10 +157,6 @@ export default function GroupSizeScreen() {
     RollSetup.phoneMaxWidth,
     windowWidth - 2 * Spacing.screenX - 2 * RollSetup.phoneInset
   );
-
-  const scroll = useRef<ScrollViewInstance>(null);
-  // Set when the switch turns on, so the grown content is scrolled to once.
-  const revealMissions = useRef(false);
 
   function selectGroup(next: number) {
     if (next === groupSize) return;
@@ -196,28 +171,11 @@ export default function GroupSizeScreen() {
     setRollSize(next);
   }
 
-  function selectMissions(next: number | null) {
-    if (next === missionsPerGuest) return;
-    haptic.select();
-    if (missionsPerGuest === null && next !== null) revealMissions.current = true;
-    setMissionsPerGuest(next);
-  }
-
-  /*
-    On a short screen (or large text) the count row turns up below the fold;
-    bring it into view once, after the content has grown. A no-op when
-    everything already fits.
-  */
-  function handleContentSize() {
-    if (!revealMissions.current) return;
-    revealMissions.current = false;
-    scroll.current?.scrollToEnd({ animated: true });
-  }
-
   async function handleContinue() {
     if (creation.busy) return;
 
-    const chosen = { maxMembers: groupSize, rollSize, missionsPerGuest };
+    // Missions start off; the host turns them on from 10.
+    const chosen = { maxMembers: groupSize, rollSize, missionsPerGuest: null };
     patch(chosen);
 
     /*
@@ -289,8 +247,8 @@ export default function GroupSizeScreen() {
     });
   }
 
-  // On to the QR, missions on or not (2026-11-19, the user): the host plans
-  // them from 10's Missions row while guests join, until the start. 09 reads
+  // On to the QR: the host plans missions from 10's Missions row while guests
+  // join, until the start. 09 reads
   // `eventId`; it falls back to the newest event only when missing.
   function goToInvite() {
     if (!ready) return;
@@ -327,12 +285,10 @@ export default function GroupSizeScreen() {
         screenful below the last row.
       */}
       <ScrollView
-        ref={scroll}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         bounces={false}
-        onContentSizeChange={handleContentSize}
         // Nothing here scrolls sideways; without this web lets a stray overflowing
         // child pan the whole view.
         horizontal={false}>
@@ -389,12 +345,6 @@ export default function GroupSizeScreen() {
               {t('onboarding.noSubscription')}
             </Caption>
           ) : null}
-        </Animated.View>
-
-        <Animated.View layout={LAYOUT} style={[styles.divider, styles.missionsDivider]} />
-
-        <Animated.View entering={entering(ENTER_DELAY.missions)} layout={LAYOUT}>
-          <MissionsSetup value={missionsPerGuest} onChange={selectMissions} />
         </Animated.View>
       </ScrollView>
 
@@ -487,10 +437,6 @@ const styles = StyleSheet.create({
     backgroundColor: GroupRow.divider,
     marginTop: GroupRow.bottomGap,
     marginBottom: GroupRow.dividerGap,
-  },
-  missionsDivider: {
-    marginTop: MissionsTokens.dividerTop,
-    marginBottom: MissionsTokens.dividerBottom,
   },
   sectionLabel: {
     marginBottom: LengthChoice.labelGap,
