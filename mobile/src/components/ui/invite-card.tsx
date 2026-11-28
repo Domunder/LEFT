@@ -1,27 +1,43 @@
 /**
  * The invitation (1.3.0) — what a guest sees when they open an invite link:
- * the event image in the film's look, who invites, the event's name, when it
- * develops and how many photos everyone gets.
+ * the event image in the film's look, who invites, the event's name, and
+ * under it what a guest needs to know, one fact per line: when it runs, when
+ * the photos show, how many photos everyone gets.
+ *
+ * Centred since 2026-11-28 (the user, from a reference).
  *
  * Two forms of one drawing, so the host's preview cannot drift from what the
  * guest gets:
- *  - `InviteHeader` is the picture with its text. 11 puts it above the name.
- *  - `InviteCardPreview` is the whole of 11 as a still: the header, the name
+ *  - `InviteBackdrop` + `InviteText`: the picture behind the whole screen and
+ *    the text over its foot — 11.
+ *  - `InviteCardPreview` is that screen as a still: backdrop, text, the name
  *    field and Continue, none of it touchable. The designer shows it inside
  *    the phone and full screen.
+ *  - `InviteHeader` is the picture in a box with the text at its foot.
  */
 
-import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
-import { LookPreview } from './look-preview';
-import { Body, Display } from './typography';
-import { Colors, Guest, InviteCard as T, Radii } from '@/constants/theme';
-import { FontFamily, Typography } from '@/constants/typography';
-import { t } from '@/i18n';
-import { formatTimeUntil } from '@/lib/event-end';
-import type { FilmLook, RevealChoice } from '@/lib/events';
+import { LookPreview } from "./look-preview";
+import { Body, Display } from "./typography";
+import { Colors, Guest, InviteCard as T, Radii } from "@/constants/theme";
+import { FontFamily, Typography } from "@/constants/typography";
+import { t } from "@/i18n";
+import {
+  formatEndDate,
+  formatEndTime,
+  formatTimeUntil,
+  isSameDay,
+} from "@/lib/event-end";
+import type { FilmLook, RevealChoice } from "@/lib/events";
 
 export type InviteContent = {
   look: FilmLook;
@@ -31,6 +47,11 @@ export type InviteContent = {
   /** Left out when unknown — the chip is not drawn. */
   hostName?: string | null;
   endsAt: Date;
+  /**
+   * When it begins. Known only while the host creates the event (the server
+   * keeps no start), so a guest's invitation says until when instead.
+   */
+  startsAt?: Date | null;
   /** null is the unlimited roll; undefined leaves the line out (not chosen yet). */
   rollSize?: number | null;
   /** Developed already: "Developed" instead of the time left. */
@@ -41,36 +62,13 @@ export type InviteContent = {
 
 type InviteHeaderProps = InviteContent & { style?: StyleProp<ViewStyle> };
 
+/** The picture in a box of its own, with the text at its foot (the "film is ready" sheet; 11 above a list of names). */
 export function InviteHeader({
   look,
   source,
-  name,
-  hostName,
-  endsAt,
-  rollSize,
-  developed,
-  reveal,
   style,
+  ...text
 }: InviteHeaderProps) {
-  // A delayed film develops later than it ends; a live one has nothing to wait for.
-  const showsAt =
-    reveal?.mode === 'delayed'
-      ? new Date(endsAt.getTime() + (reveal.delayHours ?? 0) * 3_600_000)
-      : endsAt;
-  const until = developed && reveal?.mode !== 'delayed' ? null : formatTimeUntil(showsAt);
-  const develops =
-    reveal?.mode === 'live'
-      ? t('guest.inviteLive')
-      : until !== null
-        ? t('guest.inviteDevelops', { until })
-        : t('guest.inviteDeveloped');
-  const roll =
-    rollSize === undefined
-      ? null
-      : rollSize === null
-        ? t('guest.rollEachUnlimited')
-        : t('guest.rollEach', { count: rollSize });
-
   return (
     <View style={[styles.header, style]}>
       {/* Keyed so a new picture starts a fresh decode instead of showing the last one. */}
@@ -81,38 +79,116 @@ export function InviteHeader({
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
+      <InviteText {...text} />
+    </View>
+  );
+}
 
-      <View style={styles.text}>
-        {hostName ? (
-          <View style={styles.chip}>
-            <Feather name="mail" size={T.chip.icon} color={Colors.text} />
-            <Text style={styles.chipText} numberOfLines={1}>
-              {t('guest.invitedBy', { name: hostName })}
-            </Text>
-          </View>
-        ) : null}
+/**
+ * The picture behind a whole screen: 11 and its mock (2026-11-28, the user —
+ * the fade belongs behind the name field and the button, not across the
+ * picture). Fills its parent; the text, the field and the button are laid
+ * over its dark lower part by the owner.
+ */
+export function InviteBackdrop({
+  look,
+  source,
+}: Pick<InviteContent, "look" | "source">) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <LookPreview key={String(source)} look={look} source={source} />
+      <LinearGradient
+        colors={T.fullFade}
+        locations={T.fullFadeLocations}
+        style={StyleSheet.absoluteFill}
+      />
+    </View>
+  );
+}
 
-        <Display size="lg" numberOfLines={2} adjustsFontSizeToFit style={styles.name}>
-          {name}
-        </Display>
+type InviteTextProps = Omit<InviteContent, "look" | "source"> & {
+  style?: StyleProp<ViewStyle>;
+};
 
-        <View style={styles.meta}>
-          <View style={styles.metaItem}>
-            <Feather name="clock" size={T.meta.icon} color={Colors.textDim} />
-            <Body small color={Colors.textDim}>
-              {develops}
-            </Body>
-          </View>
-          {roll ? (
-            <View style={styles.metaItem}>
-              <Feather name="camera" size={T.meta.icon} color={Colors.textDim} />
-              <Body small color={Colors.textDim}>
-                {roll}
-              </Body>
-            </View>
-          ) : null}
+/** Who invites, the event's name and the facts — centred, over the picture. */
+export function InviteText({
+  name,
+  hostName,
+  endsAt,
+  startsAt,
+  rollSize,
+  developed,
+  reveal,
+  style,
+}: InviteTextProps) {
+  // A delayed film develops later than it ends; a live one has nothing to wait for.
+  const showsAt =
+    reveal?.mode === "delayed"
+      ? new Date(endsAt.getTime() + (reveal.delayHours ?? 0) * 3_600_000)
+      : endsAt;
+  const until =
+    developed && reveal?.mode !== "delayed" ? null : formatTimeUntil(showsAt);
+  const develops =
+    reveal?.mode === "live"
+      ? t("guest.inviteLive")
+      : until !== null
+        ? t("guest.inviteDevelops", { until })
+        : t("guest.inviteDeveloped");
+  const end = { date: formatEndDate(endsAt), time: formatEndTime(endsAt) };
+  const runs = !startsAt
+    ? t("guest.inviteUntil", end)
+    : isSameDay(startsAt, endsAt)
+      ? `${end.date}, ${formatEndTime(startsAt)} – ${end.time}`
+      : `${formatEndDate(startsAt)}, ${formatEndTime(startsAt)} – ${end.date}, ${end.time}`;
+  const roll =
+    rollSize === undefined
+      ? null
+      : rollSize === null
+        ? t("guest.rollEachUnlimited")
+        : t("guest.rollEach", { count: rollSize });
+
+  return (
+    <View style={[styles.text, style]}>
+      {hostName ? (
+        <View style={styles.chip}>
+          <Feather name="user" size={T.chip.icon} color={Colors.text} />
+          <Text style={styles.chipText} numberOfLines={1}>
+            {t("guest.invitedBy", { name: hostName })}
+          </Text>
         </View>
+      ) : null}
+
+      <Display
+        size="lg"
+        numberOfLines={2}
+        adjustsFontSizeToFit
+        style={styles.name}
+      >
+        {name}
+      </Display>
+
+      <View style={styles.facts}>
+        {developed ? null : <Fact icon="calendar" text={runs} />}
+        <Fact icon={reveal?.mode === "live" ? "eye" : "lock"} text={develops} />
+        {roll ? <Fact icon="camera" text={roll} /> : null}
       </View>
+    </View>
+  );
+}
+
+function Fact({
+  icon,
+  text,
+}: {
+  icon: React.ComponentProps<typeof Feather>["name"];
+  text: string;
+}) {
+  return (
+    <View style={styles.fact}>
+      <Feather name={icon} size={T.facts.icon} color={T.facts.color} />
+      <Body small color={T.facts.color} style={styles.factText}>
+        {text}
+      </Body>
     </View>
   );
 }
@@ -125,15 +201,17 @@ export function InviteCardPreview(props: InviteContent) {
       pointerEvents="none"
       accessible
       accessibilityRole="image"
-      accessibilityLabel={t('onboarding.inviteCardA11y', { name: props.name })}>
-      <InviteHeader {...props} style={styles.cardHeader} />
+      accessibilityLabel={t("onboarding.inviteCardA11y", { name: props.name })}
+    >
+      <InviteBackdrop look={props.look} source={props.source} />
+      <InviteText {...props} />
 
       <View style={styles.form}>
         <View style={styles.field}>
-          <Text style={styles.fieldText}>{t('guest.namePlaceholder')}</Text>
+          <Text style={styles.fieldText}>{t("guest.namePlaceholder")}</Text>
         </View>
         <View style={styles.button}>
-          <Text style={styles.buttonText}>{t('common.continue')}</Text>
+          <Text style={styles.buttonText}>{t("common.continue")}</Text>
         </View>
       </View>
     </View>
@@ -142,18 +220,18 @@ export function InviteCardPreview(props: InviteContent) {
 
 const styles = StyleSheet.create({
   header: {
-    justifyContent: 'flex-end',
+    justifyContent: "flex-end",
     backgroundColor: Colors.surfaceFaint,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   text: {
     paddingHorizontal: T.paddingX,
     paddingBottom: T.paddingBottom,
-    alignItems: 'flex-start',
+    alignItems: "center",
   },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: T.chip.gap,
     paddingVertical: T.chip.paddingY,
     paddingHorizontal: T.chip.paddingX,
@@ -162,7 +240,7 @@ const styles = StyleSheet.create({
     borderColor: T.chip.border,
     backgroundColor: T.chip.bg,
     marginBottom: T.chip.marginBottom,
-    maxWidth: '100%',
+    maxWidth: "100%",
   },
   chipText: {
     ...Typography.labelSm,
@@ -170,30 +248,34 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   name: {
+    textAlign: "center",
     marginBottom: T.nameGap,
   },
-  meta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: T.meta.gap,
-    rowGap: T.meta.itemGap,
+  facts: {
+    alignItems: "center",
+    gap: T.facts.gap,
   },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: T.meta.itemGap,
+  fact: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: T.facts.itemGap,
+    maxWidth: "100%",
   },
+  factText: {
+    flexShrink: 1,
+    textAlign: "center",
+  },
+  // Everything stands at the foot of the picture.
   card: {
     flex: 1,
+    justifyContent: "flex-end",
     backgroundColor: Colors.bg,
   },
-  cardHeader: {
-    flex: T.imageShare,
-  },
   form: {
-    flex: 1 - T.imageShare,
     paddingHorizontal: T.paddingX,
     paddingTop: T.form.paddingTop,
+    paddingBottom: T.form.paddingBottom,
     gap: T.form.gap,
   },
   field: {
@@ -212,8 +294,8 @@ const styles = StyleSheet.create({
   button: {
     height: T.form.buttonHeight,
     borderRadius: Radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     backgroundColor: Colors.text,
   },
   buttonText: {

@@ -76,6 +76,7 @@ export const guest = {
   invitedBy: 'Invited by {name}',
   inviteDevelops: 'Develops {until}',
   inviteDeveloped: 'Developed',
+  inviteUntil: 'Until {date}, {time}',
 
   // 1.3.0 · reveal modes
   inviteLive: 'Photos show live',

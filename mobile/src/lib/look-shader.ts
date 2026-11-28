@@ -235,6 +235,26 @@ export function developPhoto(
   }
 }
 
+/**
+ * A picture re-encoded with its long edge at most `longEdge` — no look, no
+ * crop, never enlarged. For the event image, which is neither a print nor a
+ * thumbnail. EXIF orientation is applied by the decoder.
+ */
+export function resizePhoto(encoded: Uint8Array, longEdge: number, quality: number): Uint8Array {
+  const data = Skia.Data.fromBytes(encoded);
+  const source = Skia.Image.MakeImageFromEncoded(data);
+  if (!source) throw new Error('The photo could not be read');
+  try {
+    const edge = Math.min(longEdge, Math.max(source.width(), source.height()));
+    const bytes = encodeScaled(source, edge, quality);
+    if (bytes.length === 0) throw new Error('The photo could not be encoded');
+    return bytes;
+  } finally {
+    source.dispose();
+    data.dispose();
+  }
+}
+
 function encodeScaled(image: SkImage, longEdge: number, quality: number): Uint8Array {
   const size = fit(image.width(), image.height(), longEdge);
   const surface = makeSurface(size.width, size.height);

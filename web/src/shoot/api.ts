@@ -296,6 +296,12 @@ export async function signedUrls(paths: readonly string[], seconds = 3600) {
  */
 export const SAMPLE_PHOTOS: readonly string[] = [1, 2, 3, 4, 5, 6].map((n) => `/shoot/sample-${n}.jpg`);
 
+/**
+ * What `events.cover = 'sample-N'` can name: the six above, and since the
+ * app's 1.3.0 a seventh that is only ever chosen, never seeded.
+ */
+const COVER_PHOTOS: readonly string[] = [...SAMPLE_PHOTOS, '/shoot/sample-7.jpg'];
+
 /** The app's `look-sample.jpg`, which its `LookPreview` draws by default. */
 export const LOOK_SAMPLE = '/shoot/look-sample.jpg';
 
@@ -327,7 +333,7 @@ export async function eventCoverUrl(event: Pick<Event, 'id' | 'cover'>): Promise
     }
   }
   const n = /^sample-(\d+)$/.exec(event.cover ?? '')?.[1];
-  return (n && SAMPLE_PHOTOS[Number(n) - 1]) || fallback;
+  return (n && COVER_PHOTOS[Number(n) - 1]) || fallback;
 }
 
 /** The owner's own photo (or the host's moderation). Files first, then the row. */

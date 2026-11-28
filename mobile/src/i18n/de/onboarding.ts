@@ -68,8 +68,8 @@ export const onboarding: Translation<typeof source> = {
   errorNoTransaction: 'Der Kauf wurde abgeschlossen, aber es kam keine Transaktion zurück.',
 
   // 04.1 · The invitation (1.3.0)
-  inviteHeadline: 'Deine *Einladung.*',
-  inviteBody: 'Das sehen deine Gäste, wenn sie den Link öffnen.',
+  inviteHeadline: 'Gestalte deine *Einladung.*',
+  inviteBody: 'Das Erste, was deine Gäste sehen, wenn sie den Link öffnen.',
   inviteChangeImage: 'Bild ändern',
   invitePreview: 'Vorschau',
   inviteUseDefault: 'Standardbild verwenden',

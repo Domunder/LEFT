@@ -72,9 +72,9 @@ export const onboarding = {
   errorNoTransaction: 'The purchase completed but returned no transaction.',
 
   // 04.1 · The invitation (1.3.0)
-  inviteHeadline: 'Your *invitation.*',
-  inviteBody: 'This is what your guests see when they open the link.',
-  inviteChangeImage: 'Change image',
+  inviteHeadline: 'Design your *invitation.*',
+  inviteBody: 'The first thing your guests see when they open the link.',
+  inviteChangeImage: 'Change cover',
   invitePreview: 'Preview',
   inviteUseDefault: 'Use default image',
   invitePreviewA11y: 'Preview the invitation full screen',

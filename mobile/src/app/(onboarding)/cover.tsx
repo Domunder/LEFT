@@ -59,6 +59,7 @@ export default function CoverScreen() {
         look={draft.look ?? DEFAULT_LOOK}
         name={draft.filmName?.trim() || t('onboarding.inviteNameFallback')}
         endsAt={draft.endsAt ?? fallbackEnd}
+        startsAt={draft.startsAt}
         reveal={draft.reveal}
         choice={choice}
         onChange={setChoice}

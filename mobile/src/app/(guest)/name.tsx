@@ -74,7 +74,7 @@ import {
 } from 'react-native';
 
 import { CircleBackButton } from '@/components/ui/circle-back-button';
-import { InviteHeader } from '@/components/ui/invite-card';
+import { InviteBackdrop, InviteHeader, InviteText } from '@/components/ui/invite-card';
 import { NamePicker } from '@/components/ui/name-picker';
 import { PillButton } from '@/components/ui/pill-button';
 import { em } from '@/components/ui/rich';
@@ -235,6 +235,12 @@ export default function GuestNameScreen() {
 
   // Under the picture the field sits low: bring it above the keyboard.
   const showInvite = invite !== null && cover !== null && !changing;
+  /**
+   * The invitation as the whole screen: the picture behind everything, the
+   * text, the field and the button over its dark foot. Not above the host's
+   * list of names — a list scrolling over a picture cannot be read.
+   */
+  const full = showInvite && names.length === 0;
   useEffect(() => {
     if (!showInvite) return;
     const sub = Keyboard.addListener('keyboardDidShow', () => {
@@ -359,6 +365,8 @@ export default function GuestNameScreen() {
 
   return (
     <Screen edges={['bottom']} style={styles.screen}>
+      {full ? <InviteBackdrop look={invite.look} source={cover} /> : null}
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -369,8 +377,12 @@ export default function GuestNameScreen() {
         */}
         <ScrollView
           ref={scroll}
-          style={[styles.flex, showInvite && styles.bleed]}
-          contentContainerStyle={[styles.content, showInvite && styles.bleedContent]}
+          style={[styles.flex, showInvite && !full && styles.bleed]}
+          contentContainerStyle={[
+            styles.content,
+            showInvite && !full && styles.bleedContent,
+            full && styles.fullContent,
+          ]}
           alwaysBounceVertical={false}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
@@ -380,7 +392,17 @@ export default function GuestNameScreen() {
             </View>
           ) : null}
 
-          {showInvite ? (
+          {full ? (
+            <InviteText
+              name={invite.name}
+              hostName={invite.hostName}
+              endsAt={invite.endsAt}
+              rollSize={invite.rollSize}
+              developed={invite.developed}
+              reveal={invite.reveal}
+              style={styles.inviteText}
+            />
+          ) : showInvite ? (
             <>
               {/* Full-bleed, from the screen's top edge; the page begins under it. */}
               <InviteHeader
@@ -394,9 +416,7 @@ export default function GuestNameScreen() {
                 reveal={invite.reveal}
                 style={[styles.invite, { height: Math.round(windowHeight * InviteCard.joinShare) }]}
               />
-              <Display size="md" style={hasNames ? undefined : styles.inviteHeadline}>
-                {em(t('guest.nameHeadline'))}
-              </Display>
+              <Display size="md">{em(t('guest.nameHeadline'))}</Display>
             </>
           ) : (
             <>
@@ -491,12 +511,18 @@ const styles = StyleSheet.create({
   bleedContent: {
     paddingHorizontal: Spacing.screenX,
   },
+  // The invitation's text, the field and the error stand at the picture's foot.
+  fullContent: {
+    justifyContent: 'flex-end',
+  },
+  // The text block brings its own side inset; the screen already has one.
+  inviteText: {
+    paddingHorizontal: 0,
+    marginBottom: InviteCard.join.top,
+  },
   invite: {
     marginHorizontal: -Spacing.screenX,
     marginBottom: InviteCard.join.top,
-  },
-  inviteHeadline: {
-    marginBottom: InviteCard.join.headlineGap,
   },
   eyebrow: {
     marginBottom: Guest.eyebrowGap,

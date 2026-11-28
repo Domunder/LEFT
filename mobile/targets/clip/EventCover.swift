@@ -23,6 +23,10 @@ enum EventCover {
   /// `SAMPLE_PHOTOS.length` in `constants/samples.ts`.
   static let sampleCount = 6
 
+  /// How many stock pictures `sample-N` can name. The seventh (the app's
+  /// 1.3.0 default) is only ever chosen, never seeded.
+  static let coverCount = 7
+
   /// `samplesFor(seed, count)` in `constants/samples.ts`, as 0-based indices:
   /// the same hash, so the clip picks the app's pictures for an event.
   static func sampleIndices(seed: String, count: Int) -> [Int] {
@@ -38,7 +42,7 @@ enum EventCover {
   static func sampleNumber(for event: EventInfo) -> Int {
     if let cover = event.cover, cover.hasPrefix("sample-"),
        let n = Int(cover.dropFirst("sample-".count)),
-       (1...sampleCount).contains(n), cover == "sample-\(n)" {
+       (1...coverCount).contains(n), cover == "sample-\(n)" {
       return n
     }
     return sampleIndices(seed: event.id, count: 1)[0] + 1

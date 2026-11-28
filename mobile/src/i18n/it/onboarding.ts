@@ -68,8 +68,8 @@ export const onboarding: Translation<typeof source> = {
   errorNoTransaction: 'L’acquisto è andato a buon fine, ma non ha restituito alcuna transazione.',
 
   // 04.1 · The invitation (1.3.0)
-  inviteHeadline: 'Il tuo *invito.*',
-  inviteBody: 'Ecco cosa vedono i tuoi ospiti quando aprono il link.',
+  inviteHeadline: 'Crea il tuo *invito.*',
+  inviteBody: 'La prima cosa che vedono i tuoi ospiti aprendo il link.',
   inviteChangeImage: 'Cambia immagine',
   invitePreview: 'Anteprima',
   inviteUseDefault: 'Usa l’immagine predefinita',

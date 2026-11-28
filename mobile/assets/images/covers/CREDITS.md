@@ -14,3 +14,9 @@ Unsplash under the Unsplash License. The same files are in
 | cover-4.jpg | Alexander Mass | https://unsplash.com/photos/MftL_ivti6E |
 | cover-5.jpg | Jonathan Borba | https://unsplash.com/photos/i_d4o19DOww |
 | cover-6.jpg | Alexander Mass | https://unsplash.com/photos/j_CYg5-JFaU |
+| cover-7.jpg | Kira Laktionov | https://unsplash.com/photos/WBVu5HR-2V4 |
+
+7 (1500x2000) is a portrait crop of the same photo as `landing/mountains.jpg`
+(fetched again at 3200 px, 2026-11-28; the web camera and the clip carry a
+900x1200 copy) and the invitation's
+default since 2026-11-28. It is never a *seeded* default: those stay 1-6.

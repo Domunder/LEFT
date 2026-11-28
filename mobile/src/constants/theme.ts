@@ -1104,15 +1104,25 @@ export const PhoneFrame = {
  * and the host's designer for it (creation step 4, "Change image").
  */
 export const InviteCard = {
-  /** The picture's share of the card's height, in the preview. */
-  imageShare: 0.66,
   /** The picture's share of the window on 11, where the keyboard needs room. */
-  joinShare: 0.46,
+  joinShare: 0.62,
   /** The picture dissolves into the page under the text. */
-  fade: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.7)', '#101010'] as const,
-  fadeLocations: [0.38, 0.78, 1] as const,
+  fade: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.72)', '#101010'] as const,
+  /** Late, so most of the picture stays clear (the user, 2026-11-28). */
+  fadeLocations: [0.6, 0.88, 1] as const,
+  /**
+   * The picture as the whole screen's background (11 and its mock): clear at
+   * the top, darkening only behind the text, the name field and the button.
+   */
+  fullFade: [
+    'rgba(16,16,16,0)',
+    'rgba(16,16,16,0.45)',
+    'rgba(16,16,16,0.82)',
+    'rgba(16,16,16,0.94)',
+  ] as const,
+  fullFadeLocations: [0.42, 0.62, 0.82, 1] as const,
   paddingX: 28,
-  paddingBottom: 6,
+  paddingBottom: 4,
   chip: {
     paddingX: 12,
     paddingY: 6,
@@ -1122,22 +1132,38 @@ export const InviteCard = {
     border: 'rgba(255,255,255,0.14)',
     marginBottom: 12,
   },
-  nameGap: 10,
-  meta: { gap: 16, itemGap: 6, icon: 13 },
+  nameGap: 14,
+  /** What a guest needs to know, one fact per line. */
+  facts: { gap: 7, itemGap: 8, icon: 14, color: 'rgba(240,237,232,0.78)' },
   /** The stand-in field and button under the picture in the preview. */
-  form: { paddingTop: 22, gap: 12, buttonHeight: 54 },
+  form: { paddingTop: 16, paddingBottom: 30, gap: 12, buttonHeight: 54 },
   designer: {
     /** The phone never grows past this, however tall the screen. */
-    maxPhoneWidth: 260,
-    paddingY: 16,
-    /** The row of text links under "Change image". */
-    linksHeight: 44,
-    linksGap: 28,
-    linkHitSlop: 10,
+    maxPhoneWidth: 250,
+    /** The panel the phone and its two buttons stand in. */
+    panel: {
+      top: 20,
+      bottom: 16,
+      radius: 28,
+      padding: 14,
+      bg: 'rgba(255,255,255,0.04)',
+      border: 'rgba(255,255,255,0.09)',
+    },
+    phonePaddingY: 10,
+    actions: {
+      top: 14,
+      gap: 10,
+      height: 50,
+      icon: 17,
+      iconGap: 8,
+      labelSize: 15,
+      bg: 'rgba(240,237,232,0.1)',
+      border: 'rgba(255,255,255,0.12)',
+    },
   },
   preview: { closeInset: 16 },
-  /** 11, under the picture: picture -> headline -> field. */
-  join: { top: 22, headlineGap: 20 },
+  /** 11, under the picture: picture -> (headline ->) field. */
+  join: { top: 20, headlineGap: 20 },
 } as const;
 
 /**

@@ -1055,6 +1055,21 @@ Decided by the user — do not re-litigate:
   "Preview" (full screen) and "Use default image". One default picture
   (`DEFAULT_COVER`); a moment created earlier with another stock picture
   keeps it. The roll is chosen after this step, so the card omits it there.
+- **Redesigned 2026-11-28 (the user, from a reference):** the phone stands
+  in a panel with "Change cover" and "Preview" side by side under it
+  ("Use default image" is gone — the user). **On 11 and in its mock the picture is the whole
+  screen's background** (`InviteBackdrop`, fade `InviteCard.fullFade`): clear
+  at the top, dark only behind the text (`InviteText`), the name field and
+  Continue, which stand at its foot. With a host's list of names 11 keeps the
+  picture in a box above the list (`InviteHeader`). The card is centred and lists what a guest needs, one fact per
+  line: when it runs (start – end during creation; "Until …" for a guest,
+  the server keeps no start), when the photos show, the roll. 11 drops its
+  "What's your name" headline under the invitation unless the host listed
+  names. **The default cover is the landing's mountains, `sample-7`**
+  (`covers/cover-7.jpg`, also `web/public/shoot/` and the clip's `Samples/`):
+  only ever chosen, never seeded — seeding stays over the first six in all
+  three clients. A released 1.2.0 app or clip shows a seeded picture for a
+  `sample-7` event. **Not seen on a device; the clip change never compiled.**
 - **`PhoneFrame` is the website's frame** (Mockify's iPhone 17 Pro, MIT,
   `assets/images/device/iphone-frame.png`, geometry in `PhoneFrame` tokens):
   children are laid out on a 402 pt canvas and scaled, so the mock shows the

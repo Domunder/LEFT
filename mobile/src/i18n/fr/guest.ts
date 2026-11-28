@@ -75,6 +75,7 @@ export const guest: Translation<typeof source> = {
   invitedBy: 'Invitation de {name}',
   inviteDevelops: 'Développement {until}',
   inviteDeveloped: 'Développée',
+  inviteUntil: 'Jusqu’au {date}, {time}',
 
   // 1.3.0 · reveal modes
   inviteLive: 'Photos visibles en direct',
