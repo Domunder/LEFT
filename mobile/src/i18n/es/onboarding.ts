@@ -2,9 +2,14 @@ import type { onboarding as source } from '../en/onboarding';
 import type { Translation } from '../types';
 
 export const onboarding: Translation<typeof source> = {
-  eventEyebrow: 'Evento',
-  eventHeadline: '¿Qué vas a\n*capturar?*',
-  eventNameLabel: 'Ponle nombre a tu evento',
+  eventHeadline: '¿Cuál es el nombre\n*de tu evento?*',
+  eventNameLabel: 'Nombre del evento',
+  suggestWedding: 'Boda de {name}',
+  suggestWeddingNoName: 'Nuestra boda',
+  suggestBirthday: 'Cumpleaños de {name}',
+  suggestBirthdayNoName: 'Fiesta de cumpleaños',
+  suggestTrip: 'Escapada de fin de semana',
+  suggestParty: 'Fiesta de verano',
   typeWedding: 'Boda',
   typeBirthday: 'Cumpleaños',
   typeTrip: 'Viaje',
@@ -20,7 +25,6 @@ export const onboarding: Translation<typeof source> = {
   placeholderGraduation: 'Promoción 2026',
   placeholderOther: 'Nuestro carrete',
 
-  lookEyebrow: 'Carrete',
   lookHeadline: '¿Qué carrete\n*vas a cargar?*',
   lookGoldenBlurb: 'Cálido y nostálgico. Colores suaves y soleados.',
   lookOriginalBlurb: 'Tal cual. Sin filtro, solo la foto.',

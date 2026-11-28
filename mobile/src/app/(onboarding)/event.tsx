@@ -1,19 +1,26 @@
 /**
  * 02 · Onboarding — Event
  *
- * "What are you capturing?" — the event-type picker, plus the "Name your film"
- * field that fades in once a type is chosen. First screen that writes to the
- * onboarding draft.
+ * "What's your event called?" — one field, and under it four suggestions that
+ * fill it in ("Anna's wedding", "Anna's birthday", "Weekend trip", "Summer
+ * party"). First screen that writes to the onboarding draft.
+ *
+ * **The event-type picker is gone** (2026-11-28, the user): the seven pills
+ * that had to be answered before the name field even appeared. The server
+ * still wants a type (`create_event()`, and the mission library is matched to
+ * it), so a suggestion carries one — wedding, birthday, trip, party — and a
+ * name typed freely is `other`. The type follows the last suggestion tapped,
+ * also when its text is edited afterwards.
  *
  * Neither the ambient glow nor the step dots are rendered here; both live in
  * (onboarding)/_layout.tsx so they can travel between screens. `useGlow` and
  * `useStep` just claim this screen's place in each arc.
  */
 
+import type { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
-import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
+import { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ChoicePillButton } from '@/components/ui/choice-pill';
 import { PillButton } from '@/components/ui/pill-button';
@@ -22,12 +29,29 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TextField } from '@/components/ui/text-field';
 import { em } from '@/components/ui/rich';
-import { Display, Label } from '@/components/ui/typography';
-import { EVENT_TYPES, placeholderFor } from '@/constants/event-types';
-import { Motion, Spacing } from '@/constants/theme';
-import { t } from '@/i18n';
+import { Display } from '@/components/ui/typography';
+import { placeholderFor } from '@/constants/event-types';
+import { EventName, Spacing } from '@/constants/theme';
+import { t, type TKey } from '@/i18n';
+import { getSession, resolveDisplayName } from '@/lib/auth';
 import type { EventType } from '@/lib/events';
+import { haptic } from '@/lib/haptics';
 import { useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
+
+type Suggestion = {
+  type: EventType;
+  icon: React.ComponentProps<typeof Feather>['name'];
+  /** With the host's first name in it, when there is one to use. */
+  named?: TKey;
+  plain: TKey;
+};
+
+const SUGGESTIONS: readonly Suggestion[] = [
+  { type: 'wedding', icon: 'heart', named: 'onboarding.suggestWedding', plain: 'onboarding.suggestWeddingNoName' },
+  { type: 'birthday', icon: 'gift', named: 'onboarding.suggestBirthday', plain: 'onboarding.suggestBirthdayNoName' },
+  { type: 'trip', icon: 'send', plain: 'onboarding.suggestTrip' },
+  { type: 'party', icon: 'music', plain: 'onboarding.suggestParty' },
+];
 
 export default function EventScreen() {
   const router = useRouter();
@@ -35,17 +59,38 @@ export default function EventScreen() {
   useGlow('event');
   useStep(1);
 
-  const [eventType, setEventType] = useState<EventType | undefined>(draft.eventType);
+  const [eventType, setEventType] = useState<EventType>(draft.eventType ?? 'other');
   const [filmName, setFilmName] = useState(draft.filmName ?? '');
+  /** The host's first name, for "Anna's wedding". Null until read, or without one. */
+  const [firstName, setFirstName] = useState<string | null>(null);
 
-  const placeholder = placeholderFor(eventType);
+  useEffect(() => {
+    let cancelled = false;
+    getSession()
+      .then((session) => {
+        const name = session?.user ? resolveDisplayName(session.user) : null;
+        const first = name?.split(/\s+/)[0] ?? null;
+        if (!cancelled && first) setFirstName(first);
+      })
+      .catch(() => {
+        // The suggestions simply stay without a name.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const trimmedName = filmName.trim();
-  // Both are required: the type picks the flow, and the film is never untitled.
-  // The placeholder is a suggestion, not a default — the host has to name it.
-  const canContinue = eventType !== undefined && trimmedName.length > 0;
+  // The film is never untitled; the placeholder is a hint, not a default.
+  const canContinue = trimmedName.length > 0;
+
+  const suggestions = SUGGESTIONS.map((item) => ({
+    ...item,
+    label: item.named && firstName ? t(item.named, { name: firstName }) : t(item.plain),
+  }));
 
   function handleContinue() {
-    if (!eventType || !trimmedName) return;
+    if (!trimmedName) return;
     patch({ eventType, filmName: trimmedName });
     router.push('/(onboarding)/look');
   }
@@ -69,42 +114,40 @@ export default function EventScreen() {
           <ScreenHeader style={styles.header} backFallback="/(library)/films" />
 
           <Rise>
-            <Label style={styles.eyebrow}>{t('onboarding.eventEyebrow')}</Label>
-
             <Display size="xl" style={styles.headline}>
               {em(t('onboarding.eventHeadline'))}
             </Display>
           </Rise>
 
-          <Rise index={1} style={styles.pills}>
-            {EVENT_TYPES.map((option) => (
-              <ChoicePillButton
-                key={option.value}
-                label={t(option.labelKey)}
-                icon={option.icon}
-                selected={eventType === option.value}
-                onPress={() => setEventType(option.value)}
-              />
-            ))}
+          <Rise index={1}>
+            <TextField
+              accessibilityLabel={t('onboarding.eventNameLabel')}
+              value={filmName}
+              onChangeText={setFilmName}
+              placeholder={placeholderFor(undefined)}
+              returnKeyType="done"
+              onSubmitEditing={handleContinue}
+              maxLength={120}
+            />
           </Rise>
 
-          {/* Fades in only once a type is picked — the design's `fade-up` keyframe. */}
-          {eventType !== undefined ? (
-            <Animated.View
-              entering={FadeInDown.duration(Motion.duration)
-                .easing(Easing.bezier(...Motion.bezier).factory())}
-              style={styles.field}>
-              <TextField
-                label={t('onboarding.eventNameLabel')}
-                value={filmName}
-                onChangeText={setFilmName}
-                placeholder={placeholder}
-                returnKeyType="done"
-                onSubmitEditing={handleContinue}
-                maxLength={120}
-              />
-            </Animated.View>
-          ) : null}
+          <Rise index={2} style={styles.suggestions}>
+            <View style={styles.pills}>
+              {suggestions.map((item) => (
+                <ChoicePillButton
+                  key={item.type}
+                  label={item.label}
+                  icon={item.icon}
+                  selected={trimmedName === item.label}
+                  onPress={() => {
+                    haptic.select();
+                    setEventType(item.type);
+                    setFilmName(item.label);
+                  }}
+                />
+              ))}
+            </View>
+          </Rise>
 
           <PillButton
             label={t('common.continue')}
@@ -130,23 +173,20 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: 52,
   },
-  eyebrow: {
-    marginBottom: 14,
-  },
   headline: {
+    textAlign: 'center',
     marginBottom: 44,
+  },
+  // Takes the slack so the CTA sits at the bottom, as in the design.
+  suggestions: {
+    marginTop: EventName.suggestionsTop,
+    flexGrow: 1,
   },
   pills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
     justifyContent: 'center',
-    alignContent: 'flex-start',
-    // Takes the slack so the field and CTA sit at the bottom, as in the design.
-    flexGrow: 1,
-  },
-  field: {
-    marginTop: 18,
+    gap: EventName.gap,
   },
   cta: {
     marginTop: 20,

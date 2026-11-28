@@ -1146,6 +1146,12 @@ export const FilmReady = {
   ctaGap: 6,
 } as const;
 
+/** 02's name suggestions (2026-11-28): a quiet row of pills under the field. */
+export const EventName = {
+  suggestionsTop: 22,
+  gap: 8,
+} as const;
+
 /**
  * 01's picture (1.3.0, 2026-11-28): part of an iPhone that rises from below,
  * LEFT's camera over a winter landscape, with a viewfinder's marks in grey

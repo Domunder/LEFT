@@ -29,7 +29,7 @@ import { Rise } from '@/components/ui/rise';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { em } from '@/components/ui/rich';
-import { Display, Label } from '@/components/ui/typography';
+import { Display } from '@/components/ui/typography';
 import { DEFAULT_LOOK, OFFERED_LOOKS } from '@/constants/looks';
 import { LookCard as Tokens, Motion, Spacing } from '@/constants/theme';
 import { t } from '@/i18n';
@@ -92,8 +92,6 @@ export default function LookScreen() {
       <ScreenHeader style={styles.header} />
 
       <Rise>
-        <Label style={styles.eyebrow}>{t('onboarding.lookEyebrow')}</Label>
-
         <Display size="xl" style={styles.headline}>
           {em(t('onboarding.lookHeadline'))}
         </Display>
@@ -140,10 +138,8 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: Tokens.headerGap,
   },
-  eyebrow: {
-    marginBottom: Tokens.eyebrowGap,
-  },
   headline: {
+    textAlign: 'center',
     marginBottom: Spacing.xxl,
   },
   scroll: {

@@ -50,7 +50,7 @@ export default function CoverScreen() {
         <Display size="md" style={styles.headline}>
           {em(t('onboarding.inviteHeadline'))}
         </Display>
-        <Body small color={Colors.textDim}>
+        <Body small color={Colors.textDim} style={styles.body}>
           {t('onboarding.inviteBody')}
         </Body>
       </Rise>
@@ -82,7 +82,11 @@ const styles = StyleSheet.create({
     marginBottom: T.headerGap,
   },
   headline: {
+    textAlign: 'center',
     marginBottom: T.headlineGap,
+  },
+  body: {
+    textAlign: 'center',
   },
   cta: {
     marginBottom: Spacing.screenBottom,

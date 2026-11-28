@@ -407,9 +407,11 @@ const styles = StyleSheet.create({
     marginBottom: GroupRow.headerGap,
   },
   headline: {
+    textAlign: 'center',
     marginBottom: GroupRow.headlineGap,
   },
   subcopy: {
+    textAlign: 'center',
     marginBottom: GroupRow.subcopyGap,
   },
   scroll: {

@@ -2,9 +2,14 @@ import type { Namespace } from '../types';
 
 export const onboarding = {
   // 02 · Event
-  eventEyebrow: 'Event',
-  eventHeadline: 'What are you\n*capturing?*',
-  eventNameLabel: 'Name your event',
+  eventHeadline: 'What’s the name\n*of your event?*',
+  eventNameLabel: 'Event name',
+  suggestWedding: '{name}’s wedding',
+  suggestWeddingNoName: 'Our wedding',
+  suggestBirthday: '{name}’s birthday',
+  suggestBirthdayNoName: 'Birthday party',
+  suggestTrip: 'Weekend trip',
+  suggestParty: 'Summer party',
   typeWedding: 'Wedding',
   typeBirthday: 'Birthday',
   typeTrip: 'Trip',
@@ -21,7 +26,6 @@ export const onboarding = {
   placeholderOther: 'Our Film',
 
   // 03 · Film (the look)
-  lookEyebrow: 'Film',
   lookHeadline: 'Which film are\n*you loading?*',
   lookGoldenBlurb: 'Warm and nostalgic. Soft, sunny colour.',
   lookOriginalBlurb: 'True to life. No filter, just the photo.',

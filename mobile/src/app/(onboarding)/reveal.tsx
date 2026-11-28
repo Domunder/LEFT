@@ -213,6 +213,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.screenX,
   },
   headline: {
+    textAlign: 'center',
     marginBottom: T.headlineGap,
   },
   prints: {

@@ -159,6 +159,12 @@ Deviations already decided (do not re-litigate):
   scheme renders as dead text in WhatsApp/iMessage. No manual code entry anywhere.
 - **What RN cannot draw is approximated and documented in place** (radial/conic
   gradients, view blur).
+- **02 asks only for the event’s name** (2026-11-28, the user; the seven
+  event-type pills are gone). Four suggestion pills fill the field ("Anna’s
+  wedding", "Anna’s birthday", "Weekend trip", "Summer party", with the
+  host’s first name) and carry the type the server still needs (the mission
+  library is matched to it); a name typed freely is `other`. French does not
+  elide "de Anna". **Not seen on a device.**
 - **Screens carry states the artboard does not draw** — loading, error, empty,
   permission-denied, roll empty, event ended.
 
