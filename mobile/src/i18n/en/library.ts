@@ -73,4 +73,20 @@ export const library = {
 
   // 1.3.0 · event settings
   menuSettings: 'Event settings',
+  // 1.3.0 · Moments as a table: camera cards, piles of prints, the sample album
+  join: "Join",
+  cardLive: "Live · {time}",
+  cardStarts: "Starts {until}",
+  cardPeople: {one: "{count} person",other: "{count} people"},
+  cardJoined: "{count} joined",
+  cardRoll: {one: "{count} photo each",other: "{count} photos each"},
+  pilePhotos: {one: "{count} photo",other: "{count} photos"},
+  pileA11y: "{title}. {meta}. Flick through the prints, or open the album.",
+  sampleName: "Lena & Tom’s wedding",
+  sampleNote: "A sample album. Yours lies here once your first moment is developed.",
+  startShort: "Limited photos each. Hidden until developed.",
+  sectionActive: "Active",
+  newPile: "New moment",
+  newPileMeta: "Start one",
+  cardLeft: "{count} left",
 } satisfies Namespace;

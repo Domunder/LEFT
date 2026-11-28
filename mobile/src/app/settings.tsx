@@ -303,19 +303,19 @@ export default function SettingsScreen() {
       <AmbientGlow preset="settings" />
 
       <Screen transparent style={styles.screen}>
+        {/* Outside the list: inside it, the top edge's fade lay over the button. */}
+        <View style={styles.header}>
+          <CircleIconButton
+            icon="chevron-left"
+            variant="flat"
+            accessibilityLabel={t('common.back')}
+            onPress={() => router.back()}
+          />
+        </View>
         <ScrollEdged bottomInset={insets.bottom}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <CircleIconButton
-              icon="chevron-left"
-              variant="flat"
-              accessibilityLabel={t('common.back')}
-              onPress={() => router.back()}
-            />
-          </View>
-
           <Display size="md" style={styles.headline}>
             {t('settings.title')}
           </Display>
@@ -485,11 +485,13 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+    // Room for the top edge's fade, now that the header stands above the list.
+    paddingTop: S.backGap,
     paddingBottom: Math.max(S.paddingBottom, Edge.bottom),
   },
+  // Fixed above the list, in front of its fading top edge.
   header: {
     flexDirection: 'row',
-    marginBottom: S.backGap,
   },
   headline: {
     marginBottom: S.headlineGap,

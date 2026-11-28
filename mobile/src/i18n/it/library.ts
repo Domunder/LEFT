@@ -63,4 +63,20 @@ export const library: Translation<typeof source> = {
 
   // 1.3.0 · event settings
   menuSettings: 'Impostazioni dell’evento',
+  // 1.3.0 · Moments as a table: camera cards, piles of prints, the sample album
+  join: "Partecipa",
+  cardLive: "In corso · {time}",
+  cardStarts: "Inizia {until}",
+  cardPeople: {one: "{count} persona",other: "{count} persone"},
+  cardJoined: "{count} dentro",
+  cardRoll: {one: "{count} foto a testa",other: "{count} foto a testa"},
+  pilePhotos: {one: "{count} foto",other: "{count} foto"},
+  pileA11y: "{title}. {meta}. Sfoglia le stampe o apri l’album.",
+  sampleName: "Matrimonio di Lena & Tom",
+  sampleNote: "Un album di esempio. Il tuo sarà qui quando il tuo primo momento sarà sviluppato.",
+  startShort: "Foto limitate per tutti. Nascoste fino allo sviluppo.",
+  sectionActive: "Attivi",
+  newPile: "Nuovo momento",
+  newPileMeta: "Creane uno",
+  cardLeft: "{count} rimaste",
 };

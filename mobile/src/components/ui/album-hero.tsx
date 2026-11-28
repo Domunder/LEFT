@@ -11,7 +11,9 @@
  * A blank film gets the same header.
  */
 
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
@@ -29,13 +31,17 @@ type AlbumHeroProps = {
   title: string;
   photoCount: number;
   memberCount: number;
-  /** The moment: its event image is the picture. */
-  cover: Pick<Event, 'id' | 'cover' | 'look'>;
+  /** The moment: its event image is the picture … */
+  cover?: Pick<Event, 'id' | 'cover' | 'look'>;
+  /** … or a bundled picture, for the sample album. */
+  image?: number;
+  /** In place of "Save all" and "Share": the sample album's note. */
+  footer?: ReactNode;
   /** The list's scroll offset — negative while it is pulled down. */
   scrollY: SharedValue<number>;
-  onSaveAll: () => void;
+  onSaveAll?: () => void;
   /** Shares the moment's link (the album, for anyone in the group). */
-  onShare: () => void;
+  onShare?: () => void;
   saveDisabled?: boolean;
 };
 
@@ -44,6 +50,8 @@ export function AlbumHero({
   photoCount,
   memberCount,
   cover,
+  image,
+  footer,
   scrollY,
   onSaveAll,
   onShare,
@@ -64,7 +72,11 @@ export function AlbumHero({
   return (
     <View style={[styles.hero, { minHeight: height }]}>
       <Animated.View style={[StyleSheet.absoluteFill, stretch]}>
-        <EventCoverImage event={cover} />
+        {cover ? (
+          <EventCoverImage event={cover} />
+        ) : image !== undefined ? (
+          <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : null}
       </Animated.View>
 
       <LinearGradient
@@ -91,6 +103,7 @@ export function AlbumHero({
           <Stat value={memberCount} label={t('album.statPeople', { count: memberCount })} />
         </View>
 
+        {footer ?? (
         <View style={styles.actions}>
           <GlassButton
             icon="download"
@@ -106,6 +119,7 @@ export function AlbumHero({
             onPress={onShare}
           />
         </View>
+        )}
       </View>
     </View>
   );

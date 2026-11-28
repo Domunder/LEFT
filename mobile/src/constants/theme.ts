@@ -1990,6 +1990,99 @@ export const Shots = {
 } as const;
 
 /**
+ * Moments as a table (2026-11-29): the logo header, the camera card
+ * (`table-card.tsx`), the piles of prints (`print-pile.tsx`) and the sample
+ * album. Not seen on a device.
+ */
+export const Table = {
+  paddingX: 20,
+  /** Header -> first card. */
+  contentTop: 6,
+  header: {
+    logoSize: 26,
+    logoGap: 9,
+    wordSize: 27,
+    wordTracking: 1.5,
+  },
+  card: {
+    radius: 30,
+    bg: '#17161a',
+    /** Height as a share of the width, and its ceiling on a wide phone. */
+    heightRatio: 0.9,
+    maxHeight: 360,
+    inset: 14,
+    /** The name stands a little further in than the glass above it. */
+    copyInset: 18,
+    metaTop: 6,
+    /** Between cards when several moments are open, and how much of the next shows. */
+    gap: 10,
+    peek: 22,
+    drift: { from: 1.04, to: 1.13, travel: 6, ms: 9000 },
+    shade: {
+      colors: ['rgba(16,16,16,0.28)', 'rgba(16,16,16,0)', 'rgba(16,16,16,0.82)'],
+      locations: [0, 0.38, 1],
+    },
+    pill: { height: 32, paddingX: 13, gap: 7, dot: 7, dotDim: 0.3, pulseMs: 2400, chevron: 14, hitSlop: 8 },
+  },
+  /** Card(s) -> the "Developed" label -> the piles. */
+  section: { top: 30, bottom: 6 },
+  /** The first label, right under the header. */
+  firstSection: { top: 4, bottom: 12 },
+  pile: {
+    columnGap: 10,
+    rowGap: 26,
+    /** Without photos a pile is this many blank prints. */
+    blankPrints: 2,
+    print: {
+      /** A print's width as a share of the pile's column, and height per width. */
+      widthShare: 0.62,
+      aspect: 1.2,
+      radius: 12,
+      border: 3,
+      borderColor: '#f0ede8',
+      bg: '#232226',
+      fadeMs: 200,
+    },
+    /** Where each print lies: the top one first. Degrees and points. */
+    slots: [
+      { rotate: -4, x: 0, y: 0 },
+      { rotate: 7, x: 14, y: 4 },
+      { rotate: -11, x: -16, y: 6 },
+    ],
+    /** Room around the prints for their corners. */
+    room: 30,
+    titleSize: 18,
+    titleTop: 8,
+    metaTop: 2,
+    spring: { dampingRatio: 0.62, duration: 620 },
+    flick: {
+      activate: 12,
+      failY: 10,
+      /** Past this share of a print's width, or this fast, the print leaves. */
+      distance: 0.35,
+      velocity: 500,
+      /** How far it flies, in print widths, and how long that takes. */
+      out: 1.25,
+      outMs: 190,
+      /** Degrees per point dragged, and how much of the vertical drag is followed. */
+      tilt: 0.09,
+      lift: 0.35,
+    },
+    /** Dealing by itself: every so often, later for each further pile, and slower than a flick. */
+    deal: { everyMs: 4600, staggerMs: 1300, slower: 2.2, times: 3 },
+    /** "Sample" on a pile. */
+    badge: { height: 26, paddingX: 11, top: 6, right: 8 },
+    arrive: { fromY: 46, staggerMs: 110, perPrintMs: 70, fadeMs: 220 },
+    /** The empty place that starts a moment: a dashed print with a plus. */
+    fresh: { rotate: -4, border: 1.5, color: 'rgba(240,237,232,0.32)', icon: 26, pressScale: 0.94 },
+  },
+  /** While a moment has a planned start: how often its card's time and the list are refreshed. */
+  startPollMs: 15_000,
+  /** The sample album: its note as a glass badge in the hero. */
+  sample: { note: { radius: 16, paddingX: 13, paddingY: 10, gap: 9, icon: 15 } },
+} as const;
+
+/**
  * 15/16 · Your Films — the library's header, empty state and event cards.
  *
  * Transcribed from the artboard. Two things it draws that no other screen does:
@@ -2729,7 +2822,6 @@ export const MissionsEditor = {
     /** Its caption -> the chips. */
     labelGap: 10,
     /** Chips -> whatever follows. */
-    bottomGap: 14,
   },
 
   /** "Locked — the missions were dealt when the event started." */

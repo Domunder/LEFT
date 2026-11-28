@@ -523,6 +523,49 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   real progressive blur needs a masked view (native, new build). The list
   scrolls up under the "Moments" header and fades out behind it, still
   faintly visible. **Not seen on a device.**
+- **Moments is a table with a camera and prints on it** (2026-11-29, the
+  user, from mocks, after seeing ONCE's home screen — "not the same design",
+  "more playful"; it replaces the full-bleed hero and the rows of the next
+  bullet, which stays for history — do not go back to them). Tokens `Table`.
+  - **Header:** the logo and "LEFT" top left ("Moments" is gone as a title),
+    a glass "Join" capsule, the white plus, a profile button to 20.
+  - **Every moment that is not developed is a camera card** (`TableCard`):
+    the event image drifting slowly, a glass pill ("Live · 01d 23h", a
+    button to the developing state; "Not started"), a second pill of the
+    same size top right ("17 left", "24 photos each" — the large rolling
+    counter was tried and dropped the same day), the name and "18 people". **No button on the card** (the user, the same day,
+    after seeing a shutter bottom right): the whole card opens the camera.
+    Several open moments stand side by side and snap. With none, the same
+    card starts a moment ("Start your moment"). The cards stand under an
+    "Active" label, the piles under "Developed".
+  - **Developed moments are piles of prints** (`PrintPile`), two to a row:
+    three prints askew, with an off-white border (against "without a white
+    frame" for the old rows — the mock the user picked has it). A flick
+    sideways sends the top print under the others, a tap opens the album, a
+    long press the menu; for a short while after the screen appears a pile
+    deals its top print to the back by itself (three times, then it lies
+    still — the user: it must not move forever). The sample pile carries a
+    glass "Sample" badge. Prints arrive from below
+    on a spring. **After the last pile, a dashed empty print with a plus**
+    (`NewPile`, "New moment") starts a new moment.
+  - **A sample wedding album** (`constants/sample-album.ts`, nine bundled
+    photos of one wedding, about 600 KB, credits in the folder) is a pile
+    while there is no developed moment — also with nothing at all or only a
+    running one — and opens `(library)/sample`, which looks like a real
+    developed album: `AlbumHero` with one of the photos as the header
+    picture (it takes `image` and a `footer` for this), the prints three to
+    a row with names, the shared `PhotoViewer`; a glass note stands where "Save all" and "Share" are, and a
+    "Sample" badge top right opposite the back button.
+  - **A card with a planned start reads "Starts in 2 h"** (2026-11-29, the
+    user), "Starting…" once the time has come, and Moments then re-reads
+    every `Table.startPollMs` until the server's job has started it.
+  - Reduced motion: nothing drifts, pulses, deals or arrives.
+  - **Not built from the mock:** a pile opening "from where it lies" (a
+    plain push), a freshly developed moment sliding into the piles.
+    `MomentHero`, `MomentRow` and `NewMomentCard` are unused, kept.
+  - **Not seen on a device** — the pile's gestures inside the vertical
+    scroll, glass over the Skia cover, bundled pictures in the viewer of a
+    release build in particular.
 - **The library: the running moment full-bleed, then rows** (2026-11-21,
   the user, from mockups, replacing the compact cards of 2026-11-16, which
   replaced the full-screen carousel of 2026-11-15 — do not go back to
