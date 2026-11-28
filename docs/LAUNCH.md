@@ -67,7 +67,7 @@ anders heissen.
 3. ☐ Schema einspielen:
    ```bash
    npx supabase link --project-ref <ref>
-   npm run db:push
+   npm run db:push:prod
    ```
 4. ☐ Prüfen im SQL-Editor — es müssen **drei** Jobs dastehen
    (`develop-expired-events`, `notifications-tick`, `purge-expired-events`):
@@ -251,7 +251,7 @@ jedem iOS-Build gebaut und in die App eingebettet. Vor dem ersten Build:
 Reihenfolge — vorher zeigt der Link nur „Couldn’t start the demo“:
 
 1. Migration `20261123010000_demo.sql` (und davor `20261123000000_gallery_before_develop.sql`)
-   auf das gehostete Projekt: `npm run db:push`.
+   auf das gehostete Projekt: `npm run db:push:prod`.
 2. Die Beispielgäste einmal anlegen (Publishable Key genügt):
    `SUPABASE_URL=… SUPABASE_KEY=… node web/scripts/seed-demo.mjs LEFTDEMPLATE`
    in `web/`. Ein zweiter Lauf wird mit „full“ abgelehnt — das ist richtig so.

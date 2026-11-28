@@ -16,7 +16,12 @@
     "social": "node scripts/social-posts.mjs",
     "stock": "node scripts/stock-download.mjs",
     "reels": "node scripts/reels.mjs",
-    "shorts": "node scripts/shorts.mjs"
+    "shorts": "node scripts/shorts.mjs",
+    "worn": "node scripts/worn.mjs",
+    "party-pics": "node scripts/party-pics.mjs",
+    "social-video": "node scripts/social-video.mjs",
+    "social-export": "node scripts/social-export.mjs",
+    "wakeup-reels": "node scripts/wakeup-reels.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.5",

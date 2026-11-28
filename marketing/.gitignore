@@ -12,3 +12,9 @@ outreach/log.md
 # Downloaded stock images (only LICENSES.md is committed)
 stock/*
 !stock/LICENSES.md
+
+# music tracks (licences are logged in music/LICENSES.md)
+music/*/*
+
+# Developed JPEGs of web/scripts/ad-moments.mjs
+ad-content/files/

@@ -123,3 +123,34 @@ Rows under `web/src/assets/photos/` are the website's pictures (`web/CREDITS.md`
 | `wedding/wedding-bts-scenes/scene-1/robert-vasquez-IoaFmxjUKqg-unsplash.jpg` | https://unsplash.com/photos/IoaFmxjUKqg | Robert Vasquez | Unsplash License | wedding | 2026-11-21 |
 | `wedding/wedding-bts-scenes/scene-1/robert-vasquez-OyINhnh9bbw-unsplash.jpg` | https://unsplash.com/photos/OyINhnh9bbw | Robert Vasquez | Unsplash License | wedding | 2026-11-21 |
 | `wedding/wedding-bts-scenes/scene-1/robert-vasquez-sFU6-w6qS1w-unsplash.jpg` | https://unsplash.com/photos/sFU6-w6qS1w | Robert Vasquez | Unsplash License | wedding | 2026-11-21 |
+
+## AI-generated
+
+Pictures made with an image tool (and any picture the user took for a post).
+A post using one carries the platform's AI label and `ai_generated: true`.
+Invented people only: no real person, look-alike or face copied from a photo.
+Clean originals go in `afterdark-ai/raw/`, `cd web && npm run worn` writes the
+worn copies next to it.
+
+| File | Tool (or "own photo") | What | Added |
+|---|---|---|---|
+| `afterdark-ai/pov-1.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/char-1.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/char-2.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/char-3.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/dev-1.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/dev-2.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/dev-3.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/dev-4.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/dev-5.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/idea-1.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/idea-2.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/idea-3.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/roll-1.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/roll-2.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/roll-3.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/roll-4.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/roll-5.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `afterdark-ai/roll-6.jpg` | OpenAI gpt-image-2 (via `npm run party-pics`), worn | prompt in `posts/afterdark-week1/` | 2026-11-23 |
+| `wedding/couple-6/a-man-in-a-suit-and-tie-standing-in-front-of-a-group-of-peop-bdUwcOL8mGs.jpg` | https://unsplash.com/photos/a-man-in-a-suit-and-tie-standing-in-front-of-a-group-of-people-bdUwcOL8mGs | [Wesley Tingey](https://unsplash.com/@wesleyphotography) | Unsplash License | wedding | 2026-11-28 |
+| `wedding/couple-6/a-man-singing-into-a-microphone-while-holding-a-violin-bYZu9-bYZu9oJSjzY.jpg` | https://unsplash.com/photos/a-man-singing-into-a-microphone-while-holding-a-violin-bYZu9oJSjzY | [Wesley Tingey](https://unsplash.com/@wesleyphotography) | Unsplash License | wedding | 2026-11-28 |

@@ -1,0 +1,10 @@
+# Secrets
+.env
+
+# Videos waiting to be scheduled, and the ones already handed to Postiz
+inbox/*/*
+!inbox/*/.gitkeep
+scheduled/
+
+# The local record of what was scheduled (holds Postiz ids, no secrets — but per machine)
+state.json
