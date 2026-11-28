@@ -26,4 +26,17 @@ export const auth: Translation<typeof source> = {
   deleteFailed: 'Impossibile eliminare il tuo account.',
   legalUpdated: 'Ultimo aggiornamento: {date}',
   pushChannel: 'I tuoi eventi',
+  // 1.3.0 · the screen in front of the notification dialog (app/notify.tsx)
+  pushPrimerHeadline: "Scopri quando *è sviluppato.*",
+  pushPrimerBodyHost: "LEFT ti avvisa quando arrivano gli ospiti e quando le foto sono sviluppate. Nient’altro.",
+  pushPrimerBodyGuest: "LEFT ti avvisa un’ora prima della fine e quando le foto sono sviluppate. Nient’altro.",
+  pushPrimerAllow: "Attiva le notifiche",
+  pushPrimerLater: "Non ora",
+  pushMockJoined: "{name} si è unito a {event}",
+  pushMockDeveloped: "Le tue foto sono sviluppate. Apri l’album.",
+  pushMockEnding: "Finisce tra circa un’ora. Ti restano 5 foto.",
+  pushMockNow: "ora",
+  pushMockEarlier: "2 h fa",
+  pushMockGuest: "Anna",
+  pushMockEvent: "Festa d’estate",
 };

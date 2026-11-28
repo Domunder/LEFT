@@ -74,4 +74,7 @@ export const camera: Translation<typeof source> = {
 
   // 1.3.0 · the upload hint in the shutter bar
   uploadingHint: { one: '1 photo en cours d’envoi', other: '{count} photos en cours d’envoi' },
+  // 1.3.0 · the screen in front of the camera dialog
+  primerHeadline: "Ton appareil, *ta pellicule.*",
+  primerBody: "LEFT utilise l’appareil photo uniquement pour les photos de cet événement. Rien n’est enregistré, et il n’y a pas de micro.",
 };

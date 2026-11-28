@@ -1283,8 +1283,7 @@ The screens are **not seen on a device**; a real purchase never ran.
   sized so all rings fit the frame; a new one plops in on a bouncy spring.
   The field moves a little under the finger and pinches up to
   `MemberBubbles.maxZoom`, bubbles shrink towards the edge, and a tap shows a
-  name for a moment. **In dev, a tap on the badge adds a pretend guest, a long
-  press ten.** Alone, rings pulse out of the host's bubble and
+  name for a moment. Alone, rings pulse out of the host's bubble and
   "Waiting for members" has three running dots. A "3/25 joined" badge stands
   at the frame's foot; "47 spots left" and the chips are gone
   (`member-chip.tsx` is unused now). Then the start line, the Missions row
@@ -1300,6 +1299,18 @@ The screens are **not seen on a device**; a real purchase never ran.
   one "3 more people joined …". A third switch on 20 (`notify_joins`,
   default on); a tap opens 10 in `setup`, else the camera. Verified locally
   with SQL and a stand-in for Expo; **on staging, real delivery untested.**
+- **A screen in front of each system permission dialog** (2026-11-29, the
+  user, from a reference): `components/ui/permission-primer.tsx` — headline,
+  one line, an iPhone with a mock, one button that raises the dialog.
+  **Notifications** is the root route `notify` (`LockScreenMock`: the two
+  pushes the server really sends, arriving on springs; host and guest get
+  different copy), shown once per install by `claimPushExplainer()` — for the
+  host between 05.1 and the invite sheet on 10, for a guest on 12. "Not now"
+  leaves the dialog unused; that run asks nothing more, a later one may ask
+  in context (`askForPushOnce()`). **Camera** is a state of 13 (`CameraMock`
+  with the event's name, look and roll): the dialog no longer comes up by
+  itself. The polaroid camera and 08's scanner still ask directly. **Not
+  seen on a device.**
 - **20's rows have icons** (`SettingsListRow`'s `icon`), and **the language
   is picked on a wheel in a native sheet, `language-sheet`** (root route,
   formSheet), each language with its flag (`LANGUAGE_FLAGS` in `i18n`); the

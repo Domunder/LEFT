@@ -73,4 +73,7 @@ export const camera: Translation<typeof source> = {
 
   // 1.3.0 · the upload hint in the shutter bar
   uploadingHint: { one: 'Caricamento di 1 foto', other: 'Caricamento di {count} foto' },
+  // 1.3.0 · the screen in front of the camera dialog
+  primerHeadline: "La tua fotocamera, *il tuo rullino.*",
+  primerBody: "LEFT usa la fotocamera solo per scattare le foto di questo evento. Non viene registrato nulla e non c’è microfono.",
 };

@@ -21,7 +21,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -52,7 +52,7 @@ import {
 } from '@/lib/events';
 import { t } from '@/i18n';
 import { formatEndDate, formatEndTime, formatTimeUntil } from '@/lib/event-end';
-import { askForPushOnce } from '@/lib/push';
+import { askForPushOnce, claimPushExplainer } from '@/lib/push';
 
 type LoadState =
   | { kind: 'loading' }
@@ -169,12 +169,35 @@ export default function GroupScreen() {
     event that ends later, so this is where they are asked about notifications.
   */
   const invited = useRef(false);
+  const inviteAfterNotify = useRef<string | null>(null);
+  const eventName = event?.name;
   useEffect(() => {
     if (invite !== '1' || !liveEventId || invited.current) return;
     invited.current = true;
-    openInvite(liveEventId);
-    askForPushOnce();
-  }, [invite, liveEventId, openInvite]);
+    const id = liveEventId;
+    // Once per install the notification screen comes first (`app/notify.tsx`);
+    // the invite sheet then opens when the host is back here.
+    void claimPushExplainer().then((explain) => {
+      if (!explain) {
+        openInvite(id);
+        askForPushOnce();
+        return;
+      }
+      inviteAfterNotify.current = id;
+      router.push({ pathname: '/notify', params: { role: 'host', eventName: eventName ?? '' } });
+    });
+  }, [invite, liveEventId, eventName, openInvite, router]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const id = inviteAfterNotify.current;
+      if (!id) return;
+      inviteAfterNotify.current = null;
+      // A sheet pushed while the screen above is still leaving does not open.
+      const timer = setTimeout(() => openInvite(id), Group.inviteAfterMs);
+      return () => clearTimeout(timer);
+    }, [openInvite])
+  );
 
   /*
     The automatic start (2026-11-28): while one is planned, the event is read
@@ -229,19 +252,7 @@ export default function GroupScreen() {
     );
   }, [event, starting, handleStart]);
 
-  /*
-    Dev builds only: tap the badge to add a pretend guest, hold it for ten, so
-    the bubbles can be watched filling up without real phones (the user,
-    2026-11-28). Nothing is sent anywhere; leaving the screen forgets them.
-  */
-  const [pretend, setPretend] = useState(0);
-  const shown = [
-    ...members.map((m) => ({ id: m.user_id, name: m.display_name })),
-    ...Array.from({ length: pretend }, (_, i) => ({
-      id: `pretend-${i}`,
-      name: PRETEND_NAMES[i % PRETEND_NAMES.length],
-    })),
-  ];
+  const shown = members.map((m) => ({ id: m.user_id, name: m.display_name }));
   const count = shown.length;
   /** `max_members` is a hard cap: `join_event()` refuses the next guest. */
   const capacity = event?.max_members ?? 0;
@@ -328,15 +339,10 @@ export default function GroupScreen() {
                 The size is a real limit — it is what the host paid for, and
                 `join_event()` refuses whoever comes after the last spot.
               */}
-              <Pressable
-                disabled={!__DEV__}
-                onPress={() => setPretend((n) => Math.min(n + 1, capacity - members.length))}
-                onLongPress={() => setPretend((n) => Math.min(n + 10, capacity - members.length))}>
-                <StatusPill
-                  label={t('host.joinedBadge', { count, capacity })}
-                  dotColor={spotsLeft === 0 ? Colors.gold : Colors.green}
-                />
-              </Pressable>
+              <StatusPill
+                label={t('host.joinedBadge', { count, capacity })}
+                dotColor={spotsLeft === 0 ? Colors.gold : Colors.green}
+              />
             </View>
           </>
         )}
@@ -422,9 +428,6 @@ export default function GroupScreen() {
     </Screen>
   );
 }
-
-/** Names for the dev-only pretend guests. */
-const PRETEND_NAMES = ['Anna', 'Marco', 'Lea', 'Jonas', 'Mia', 'Noah', 'Sofia', 'Luca', 'Emma', 'Ben'];
 
 /** The small light beside the event's name: breathing while guests can join. */
 function WaitingLight({ on }: { on: boolean }) {

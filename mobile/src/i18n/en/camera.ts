@@ -76,4 +76,7 @@ export const camera = {
 
   // 1.3.0 · the upload hint in the shutter bar
   uploadingHint: { one: '1 photo uploading', other: '{count} photos uploading' },
+  // 1.3.0 · the screen in front of the camera dialog
+  primerHeadline: "Your camera, *your roll.*",
+  primerBody: "LEFT uses the camera only to take photos for this event. Nothing is recorded, and there is no microphone.",
 } satisfies Namespace;

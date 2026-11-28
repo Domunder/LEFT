@@ -173,6 +173,30 @@ export function askForPushOnce(): void {
   void syncPush({ ask: true });
 }
 
+/** Set once the notification screen (`app/notify.tsx`) has been shown. */
+const EXPLAINED_KEY = 'left:push-explained';
+
+/**
+ * Whether to show the notification screen now — true exactly once per
+ * install, and only while the system's dialog is still unused. Claiming it
+ * also counts as this run's one ask, so a "Not now" there is not followed by
+ * the bare dialog a minute later; a later session may ask again in context.
+ *
+ * False means: carry on with `askForPushOnce()`.
+ */
+export async function claimPushExplainer(): Promise<boolean> {
+  if (askedThisRun) return false;
+  try {
+    if ((await pushPermission()) !== 'undetermined') return false;
+    if ((await AsyncStorage.getItem(EXPLAINED_KEY)) !== null) return false;
+    askedThisRun = true;
+    await AsyncStorage.setItem(EXPLAINED_KEY, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Take this phone's token back. Called before sign-out, while there still is a
  * session to authorise it; best-effort, like everything else here.

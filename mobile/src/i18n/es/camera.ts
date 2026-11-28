@@ -72,4 +72,7 @@ export const camera: Translation<typeof source> = {
 
   // 1.3.0 · the upload hint in the shutter bar
   uploadingHint: { one: 'Subiendo 1 foto', other: 'Subiendo {count} fotos' },
+  // 1.3.0 · the screen in front of the camera dialog
+  primerHeadline: "Tu cámara, *tu carrete.*",
+  primerBody: "LEFT usa la cámara solo para hacer fotos de este evento. No se graba nada y no hay micrófono.",
 };

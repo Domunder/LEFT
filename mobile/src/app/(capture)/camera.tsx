@@ -88,7 +88,9 @@ import {
   type DeviceFilter,
 } from 'react-native-vision-camera';
 
+import { CameraMock } from '@/components/ui/camera-mock';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
+import { PermissionPrimer } from '@/components/ui/permission-primer';
 import { EventCountdown } from '@/components/ui/event-countdown';
 import { FilmCamera, type FilmCameraRef } from '@/components/ui/film-camera';
 import { Glass, GlassButton } from '@/components/ui/glass';
@@ -113,6 +115,7 @@ import type { Mission } from '@/lib/missions';
 import { latestShotThumb } from '@/lib/my-shots';
 import { at } from '@/lib/pair';
 import { askForPushOnce } from '@/lib/push';
+import type { RollSize } from '@/lib/roll';
 import { enqueueShot, subscribeToQueue } from '@/lib/upload-queue';
 import { pinchZoom, stopAt, stopsForDevice, wideZoom, zoomLabel } from '@/lib/zoom';
 
@@ -131,6 +134,9 @@ const BACK_LENSES: DeviceFilter = {
   physicalDevices: ['ultra-wide-angle', 'wide-angle', 'telephoto'],
 };
 
+/** What the permission screen's mock camera looks at. */
+const PRIMER_PHOTO = require('@/assets/images/landing/mountains.jpg');
+
 export default function CameraScreen() {
   const router = useRouter();
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
@@ -140,15 +146,6 @@ export default function CameraScreen() {
 
   const leave = useCallback(() => router.replace('/(library)/films'), [router]);
 
-  // Ask once, as soon as there is a camera to show. A second ask is the user's to make.
-  const asked = useRef(false);
-  const canAsk = !permission.hasPermission && permission.canRequestPermission;
-  useEffect(() => {
-    if (canAsk && session.status === 'ready' && !asked.current) {
-      asked.current = true;
-      void requestPermission();
-    }
-  }, [canAsk, session.status, requestPermission]);
 
   // A guest who opened the link before the host started belongs on 12.
   const notStarted = session.status === 'ready' && session.event.status === 'setup';
@@ -233,6 +230,32 @@ export default function CameraScreen() {
           <PillButton label={t('camera.backToMoments')} variant="secondary" onPress={leave} />
         </View>
       </StateScreen>
+    );
+  }
+
+  /*
+    Never asked yet: the screen that says what the camera is for, with the
+    system's dialog behind its button (1.3.0, the user; it used to come up by
+    itself as soon as the camera opened). Refused before: the state below,
+    with the way into Settings.
+  */
+  if (!permission.hasPermission && permission.canRequestPermission) {
+    return (
+      <PermissionPrimer
+        headline={t('camera.primerHeadline')}
+        body={t('camera.primerBody')}
+        allowLabel={t('camera.allowCamera')}
+        allowIcon="camera"
+        onAllow={() => void requestPermission()}
+        closeLabel={t('camera.backToMoments')}
+        onClose={leave}>
+        <CameraMock
+          look={event.look}
+          source={PRIMER_PHOTO}
+          name={event.name}
+          rollSize={event.roll_size as RollSize}
+        />
+      </PermissionPrimer>
     );
   }
 

@@ -937,6 +937,8 @@ export const JoinSheet = {
  * 10 · Your Group — the roster chips, the spots-left pill and the screen's spacing.
  */
 export const Group = {
+  /** After the notification screen closes, before the invite sheet opens. */
+  inviteAfterMs: 450,
   /** Between the settings and the QR button in the header. */
   headerButtonGap: 10,
   /**
@@ -1352,6 +1354,74 @@ export const EventName = {
  * LEFT's camera over a winter landscape, with a viewfinder's marks in grey
  * around it. Fractions are of the stage (header to copy) unless noted.
  */
+/**
+ * The screen in front of a system permission dialog (1.3.0):
+ * `components/ui/permission-primer.tsx`. Not seen on a device.
+ */
+export const PermissionPrimer = {
+  /** The row a close button stands in; kept when there is none. */
+  headerHeight: 44,
+  headerGap: 18,
+  bodyTop: 12,
+  bodyInset: 12,
+  stageTop: 28,
+  stageBottom: 4,
+  /** The phone's width as a share of the stage's, and its ceiling. */
+  phoneShare: 0.74,
+  phoneMaxWidth: 300,
+  /** The phone's lower part going into the page. */
+  fade: {
+    share: 0.42,
+    colors: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.85)', '#101010'],
+    locations: [0, 0.65, 1],
+  },
+  later: { top: 6, paddingY: 12, hitSlop: 8 },
+} as const;
+
+/**
+ * The Lock Screen inside that phone (`lock-screen-mock.tsx`), in points of
+ * the phone's 402 pt canvas.
+ */
+export const LockScreenMock = {
+  bg: '#101010',
+  /** Over the wallpaper, so the white type reads on snow. */
+  dim: 'rgba(16,16,16,0.28)',
+  text: '#f0ede8',
+  time: '9:41',
+  dateTop: 84,
+  dateSize: 21,
+  timeSize: 96,
+  timeLeading: 1.05,
+  bannersTop: 96,
+  bannersInset: 12,
+  banner: {
+    gap: 10,
+    padding: 14,
+    radius: 24,
+    bg: 'rgba(38,38,38,0.78)',
+    icon: 42,
+    iconRadius: 10,
+    iconGap: 12,
+    titleSize: 16,
+    whenSize: 13,
+    whenColor: 'rgba(240,237,232,0.55)',
+    bodyTop: 2,
+    bodySize: 15.5,
+    bodyLeading: 1.3,
+  },
+  /** A banner arriving: from above, a little smaller. */
+  arrive: {
+    delayMs: 500,
+    staggerMs: 900,
+    drop: -18,
+    fromScale: 0.92,
+    spring: { dampingRatio: 0.72, duration: 620 },
+    fadeInBy: 2.5,
+    /** Reduced motion. */
+    fadeMs: 320,
+  },
+} as const;
+
 export const LandingPhone = {
   roll: 24,
   /** Neutral: the snow stays white. */

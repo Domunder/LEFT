@@ -73,4 +73,7 @@ export const camera: Translation<typeof source> = {
 
   // 1.3.0 · the upload hint in the shutter bar
   uploadingHint: { one: '1 Foto wird hochgeladen', other: '{count} Fotos werden hochgeladen' },
+  // 1.3.0 · the screen in front of the camera dialog
+  primerHeadline: "Deine Kamera, *dein Film.*",
+  primerBody: "LEFT nutzt die Kamera nur, um Fotos für dieses Event zu machen. Es wird nichts aufgezeichnet, und es gibt kein Mikrofon.",
 };

@@ -267,6 +267,8 @@ export default function RootLayout() {
               <Stack.Screen name="(library)" />
               <Stack.Screen name="(legal)" />
               <Stack.Screen name="settings" />
+              {/* In front of the system's notification dialog; it leaves by its buttons. */}
+              <Stack.Screen name="notify" options={{ animation: 'fade', gestureEnabled: false }} />
               {/*
                 04's time picker: the system's own sheet — as tall as its
                 content, a grabber, swipe down or tap outside to dismiss.

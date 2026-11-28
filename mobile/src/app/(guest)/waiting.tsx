@@ -63,7 +63,7 @@ import {
   type Event,
 } from '@/lib/events';
 import { listUnclaimedNames, type MissionName } from '@/lib/missions';
-import { askForPushOnce } from '@/lib/push';
+import { askForPushOnce, claimPushExplainer } from '@/lib/push';
 
 export default function WaitingScreen() {
   const router = useRouter();
@@ -131,9 +131,18 @@ export default function WaitingScreen() {
     prompt, and is asked after their first shot instead.
   */
   const waiting = !!event && event.status === 'setup' && !isDeveloped(event);
+  const waitingFor = waiting ? event?.name : undefined;
   useEffect(() => {
-    if (waiting) askForPushOnce();
-  }, [waiting]);
+    if (waitingFor === undefined) return;
+    // Once per install the notification screen explains first (`app/notify.tsx`).
+    void claimPushExplainer().then((explain) => {
+      if (explain) {
+        router.push({ pathname: '/notify', params: { role: 'guest', eventName: waitingFor } });
+      } else {
+        askForPushOnce();
+      }
+    });
+  }, [waitingFor, router]);
 
   /*
     Asked again whenever the screen comes back into view (from 11) and on an
