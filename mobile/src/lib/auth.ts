@@ -51,6 +51,35 @@ export function isSignInCancelled(e: unknown): e is SignInCancelledError {
 }
 
 /**
+ * A guest tried to link a provider account that already has a LEFT account of
+ * its own — typically someone who signed in before, then joined through the App
+ * Clip, whose anonymous session the app adopted (`lib/clip-handoff.ts`).
+ *
+ * Carries the token the provider just issued so `signInToExistingAccount()` can
+ * sign in without a second sheet.
+ */
+export class IdentityInUseError extends Error {
+  constructor(
+    readonly provider: 'google' | 'apple',
+    readonly token: string,
+    readonly nonce?: string
+  ) {
+    super('This account already belongs to another LEFT user');
+    this.name = 'IdentityInUseError';
+  }
+}
+
+export function isIdentityInUse(e: unknown): e is IdentityInUseError {
+  return e instanceof IdentityInUseError;
+}
+
+/** GoTrue's answer to linking an identity that belongs to another user. */
+function isIdentityTaken(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: string; message?: string };
+  return code === 'identity_already_exists' || /already/i.test(message ?? '');
+}
+
+/**
  * Where the provider sheets can actually open.
  *
  * Both SDKs are native-only, and Expo Go carries neither. Constant for the
@@ -354,14 +383,18 @@ export async function linkIdentity(provider: 'google' | 'apple'): Promise<void> 
   if (!before) throw new Error(t('errors.noSessionToLink'));
 
   let appleName = '';
+  let token: string;
+  let nonce: string | undefined;
   let result;
 
   if (provider === 'google') {
-    const token = await acquireGoogleIdToken();
+    token = await acquireGoogleIdToken();
     result = await auth.linkIdentity({ provider: 'google', token });
   } else {
     const apple = await acquireAppleCredential();
     appleName = apple.name;
+    token = apple.token;
+    nonce = apple.rawNonce;
     result = await auth.linkIdentity({
       provider: 'apple',
       token: apple.token,
@@ -384,7 +417,10 @@ export async function linkIdentity(provider: 'google' | 'apple'): Promise<void> 
       now.id === before &&
       !now.is_anonymous &&
       (now.identities ?? []).some((identity) => identity.provider === provider);
-    if (!linkedHere) throw result.error;
+    if (!linkedHere) {
+      if (isIdentityTaken(result.error)) throw new IdentityInUseError(provider, token, nonce);
+      throw result.error;
+    }
     user = now;
   }
 
@@ -400,6 +436,30 @@ export async function linkIdentity(provider: 'google' | 'apple'): Promise<void> 
       // `(auth)/name` asks for one when it is missing.
     }
   }
+}
+
+/**
+ * Leave the guest identity and sign in to the account the provider already
+ * belongs to — the way out of `IdentityInUseError`.
+ *
+ * Signs in before letting go of anything: if this fails the phone is still the
+ * guest, never signed out with nothing. On success the guest's session is gone
+ * from this phone, and with it whatever that guest joined (the prompt says so
+ * before this runs). The guest's push token is taken over by the account at the
+ * next `syncPush()`, and the caller `identify()`s purchases.
+ *
+ * The token from the failed link is tried first so no second sheet appears; if
+ * the server will not take it again, the provider's sheet opens once more.
+ */
+export async function signInToExistingAccount(e: IdentityInUseError): Promise<Session> {
+  const { data, error } = await getSupabase().auth.signInWithIdToken({
+    provider: e.provider,
+    token: e.token,
+    ...(e.nonce ? { nonce: e.nonce } : {}),
+  });
+  if (!error && data.session) return data.session;
+
+  return e.provider === 'google' ? signInWithGoogle() : signInWithApple();
 }
 
 export async function signOut() {

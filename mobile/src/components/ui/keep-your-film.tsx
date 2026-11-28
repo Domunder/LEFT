@@ -30,7 +30,11 @@ import { GlassPanel } from './glass-panel';
 import { Body, Caption, Label } from './typography';
 import { Colors, Films, Radii, Spacing } from '@/constants/theme';
 import { t } from '@/i18n';
+import type { Href } from 'expo-router';
+
+import { offerAccountSwitch } from '@/lib/account-switch';
 import {
+  isIdentityInUse,
   isSignInCancelled,
   linkIdentity,
   NATIVE_AUTH_UNAVAILABLE,
@@ -42,10 +46,15 @@ type Provider = 'google' | 'apple';
 type KeepYourFilmProps = {
   /** Called once linking succeeds — the caller re-reads the session to dismiss this. */
   onLinked: () => void;
+  /**
+   * Called after the guest switched to the account their provider already had —
+   * a different user, so the caller must reload or go to `href`.
+   */
+  onSwitched: (href: Href) => void;
   onDismiss: () => void;
 };
 
-export function KeepYourFilm({ onLinked, onDismiss }: KeepYourFilmProps) {
+export function KeepYourFilm({ onLinked, onSwitched, onDismiss }: KeepYourFilmProps) {
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,14 +67,20 @@ export function KeepYourFilm({ onLinked, onDismiss }: KeepYourFilmProps) {
       await linkIdentity(provider);
       onLinked();
     } catch (e) {
+      // The provider already has an account: offer it instead (lib/account-switch.ts).
+      if (isIdentityInUse(e)) {
+        try {
+          const href = await offerAccountSwitch(e);
+          if (href) onSwitched(href);
+        } catch (switchError) {
+          if (!isSignInCancelled(switchError)) setError(t('errors.signInFailed'));
+        }
+        return;
+      }
       // Backing out of a native sheet is not a failure — leaving an error banner
       // behind for a dismissed sheet reads as broken. Same call 06 makes.
       if (!isSignInCancelled(e)) {
-        setError(
-          e instanceof Error && e.message.toLowerCase().includes('already')
-            ? t('errors.accountInUse')
-            : t('errors.signInFailed')
-        );
+        setError(t('errors.signInFailed'));
       }
     } finally {
       setBusy(null);

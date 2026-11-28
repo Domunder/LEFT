@@ -1261,6 +1261,15 @@ attaches Google or Apple to the *same* user id. It lives in `(auth)/keep` with
 (`lib/prompt-dismissal.ts`). The album routes to `(auth)/keep` when a guest
 leaves it after the reveal.
 
+**A provider that already has an account cannot be linked** (2026-11-28, the
+user hit it: signed in on the app, joined through the App Clip, the app adopted
+the clip's guest, linking Apple said "already in use"). `linkIdentity()` throws
+`IdentityInUseError`; the three link screens then ask "sign in to it instead?"
+(`lib/account-switch.ts`) and sign in with the same token
+(`signInToExistingAccount()`, the sheet again if refused). The guest's moments
+stay with the guest — moving them is a server change not built. **Not run on a
+device.**
+
 **A guest cannot host.** `create_event()` reads `auth.users.is_anonymous` and
 refuses with `hint = 'anonymous'`; the library's plus routes an anonymous session
 to `(auth)/create`. `INSERT` on `public.events` is revoked — `create_event()` is

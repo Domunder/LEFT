@@ -51,12 +51,14 @@ import {
 import { t } from '@/i18n';
 import {
   getSession,
+  isIdentityInUse,
   isSignInCancelled,
   linkIdentity,
   NATIVE_AUTH_UNAVAILABLE,
   resolveDisplayName,
   SHOWS_APPLE,
 } from '@/lib/auth';
+import { offerAccountSwitch } from '@/lib/account-switch';
 
 type Provider = 'google' | 'apple';
 
@@ -90,17 +92,32 @@ export default function CreateAccountScreen() {
 
       router.replace('/(onboarding)/event');
     } catch (e) {
+      // The provider already has an account: offer it instead (lib/account-switch.ts).
+      if (isIdentityInUse(e)) {
+        await switchAccount(e);
+        return;
+      }
       // Backing out of a native sheet is not a failure; an error banner left
       // behind by a dismissed sheet reads as broken. Same call `keep` makes.
       if (!isSignInCancelled(e)) {
-        setError(
-          e instanceof Error && e.message.toLowerCase().includes('already')
-            ? t('errors.accountInUse')
-            : t('errors.signInFailed')
-        );
+        setError(t('errors.signInFailed'));
       }
       setBusy(null);
     }
+  }
+
+  async function switchAccount(e: Parameters<typeof offerAccountSwitch>[0]) {
+    try {
+      const href = await offerAccountSwitch(e);
+      if (href) {
+        // They came here to host: an account with a name goes straight on.
+        router.replace(href === '/(auth)/name' ? href : '/(onboarding)/event');
+        return;
+      }
+    } catch (switchError) {
+      if (!isSignInCancelled(switchError)) setError(t('errors.signInFailed'));
+    }
+    setBusy(null);
   }
 
   return (

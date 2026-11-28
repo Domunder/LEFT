@@ -45,11 +45,13 @@ import {
 import { t } from '@/i18n';
 import {
   getSession,
+  isIdentityInUse,
   isSignInCancelled,
   linkIdentity,
   NATIVE_AUTH_UNAVAILABLE,
   SHOWS_APPLE,
 } from '@/lib/auth';
+import { offerAccountSwitch } from '@/lib/account-switch';
 import { dismissPrompt } from '@/lib/prompt-dismissal';
 
 type Provider = 'google' | 'apple';
@@ -88,14 +90,24 @@ export default function KeepScreen() {
       // the same rule destinationAfterSignIn() applies to a host.
       router.replace('/(library)/films');
     } catch (e) {
+      // The provider already has an account: offer it instead (lib/account-switch.ts).
+      if (isIdentityInUse(e)) {
+        try {
+          const href = await offerAccountSwitch(e);
+          if (href) {
+            router.replace(href);
+            return;
+          }
+        } catch (switchError) {
+          if (!isSignInCancelled(switchError)) setError(t('errors.signInFailed'));
+        }
+        setBusy(null);
+        return;
+      }
       // Backing out of a native sheet is not a failure; an error banner left
       // behind by a dismissed sheet reads as broken.
       if (!isSignInCancelled(e)) {
-        setError(
-          e instanceof Error && e.message.toLowerCase().includes('already')
-            ? t('errors.accountInUse')
-            : t('errors.signInFailed')
-        );
+        setError(t('errors.signInFailed'));
       }
       setBusy(null);
     }

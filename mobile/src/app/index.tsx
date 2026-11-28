@@ -57,14 +57,12 @@ import {
   NATIVE_AUTH_UNAVAILABLE,
   SHOWS_APPLE,
   isSignInCancelled,
-  resolveDisplayName,
   signInAnonymously,
   signInWithApple,
   signInWithGoogle,
 } from '@/lib/auth';
 import { messageFor } from '@/lib/auth-errors';
-import { destinationAfterSignIn } from '@/lib/entry';
-import { identify, PURCHASES_UNAVAILABLE } from '@/lib/purchases';
+import { hrefAfterSignIn } from '@/lib/entry';
 
 const LOGO = require('@/assets/images/left-logo.png');
 
@@ -97,29 +95,9 @@ export default function LandingScreen() {
         }
       : null;
 
-  /**
-   * Everything that happens once a session exists, whichever way it was minted.
-   *
-   * The order is load-bearing. `identify()` binds purchases to the real user
-   * before any branch below, because the name detour returns early and those
-   * users still pay — an identify() placed after it would leave their receipt on
-   * an anonymous RevenueCat id, and a ledger row whose user_id matches nobody.
-   */
+  /** Everything after a session exists — `hrefAfterSignIn()` in lib/entry.ts. */
   async function routeOnward(session: Session) {
-    if (!PURCHASES_UNAVAILABLE) await identify(session.user.id);
-
-    /*
-      Apple hands over a name exactly once and sometimes not at all, and the
-      `add_host_as_member()` trigger reads it out of user metadata at insert
-      time. So a nameless account is sent to collect one before it can reach a
-      screen that creates or joins anything.
-    */
-    if (!resolveDisplayName(session.user)) {
-      router.replace('/(auth)/name');
-      return;
-    }
-
-    router.replace(await destinationAfterSignIn());
+    router.replace(await hrefAfterSignIn(session));
   }
 
   async function handleProvider(provider: Provider) {

@@ -10,10 +10,31 @@
  * and go straight to 11, as before.
  */
 
+import type { Session } from '@supabase/supabase-js';
 import type { Href } from 'expo-router';
 
-import { getSession, isAnonymous } from './auth';
+import { getSession, isAnonymous, resolveDisplayName } from './auth';
 import { listMyEventSummaries } from './events';
+import { identify, PURCHASES_UNAVAILABLE } from './purchases';
+
+/**
+ * Everything that happens once a session exists, whichever way it was minted,
+ * down to the route to `replace` with — Landing's sign-in and the switch from a
+ * guest to an existing account (`lib/account-switch.ts`) both end here.
+ *
+ * The order is load-bearing. `identify()` binds purchases to the real user
+ * before the name detour, because those users still pay — an identify() placed
+ * after it would leave their receipt on an anonymous RevenueCat id.
+ *
+ * Apple hands over a name exactly once and sometimes not at all, and the
+ * `add_host_as_member()` trigger reads it out of user metadata at insert time,
+ * so a nameless account collects one before anything else.
+ */
+export async function hrefAfterSignIn(session: Session): Promise<Href> {
+  if (!PURCHASES_UNAVAILABLE) await identify(session.user.id);
+  if (!resolveDisplayName(session.user)) return '/(auth)/name';
+  return destinationAfterSignIn();
+}
 
 /**
  * Zero memories means there is nothing to show, so go and make one.

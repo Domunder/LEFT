@@ -2,7 +2,6 @@ import type { Namespace } from '../types';
 
 export const errors = {
   signInToHost: 'Sign in with Google or Apple to start a memory of your own.',
-  accountInUse: 'That account is already in use. Try the other option.',
   signInFailed: "Couldn't sign in. Check your connection and try again.",
   joinInvalidCode: "That invite code doesn't match an event. Ask the host for a fresh link or QR.",
   joinEnded: 'This event has already ended.',

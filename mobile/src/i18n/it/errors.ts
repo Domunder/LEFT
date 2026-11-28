@@ -3,7 +3,6 @@ import type { Translation } from '../types';
 
 export const errors: Translation<typeof source> = {
   signInToHost: 'Accedi con Google o Apple per creare un momento tutto tuo.',
-  accountInUse: 'Questo account è già in uso. Prova con l’altra opzione.',
   signInFailed: 'Accesso non riuscito. Controlla la connessione e riprova.',
   joinInvalidCode: 'Questo codice d’invito non corrisponde a nessun evento. Chiedi all’organizzatore un nuovo link o QR.',
   joinEnded: 'Questo evento è già terminato.',

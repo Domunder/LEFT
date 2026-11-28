@@ -47,7 +47,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { haptic } from '@/lib/haptics';
 import { Image } from 'expo-image';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
@@ -226,6 +226,18 @@ export default function FilmsScreen() {
   }, []);
 
   /*
+    Switching to an existing account is a different user: everything on screen
+    belonged to the guest. Reload here, or go where that account belongs.
+  */
+  const handleSwitched = useCallback(
+    (href: Href) => {
+      if (href === '/(library)/films') void load(() => false);
+      else router.replace(href);
+    },
+    [load, router]
+  );
+
+  /*
     Hosting needs a full account; joining, shooting and looking do not.
 
     An anonymous session is sent to `(auth)/create` to link a provider, and that
@@ -326,7 +338,7 @@ export default function FilmsScreen() {
       if (item.kind === 'prompt') {
         return (
           <View style={styles.promptList}>
-            <KeepYourFilm onLinked={handleLinked} onDismiss={handleDismiss} />
+            <KeepYourFilm onLinked={handleLinked} onSwitched={handleSwitched} onDismiss={handleDismiss} />
           </View>
         );
       }
@@ -485,7 +497,7 @@ export default function FilmsScreen() {
         </>
       );
     },
-    [covers, handleDismiss, handleLinked, now, openMenu, router, user?.id],
+    [covers, handleDismiss, handleLinked, handleSwitched, now, openMenu, router, user?.id],
   );
 
   /*
@@ -575,7 +587,7 @@ export default function FilmsScreen() {
         <>
           {showsPrompt ? (
             <View style={styles.promptEmpty}>
-              <KeepYourFilm onLinked={handleLinked} onDismiss={handleDismiss} />
+              <KeepYourFilm onLinked={handleLinked} onSwitched={handleSwitched} onDismiss={handleDismiss} />
             </View>
           ) : null}
           <View
