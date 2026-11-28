@@ -20,8 +20,11 @@
  *    and what that group costs stands beside "Up to N people" — "Free" or the
  *    tier's price. This puts the price in a second place besides the button,
  *    against the 2026-11-15 call above; flagged to the user.
- *  - The roll is chosen beside LEFT's camera in an iPhone (`PhoneFrame` +
- *    `CameraMock`): its counter is 13's own and rolls to the picked number.
+ *  - The roll is chosen under a close-up of the top of an iPhone (`PhoneFrame`
+ *    + `CameraMock`, cut off below the counter — the user, 2026-11-28, from
+ *    a reference; it stood small beside the cards before): the event's
+ *    picture, its name and 13's own counter, which rolls to the picked
+ *    number. The six rolls are one row under it.
  *  - After the event exists a sheet says "Your film is ready" with the
  *    invitation (`FilmReadySheet`), and its button goes on to 09.
  *
@@ -47,7 +50,15 @@
 import { haptic } from '@/lib/haptics';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { CameraMock } from '@/components/ui/camera-mock';
@@ -161,6 +172,12 @@ export default function GroupSizeScreen() {
   // A mirror of the server's rule, for the copy and the button only. Missions
   // are free, so they are deliberately not an input here.
   const tier = tierFor(groupSize, rollSize);
+
+  const { width: windowWidth } = useWindowDimensions();
+  const phoneWidth = Math.min(
+    RollSetup.phoneMaxWidth,
+    windowWidth - 2 * Spacing.screenX - 2 * RollSetup.phoneInset
+  );
 
   const scroll = useRef<ScrollViewInstance>(null);
   // Set when the switch turns on, so the grown content is scrolled to once.
@@ -291,7 +308,7 @@ export default function GroupSizeScreen() {
         button to the headline and lets the subcopy do that work.
       */}
       <Rise>
-        <Display size="sm" style={styles.headline}>
+        <Display size="md" style={styles.headline}>
           {em(t('onboarding.groupHeadline'))}
         </Display>
 
@@ -341,8 +358,12 @@ export default function GroupSizeScreen() {
             {t('onboarding.rollLabel')}
           </Label>
 
-          <View style={styles.rollRow}>
-            <PhoneFrame width={RollSetup.phoneWidth}>
+          {/*
+            A close-up of the top of the phone: the event's picture, its name
+            and the counter guests will read. Picking a roll rolls the digits.
+          */}
+          <View style={[styles.closeUp, { height: Math.round(phoneWidth * RollSetup.windowShare) }]}>
+            <PhoneFrame width={phoneWidth}>
               <CameraMock
                 look={scene.look}
                 source={scene.source}
@@ -350,21 +371,24 @@ export default function GroupSizeScreen() {
                 rollSize={rollSize}
               />
             </PhoneFrame>
-
-            <View style={styles.rollSide}>
-              <RollChoices wrap value={rollSize} onChange={selectRoll} />
-
-              <Body small color={Colors.textDim} style={styles.rollSummary}>
-                {rollWords(rollSize)}
-              </Body>
-              {/* Only when the event costs something. A free event says nothing here. */}
-              {tier ? (
-                <Caption color={Colors.textFaint} style={styles.price}>
-                  {t('onboarding.noSubscription')}
-                </Caption>
-              ) : null}
-            </View>
+            <LinearGradient
+              colors={RollSetup.fade}
+              style={styles.closeUpFade}
+              pointerEvents="none"
+            />
           </View>
+
+          <RollChoices value={rollSize} onChange={selectRoll} style={styles.rollChoices} />
+
+          <Body small color={Colors.textDim} style={styles.rollSummary}>
+            {rollWords(rollSize)}
+          </Body>
+          {/* Only when the event costs something. A free event says nothing here. */}
+          {tier ? (
+            <Caption color={Colors.textFaint} style={styles.price}>
+              {t('onboarding.noSubscription')}
+            </Caption>
+          ) : null}
         </Animated.View>
 
         <Animated.View layout={LAYOUT} style={[styles.divider, styles.missionsDivider]} />
@@ -439,15 +463,23 @@ const styles = StyleSheet.create({
   priceFree: {
     color: Colors.textDim,
   },
-  rollRow: {
-    flexDirection: 'row',
+  // Only the top of the phone: the rest is cut off and fades into the page.
+  closeUp: {
     alignItems: 'center',
-    gap: RollSetup.gap,
+    overflow: 'hidden',
   },
-  rollSide: {
-    flex: 1,
+  closeUpFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: RollSetup.fadeHeight,
+  },
+  rollChoices: {
+    marginTop: RollSetup.choicesTop,
   },
   rollSummary: {
+    textAlign: 'center',
     marginTop: RollSetup.summaryGap,
   },
   divider: {
@@ -464,6 +496,7 @@ const styles = StyleSheet.create({
     marginBottom: LengthChoice.labelGap,
   },
   price: {
+    textAlign: 'center',
     marginTop: RollSetup.footnoteGap,
   },
   cta: {

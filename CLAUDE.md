@@ -1099,6 +1099,13 @@ Decided by the user — do not re-litigate:
   gesture root) shows the invitation and goes on to 09 — on its button, a
   drag or a tap on the scrim. `reset()` still runs before it; the screen
   holds what it draws in state. **Not seen on a device.**
+- **05.1's roll, again (2026-11-28, the user, from a reference):** a
+  close-up of the top of the iPhone instead of the small phone beside the
+  cards — a large `PhoneFrame` + `CameraMock` cut off below the counter and
+  fading into the page (`RollSetup.phoneMaxWidth`, `windowShare`, `fade`),
+  over the event's picture; the six rolls are one row under it and the
+  counter rolls to the pick. The reference's "visibility" section was left
+  out on purpose (the user). **Not seen on a device.**
 
 ## Reveal modes (1.3.0, 2026-11-28)
 

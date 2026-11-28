@@ -1206,8 +1206,19 @@ export const CameraMock = {
 
 /** 05.1's roll section (1.3.0): the mock camera beside the roll cards, three to a row. */
 export const RollSetup = {
-  phoneWidth: 124,
-  gap: 20,
+  /**
+   * The close-up: only the top of a large iPhone shows, with the event's name
+   * and the roll counter, and it dissolves into the page below.
+   */
+  phoneMaxWidth: 330,
+  /** How far the phone stays inside the content column, each side. */
+  phoneInset: 6,
+  /** The window's height, as a share of the phone's width. */
+  windowShare: 0.54,
+  fade: ['rgba(16,16,16,0)', '#101010'] as const,
+  fadeHeight: 64,
+  /** Close-up -> the row of rolls. */
+  choicesTop: 6,
   /** Share of the row one card takes when three stand side by side. */
   cardBasis: '28%',
   summaryGap: 12,
