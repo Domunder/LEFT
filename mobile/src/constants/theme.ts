@@ -603,6 +603,16 @@ export const MemberBubbles = {
   ping: { ms: 2200, reach: 2.6, opacity: 0.5, color: 'rgba(240,237,232,0.5)' },
 } as const;
 
+/** 20's "Your name" sheet (2026-11-29). */
+export const NameSheet = {
+  paddingTop: 30,
+  paddingBottom: 10,
+  headGap: 22,
+  hintTop: 8,
+  noteTop: 10,
+  ctaTop: 16,
+} as const;
+
 /** 20's language wheel in its sheet (2026-11-28). */
 export const LanguageSheet = {
   paddingTop: 30,
@@ -2256,6 +2266,8 @@ export const Settings = {
     paddingX: 18,
     radius: 18,
     marginBottom: 24,
+    /** The pencil at the card's end: the name can be changed. */
+    editIcon: 16,
     /** A circle here, where the toast's is a rounded rect at 36. */
     avatarSize: 44,
     avatarBg: 'rgba(240,237,232,0.1)',

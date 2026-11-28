@@ -1311,6 +1311,14 @@ The screens are **not seen on a device**; a real purchase never ran.
   with the event's name, look and roll): the dialog no longer comes up by
   itself. The polaroid camera and 08's scanner still ask directly. **Not
   seen on a device.**
+- **A signed-in user changes their name on 20** (2026-11-29, the user): a
+  tap on the profile card opens `name-sheet` (root route, formSheet).
+  `changeDisplayName()` writes the account and then
+  `set_my_display_name()` (migration `20261129000000_…`, verified locally
+  with SQL, on staging), which rewrites the caller's own roster rows in every
+  event — a name used to be fixed per event at joining. A guest's card is not
+  editable (their name is asked on 11). **Not seen on a device**, the
+  keyboard inside the fit-to-contents sheet in particular.
 - **20's rows have icons** (`SettingsListRow`'s `icon`), and **the language
   is picked on a wheel in a native sheet, `language-sheet`** (root route,
   formSheet), each language with its flag (`LANGUAGE_FLAGS` in `i18n`); the

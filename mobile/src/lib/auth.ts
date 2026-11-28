@@ -31,7 +31,7 @@ import { getSupabase } from './supabase';
 const APPLE_PRIVATE_RELAY = '@privaterelay.appleid.com';
 
 /** Matches the `char_length(display_name) between 1 and 60` check on event_members. */
-const MAX_NAME_LENGTH = 60;
+export const MAX_NAME_LENGTH = 60;
 
 /**
  * Backing out of a provider sheet is not a failure.
@@ -307,6 +307,20 @@ export async function setDisplayName(name: string): Promise<void> {
   }
 
   const { error } = await getSupabase().auth.updateUser({ data: { name: trimmed } });
+  if (error) throw error;
+}
+
+/**
+ * Change the name of an account that is already in events (20's "Your name").
+ *
+ * Two writes: the account, and then every roster the person is on
+ * (`set_my_display_name()`) — the roster is what a group sees, and clients
+ * cannot update it themselves. If the second fails the account already has
+ * the new name; saving again repairs it.
+ */
+export async function changeDisplayName(name: string): Promise<void> {
+  await setDisplayName(name);
+  const { error } = await getSupabase().rpc('set_my_display_name', { p_name: name.trim() });
   if (error) throw error;
 }
 

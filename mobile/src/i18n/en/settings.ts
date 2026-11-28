@@ -41,4 +41,8 @@ export const settings = {
   // 1.3.0 · contact
   contactSupport: 'Contact support',
   contactAddress: 'Write to {email}.',
+  // 1.3.0 · changing your name (name-sheet)
+  nameTitle: "Your name",
+  nameHint: "Shown to everyone in your moments, also the ones you are already in.",
+  nameEditA11y: "Change your name, {name}",
 } satisfies Namespace;

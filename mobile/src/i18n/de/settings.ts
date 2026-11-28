@@ -42,4 +42,8 @@ export const settings: Translation<typeof source> = {
   // 1.3.0 · contact
   contactSupport: 'Support kontaktieren',
   contactAddress: 'Schreib an {email}.',
+  // 1.3.0 · changing your name (name-sheet)
+  nameTitle: "Dein Name",
+  nameHint: "Alle in deinen Momenten sehen ihn, auch in denen, in denen du schon bist.",
+  nameEditA11y: "Deinen Namen ändern, {name}",
 };

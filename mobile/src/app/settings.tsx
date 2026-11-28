@@ -53,6 +53,8 @@ import {
 
 import { AmbientGlow } from '@/components/ui/ambient-glow';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
+import { Feather } from '@expo/vector-icons';
+import { PressScale } from '@/components/ui/press-scale';
 import { Screen } from '@/components/ui/screen';
 import { SettingsGroup, SettingsListRow } from '@/components/ui/settings-group';
 import { useToast } from '@/components/ui/toast-host';
@@ -61,7 +63,7 @@ import { Body, Display } from '@/components/ui/typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollEdged } from '@/components/ui/scroll-edge';
 import { EMAIL as SUPPORT_EMAIL } from '@/constants/legal';
-import { Colors, ScrollEdge as Edge, Settings as S } from '@/constants/theme';
+import { Colors, Press, ScrollEdge as Edge, Settings as S } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import {
   getLanguageChoice,
@@ -319,7 +321,15 @@ export default function SettingsScreen() {
           </Display>
 
           {profile ? (
-            <View style={styles.profile}>
+            // A signed-in account's name can be changed here (`name-sheet`);
+            // a guest's is asked per moment on 11.
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel={t('settings.nameEditA11y', { name: profile.name })}
+              disabled={profile.guest}
+              scale={Press.cardScale}
+              onPress={() => router.push('/name-sheet')}
+              style={styles.profile}>
               <View style={styles.avatar}>
                 <Text style={styles.initials}>{profile.initials}</Text>
               </View>
@@ -332,7 +342,10 @@ export default function SettingsScreen() {
                   </Text>
                 ) : null}
               </View>
-            </View>
+              {profile.guest ? null : (
+                <Feather name="edit-2" size={S.profile.editIcon} color={Colors.textFaint} />
+              )}
+            </PressScale>
           ) : null}
 
           <SettingsGroup title={t('settings.language')}>

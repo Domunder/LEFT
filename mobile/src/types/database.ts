@@ -1322,6 +1322,7 @@ export type Database = {
       tier_product: { Args: { p_tier: number }; Returns: string }
       unlimited_roll_cap: { Args: never; Returns: number }
       unlock_max_members: { Args: { p_product_id: string }; Returns: number }
+      set_my_display_name: { Args: { p_name: string }; Returns: undefined }
       unregister_push_token: { Args: { p_token: string }; Returns: undefined }
       upgrade_product: {
         Args: { p_from_tier: number; p_to_tier: number }
