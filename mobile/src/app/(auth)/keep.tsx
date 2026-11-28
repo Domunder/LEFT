@@ -24,13 +24,11 @@
  */
 
 import type { User } from '@supabase/supabase-js';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthButton } from '@/components/ui/auth-button';
-import { BackgroundSlideshow } from '@/components/ui/background-slideshow';
 import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -40,7 +38,6 @@ import {
   Colors,
   SignUp,
   Spacing,
-  VideoOverlay,
 } from '@/constants/theme';
 import { t } from '@/i18n';
 import {
@@ -125,18 +122,9 @@ export default function KeepScreen() {
 
   return (
     <Screen padded={false} edges={[]}>
-      <BackgroundSlideshow opacity={VideoOverlay.signUpVideoOpacity} />
-
-      <LinearGradient
-        colors={[...VideoOverlay.signUpGradientColors]}
-        locations={[...VideoOverlay.signUpGradientLocations]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
-
       <View style={styles.content}>
         {/* Nothing behind it — 14 arrives here with `router.replace`. */}
-        <ScreenHeader glass back={false} />
+        <ScreenHeader back={false} />
 
         <View style={styles.center}>
           <Display size="xl" style={styles.headline}>

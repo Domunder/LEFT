@@ -30,13 +30,11 @@
  * CLAUDE.md alongside `(auth)/keep`.
  */
 
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthButton } from '@/components/ui/auth-button';
-import { BackgroundSlideshow } from '@/components/ui/background-slideshow';
 import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -46,7 +44,6 @@ import {
   Colors,
   SignUp,
   Spacing,
-  VideoOverlay,
 } from '@/constants/theme';
 import { t } from '@/i18n';
 import {
@@ -122,18 +119,9 @@ export default function CreateAccountScreen() {
 
   return (
     <Screen padded={false} edges={[]}>
-      <BackgroundSlideshow opacity={VideoOverlay.signUpVideoOpacity} />
-
-      <LinearGradient
-        colors={[...VideoOverlay.signUpGradientColors]}
-        locations={[...VideoOverlay.signUpGradientLocations]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
-
       <View style={styles.content}>
         {/* Pushed from the library, so back is a real answer here. */}
-        <ScreenHeader glass backFallback="/(library)/films" />
+        <ScreenHeader backFallback="/(library)/films" />
 
         <View style={styles.center}>
           <Display size="xl" style={styles.headline}>

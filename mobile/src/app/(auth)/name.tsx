@@ -19,20 +19,21 @@
  * This screen used to be 06 Sign Up — the flow's last step, which signed in,
  * charged for the tier and created the event. Sign-in moved to Landing and the
  * purchase moved to 05.1; only the name question is left.
+ *
+ * On the plain dark page since 2026-11-28 (the user): the photo slideshow
+ * behind it is gone, as on Landing.
  */
 
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
-import { BackgroundSlideshow } from '@/components/ui/background-slideshow';
 import { PillButton } from '@/components/ui/pill-button';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { TextField } from '@/components/ui/text-field';
 import { Body, Caption, Display } from '@/components/ui/typography';
-import { Colors, SignUp, Spacing, VideoOverlay } from '@/constants/theme';
+import { Colors, SignUp, Spacing } from '@/constants/theme';
 import { t } from '@/i18n';
 import { setDisplayName } from '@/lib/auth';
 import { messageFor } from '@/lib/auth-errors';
@@ -61,21 +62,12 @@ export default function NameScreen() {
 
   return (
     <Screen padded={false} edges={[]}>
-      <BackgroundSlideshow opacity={VideoOverlay.signUpVideoOpacity} />
-
-      <LinearGradient
-        colors={[...VideoOverlay.signUpGradientColors]}
-        locations={[...VideoOverlay.signUpGradientLocations]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
-
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.content}>
           {/* No back button — see the note at the top of this file. */}
-          <ScreenHeader glass back={false} />
+          <ScreenHeader back={false} />
 
           <View style={styles.center}>
             <Display size="xl" style={styles.headline}>

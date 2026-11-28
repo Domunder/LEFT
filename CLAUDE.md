@@ -1300,8 +1300,9 @@ a snowy mountain photo (`assets/images/landing/`, Unsplash, credited there) in
 the Original look. Around it a viewfinder's marks in grey: four corner
 brackets and two crosses, fading in after the phone. It does nothing after
 that. Reduced motion: it fades in where it stands. No start-up logo animation.
-**Not seen on a device.** The three auth screens still use the slideshow
-described here.
+**Not seen on a device.** **The three auth screens are on the plain dark page too** (the user, same
+day): nothing uses `BackgroundSlideshow` any more. The component and its
+photos are kept; what follows describes it.
 
 Landing (01, until 1.3.0) and the three auth screens sit on
 `components/ui/background-slideshow.tsx` (2026-11-16, replacing the looping
