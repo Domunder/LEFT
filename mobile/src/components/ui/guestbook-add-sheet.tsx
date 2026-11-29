@@ -39,6 +39,7 @@ export function GuestbookAddSheet({
   canNote,
   onChoose,
   onClose,
+  onDismissed,
 }: {
   visible: boolean;
   /** The guest's polaroid is still to be made. */
@@ -47,6 +48,12 @@ export function GuestbookAddSheet({
   canNote: boolean;
   onChoose: (choice: GuestbookChoice) => void;
   onClose: () => void;
+  /**
+   * iOS: the sheet's window is fully gone. Apple's photo picker can only be
+   * presented after this — opened while the Modal was still closing, it never
+   * appeared (2026-11-29, the user: "the upload of a picture doesn't work").
+   */
+  onDismissed?: () => void;
 }) {
   const rows: Row[] = [
     {
@@ -78,7 +85,8 @@ export function GuestbookAddSheet({
       transparent
       animationType="fade"
       statusBarTranslucent
-      onRequestClose={onClose}>
+      onRequestClose={onClose}
+      onDismiss={onDismissed}>
       <GestureHandlerRootView style={styles.root}>
         <Sheet onDismiss={onClose}>
           <Display size="xs">{em(t('album.guestbookChooseTitle'))}</Display>

@@ -38,7 +38,9 @@ import { TextField } from '@/components/ui/text-field';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { Body, Caption, Display } from '@/components/ui/typography';
 import { lookName } from '@/constants/looks';
-import { Colors, EventSettings as T, Press, SettingsThumb } from '@/constants/theme';
+import { Colors, ScrollEdge as Edge, EventSettings as T, Press, SettingsThumb } from '@/constants/theme';
+import { ScrollEdged } from '@/components/ui/scroll-edge';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EventCoverImage } from '@/components/ui/event-cover-image';
 import { Typography } from '@/constants/typography';
 import { t, type TKey } from '@/i18n';
@@ -55,9 +57,10 @@ import {
   type RevealMode,
 } from '@/lib/events';
 import { setEventGuestbook } from '@/lib/guestbook';
-import { photoAccessOf, setEventPhotoAccess } from '@/lib/events';
+import { listMembers, photoAccessOf, setEventPhotoAccess } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { useOnboarding } from '@/lib/onboarding-draft';
+import { useConfirmDelete } from '@/hooks/use-moment-actions';
 import { rollNumeral } from '@/lib/roll';
 
 const REVEAL_KEYS: Record<RevealMode, TKey> = {
@@ -71,6 +74,7 @@ export default function EventSettingsScreen() {
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
   const { patch, reset } = useOnboarding();
 
+  const insets = useSafeAreaInsets();
   const [event, setEvent] = useState<Event | null>(null);
   const [name, setName] = useState('');
   const [unlocked, setUnlocked] = useState<string | null>(null);
@@ -116,6 +120,20 @@ export default function EventSettingsScreen() {
       };
     }, [eventId, reset])
   );
+
+  const confirmDelete = useConfirmDelete(() => router.replace('/(library)/films'));
+  /** Delete names what goes: the roster's photos and people, read on the tap. */
+  async function remove() {
+    if (!event || busy) return;
+    haptic.select();
+    const roster = await listMembers(event.id).catch(() => []);
+    confirmDelete({
+      event,
+      isHost: true,
+      photoCount: roster.reduce((sum, m) => sum + (m.shots_taken ?? 0), 0),
+      memberCount: Math.max(1, roster.length),
+    });
+  }
 
   /** Puts the event into the draft and opens the step that sets that value. */
   function edit(href: Href) {
@@ -178,6 +196,9 @@ export default function EventSettingsScreen() {
           )}
         </View>
       ) : (
+        // The list dissolves into the page at both edges instead of being cut
+        // off there (2026-11-29, the user) — as on 20.
+        <ScrollEdged bottomInset={insets.bottom}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -300,7 +321,21 @@ export default function EventSettingsScreen() {
               {error}
             </Caption>
           ) : null}
+
+          {/* Delete, last and on its own (2026-11-29, the user). */}
+          <View style={[styles.card, styles.deleteCard]}>
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel={t('library.menuDelete')}
+              disabled={busy}
+              onPress={() => void remove()}
+              style={styles.row}>
+              <Feather name="trash-2" size={T.rowIcon} color={Colors.destructive} />
+              <Text style={[styles.rowLabel, styles.deleteLabel]}>{t('library.menuDelete')}</Text>
+            </PressScale>
+          </View>
         </ScrollView>
+        </ScrollEdged>
       )}
     </Screen>
   );
@@ -357,7 +392,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   content: {
-    paddingBottom: T.paddingBottom,
+    paddingTop: Edge.top,
+    paddingBottom: Math.max(T.paddingBottom, Edge.bottom),
   },
   card: {
     marginTop: T.cardTop,
@@ -400,6 +436,12 @@ const styles = StyleSheet.create({
   },
   note: {
     marginTop: T.noteTop,
+  },
+  deleteCard: {
+    marginTop: T.deleteTop,
+  },
+  deleteLabel: {
+    color: Colors.destructive,
   },
   thumb: {
     width: SettingsThumb.size,

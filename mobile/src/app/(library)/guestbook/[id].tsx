@@ -19,11 +19,12 @@
  */
 
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
   Image as RNImage,
+  Platform,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -123,16 +124,32 @@ export default function GuestbookScreen() {
     haptic.select();
     setChoosing(true);
   }
+  /** A choice waits for the sheet to be gone before it opens anything (iOS). */
+  const chosen = useRef<GuestbookChoice | null>(null);
   function choose(choice: GuestbookChoice) {
     setChoosing(false);
+    if (Platform.OS === 'ios') {
+      chosen.current = choice;
+      return;
+    }
+    run(choice);
+  }
+  function dismissed() {
+    const choice = chosen.current;
+    chosen.current = null;
+    if (choice) run(choice);
+  }
+  function run(choice: GuestbookChoice) {
     if (!book) return;
     const eventId = book.event.id;
     if (choice === 'camera') {
       router.push({ pathname: '/(capture)/polaroid', params: { eventId, look: book.event.look } });
     } else if (choice === 'library') {
-      void pickOnePhoto().then((uri) => {
-        if (uri) router.push({ pathname: '/(library)/guestbook/compose', params: { eventId, uri } });
-      });
+      pickOnePhoto()
+        .then((uri) => {
+          if (uri) router.push({ pathname: '/(library)/guestbook/compose', params: { eventId, uri } });
+        })
+        .catch((e) => Alert.alert(t('album.guestbookSaveFailed'), messageFor(e)));
     } else {
       router.push({ pathname: '/(library)/guestbook/compose', params: { eventId } });
     }
@@ -265,6 +282,7 @@ export default function GuestbookScreen() {
         canNote={book?.canNote ?? false}
         onChoose={choose}
         onClose={() => setChoosing(false)}
+        onDismissed={dismissed}
       />
 
       {/* An entry, large: swipe sideways through the book, down to close. */}

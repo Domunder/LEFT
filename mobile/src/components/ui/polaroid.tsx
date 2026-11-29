@@ -16,12 +16,25 @@
  * composer drives it; everywhere else it is absent.
  */
 
-import { Image } from 'expo-image';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
+import { Image } from "expo-image";
+import type { Ref } from "react";
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputInstance,
+  type ViewStyle,
+} from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  type SharedValue,
+} from "react-native-reanimated";
 
-import { Guestbook as T } from '@/constants/theme';
-import { Typography } from '@/constants/typography';
+import { SmoothEdges } from "./smooth-edges";
+import { Guestbook as T } from "@/constants/theme";
+import { Typography } from "@/constants/typography";
 
 type PolaroidProps = {
   width: number;
@@ -36,6 +49,18 @@ type PolaroidProps = {
   fog?: SharedValue<number>;
   /** The note is still a placeholder: written fainter. */
   faint?: boolean;
+  /**
+   * Written on in place (the composer, 2026-11-29, the user: "click into the
+   * card and write there"): the bottom edge is a text field in the same hand.
+   */
+  writable?: {
+    value: string;
+    onChangeText: (text: string) => void;
+    placeholder: string;
+    maxLength: number;
+    editable?: boolean;
+    inputRef?: Ref<TextInputInstance>;
+  };
   style?: StyleProp<ViewStyle>;
 };
 
@@ -48,6 +73,7 @@ export function Polaroid({
   noteLines,
   fog,
   faint = false,
+  writable,
   style,
 }: PolaroidProps) {
   const frame = width * T.frame;
@@ -56,11 +82,37 @@ export function Polaroid({
   const noteSize = width * (textOnly ? T.textOnly.noteSize : T.noteSize);
   const authorSize = Math.max(T.authorMin, width * T.authorSize);
 
-  const fogged = useAnimatedStyle(() => ({ opacity: fog ? fog.value : 0 }), [fog]);
+  const fogged = useAnimatedStyle(
+    () => ({ opacity: fog ? fog.value : 0 }),
+    [fog],
+  );
+
+  const hand = {
+    fontSize: noteSize,
+    lineHeight: noteSize * T.noteLine,
+    paddingHorizontal: noteSize * T.inkOverhang,
+  };
 
   const words = (
     <>
-      {note ? (
+      {writable ? (
+        <TextInput
+          ref={writable.inputRef}
+          value={writable.value}
+          onChangeText={writable.onChangeText}
+          placeholder={writable.placeholder}
+          placeholderTextColor={T.inkSoft}
+          maxLength={writable.maxLength}
+          editable={writable.editable ?? true}
+          multiline
+          scrollEnabled={false}
+          maxFontSizeMultiplier={T.maxFontScale}
+          selectionColor={T.ink}
+          cursorColor={T.ink}
+          textAlign="center"
+          style={[styles.note, styles.input, hand]}
+        />
+      ) : note ? (
         <Text
           numberOfLines={noteLines}
           maxFontSizeMultiplier={T.maxFontScale}
@@ -72,7 +124,8 @@ export function Polaroid({
               paddingHorizontal: noteSize * T.inkOverhang,
             },
             faint ? styles.faint : null,
-          ]}>
+          ]}
+        >
           {note}
         </Text>
       ) : null}
@@ -87,47 +140,74 @@ export function Polaroid({
               lineHeight: authorSize * T.noteLine,
               paddingHorizontal: authorSize * T.inkOverhang,
             },
-          ]}>
+          ]}
+        >
           {`— ${author}`}
         </Text>
       ) : null}
     </>
   );
 
+  // Outside: the tilt and the shadow. Inside `SmoothEdges`: the paper, so
+  // its edge is drawn smooth at an angle.
   return (
     <View
       style={[
-        styles.paper,
-        {
-          width,
-          borderRadius: Math.max(T.radiusMin, width * T.radius),
-          padding: frame,
-          paddingBottom: 0,
-          transform: [{ rotate: `${tilt}deg` }],
-        },
+        styles.lift,
+        { width, transform: [{ rotate: `${tilt}deg` }] },
         style,
-      ]}>
-      {textOnly ? (
-        // The same height as a print with a picture, so the grid stays even.
-        <View style={[styles.words, { minHeight: inner + width * T.foot, padding: frame }]}>
-          {words}
+      ]}
+    >
+      <SmoothEdges enabled={tilt !== 0 && !writable}>
+        <View
+          style={[
+            styles.paper,
+            {
+              width,
+              borderRadius: Math.max(T.radiusMin, width * T.radius),
+              padding: frame,
+              paddingBottom: 0,
+            },
+          ]}
+        >
+          {textOnly ? (
+            // The same height as a print with a picture, so the grid stays even.
+            <View
+              style={[
+                styles.words,
+                { minHeight: inner + width * T.foot, padding: frame },
+              ]}
+            >
+              {words}
+            </View>
+          ) : (
+            <>
+              <View style={[styles.photo, { width: inner, height: inner }]}>
+                <Image
+                  source={{ uri: photoUri }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  transition={T.fadeMs}
+                />
+                {fog ? (
+                  <Animated.View
+                    style={[styles.fog, fogged]}
+                    pointerEvents="none"
+                  />
+                ) : null}
+              </View>
+              <View
+                style={[
+                  styles.words,
+                  { minHeight: width * T.foot, paddingVertical: frame / 2 },
+                ]}
+              >
+                {words}
+              </View>
+            </>
+          )}
         </View>
-      ) : (
-        <>
-          <View style={[styles.photo, { width: inner, height: inner }]}>
-            <Image
-              source={{ uri: photoUri }}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-              transition={T.fadeMs}
-            />
-            {fog ? <Animated.View style={[styles.fog, fogged]} pointerEvents="none" /> : null}
-          </View>
-          <View style={[styles.words, { minHeight: width * T.foot, paddingVertical: frame / 2 }]}>
-            {words}
-          </View>
-        </>
-      )}
+      </SmoothEdges>
     </View>
   );
 }
@@ -137,6 +217,8 @@ const styles = StyleSheet.create({
     backgroundColor: T.paper,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: T.paperEdge,
+  },
+  lift: {
     shadowColor: T.shadow.color,
     shadowOpacity: T.shadow.opacity,
     shadowRadius: T.shadow.radius,
@@ -145,7 +227,7 @@ const styles = StyleSheet.create({
   },
   // Seated in the paper: a fine dark line around the picture.
   photo: {
-    overflow: 'hidden',
+    overflow: "hidden",
     backgroundColor: T.photoBg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: T.photoEdge,
@@ -156,20 +238,26 @@ const styles = StyleSheet.create({
     backgroundColor: T.fog,
   },
   words: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   note: {
     ...Typography.hand,
     color: T.ink,
-    textAlign: 'center',
+    textAlign: "center",
   },
   faint: {
     color: T.inkSoft,
   },
+  // A text field drawn like the written note: no box, the paper's own width.
+  input: {
+    alignSelf: "stretch",
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
   author: {
     ...Typography.handSoft,
     color: T.inkSoft,
-    textAlign: 'center',
+    textAlign: "center",
   },
 });

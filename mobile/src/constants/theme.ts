@@ -1624,6 +1624,9 @@ export const Guestbook = {
     actionGap: 18,
     /** The buttons under the print, from the screen's bottom edge. */
     actionsBottom: 54,
+    /** Close and "2 / 7" at the top: under the safe area, from the sides. */
+    topInset: 8,
+    topSide: 16,
     countWidth: 56,
     /** A drag down wakes after this, and gives way to a sideways one. */
     dragSlop: 14,
@@ -1694,6 +1697,13 @@ export const EventSettings = {
   /** A row the server would refuse. */
   disabledOpacity: 0.45,
   noteTop: 12,
+  /** The list -> "Delete event", set apart at the foot. */
+  deleteTop: 36,
+} as const;
+
+/** Tilted prints: the transparent margin their bitmap is drawn with (`SmoothEdges`). */
+export const SmoothEdges = {
+  margin: 1,
 } as const;
 
 /** 04.2 · When the photos show (1.3.0): three prints, a caption, three choices. */
@@ -2211,6 +2221,8 @@ export const Table = {
   },
   /** While a moment has a planned start: how often its card's time and the list are refreshed. */
   startPollMs: 15_000,
+  /** The latest developed albums loaded in the background, so a pile opens at once. */
+  prefetchAlbums: 4,
   /** The sample album: its note as a glass badge in the hero. */
   sample: { note: { radius: 16, paddingX: 13, paddingY: 10, gap: 9, icon: 15 } },
 } as const;
@@ -2699,7 +2711,8 @@ export const PhotoTile = {
   radius: 4,
   placeholder: '#141316',
   pressScale: 0.96,
-  fadeMs: 150,
+  /** Smudge -> photo: slow enough to read as developing, not as a pop. */
+  fadeMs: 320,
 } as const;
 
 /**
@@ -2709,6 +2722,8 @@ export const PhotoTile = {
  * Not in the prototype (17 was the clip player).
  */
 export const Album = {
+  /** A load quicker than this shows no spinner at all. */
+  spinnerAfterMs: 450,
   /** Opened from the camera's tile: the first own photo lands this far under the status bar, after this wait. */
   focusOffset: 64,
   focusDelayMs: 350,

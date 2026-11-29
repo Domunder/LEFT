@@ -19,13 +19,15 @@
  */
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
+  type TextInputInstance,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -46,7 +48,6 @@ import { Polaroid } from '@/components/ui/polaroid';
 import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
 import { Spinner } from '@/components/ui/spinner';
-import { TextField } from '@/components/ui/text-field';
 import { Caption, Display } from '@/components/ui/typography';
 import { LOOK_RECIPES } from '@/constants/looks';
 import { Guestbook, Spacing } from '@/constants/theme';
@@ -88,6 +89,8 @@ export default function GuestbookComposeScreen() {
   const [failed, setFailed] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  /** The bottom edge of the print, written on in place. */
+  const input = useRef<TextInputInstance>(null);
   /** The name the entry will be signed with: the guest's on this moment's roster. */
   const [author, setAuthor] = useState<string | null>(null);
   useEffect(() => {
@@ -167,13 +170,17 @@ export default function GuestbookComposeScreen() {
     out.value = withSpring(1, T.eject, (finished) => {
       if (finished) scheduleOnRN(haptic.tap);
     });
+    if (!withPhoto && !editing) {
+      const timer = setTimeout(() => input.current?.focus(), T.eject.duration);
+      return () => clearTimeout(timer);
+    }
     if (!editing) {
       fog.value = withDelay(
         T.eject.duration + T.developDelayMs,
         withTiming(0, { duration: T.developMs, easing: Easing.out(Easing.quad) })
       );
     }
-  }, [ready, measured, out, fog, reduceMotion, editing]);
+  }, [ready, measured, out, fog, reduceMotion, editing, withPhoto]);
 
   const print = useAnimatedStyle(
     () => ({
@@ -217,8 +224,6 @@ export default function GuestbookComposeScreen() {
   }
 
   const printWidth = width * T.width;
-  const shownNote =
-    trimmed.length > 0 ? trimmed : t('album.guestbookNotePlaceholder');
 
   return (
     <Screen transparent>
@@ -249,7 +254,9 @@ export default function GuestbookComposeScreen() {
           style={styles.flex}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
+          showsVerticalScrollIndicator={false}
+          // iOS: the keyboard's height becomes inset, so the print can scroll above it.
+          automaticallyAdjustKeyboardInsets>
           <Display size="md">
             {em(
               t(
@@ -274,28 +281,32 @@ export default function GuestbookComposeScreen() {
                 <Animated.View
                   style={print}
                   onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-                  <Polaroid
-                    width={printWidth}
-                    photoUri={editing ? (entry?.photoUri ?? null) : (photo?.uri ?? null)}
-                    note={shownNote}
-                    author={author}
-                    faint={trimmed.length === 0}
-                    fog={withPhoto && !editing ? fog : undefined}
-                  />
+                  {/* A tap anywhere on the print puts the cursor on its bottom edge. */}
+                  <Pressable
+                    accessible={false}
+                    disabled={saving}
+                    onPress={() => input.current?.focus()}>
+                    <Polaroid
+                      width={printWidth}
+                      photoUri={editing ? (entry?.photoUri ?? null) : (photo?.uri ?? null)}
+                      note={null}
+                      author={author}
+                      fog={withPhoto && !editing ? fog : undefined}
+                      writable={{
+                        value: note,
+                        onChangeText: setNote,
+                        placeholder: t('album.guestbookTapToWrite'),
+                        maxLength: GUESTBOOK_NOTE_MAX,
+                        editable: !saving,
+                        inputRef: input,
+                      }}
+                    />
+                  </Pressable>
                 </Animated.View>
               )}
             </View>
           </View>
 
-          <TextField
-            label={t('album.guestbookNoteLabel')}
-            value={note}
-            onChangeText={setNote}
-            placeholder={t('album.guestbookNotePlaceholder')}
-            maxLength={GUESTBOOK_NOTE_MAX}
-            multiline
-            editable={!saving}
-          />
           <Caption style={styles.count}>
             {note.length}/{GUESTBOOK_NOTE_MAX}
           </Caption>
@@ -343,7 +354,7 @@ const styles = StyleSheet.create({
     paddingTop: T.slotHeight / 2,
   },
   count: {
-    alignSelf: 'flex-end',
+    alignSelf: 'center',
     marginTop: T.countTop,
   },
 });

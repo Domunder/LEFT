@@ -10,6 +10,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
+import { Image } from 'expo-image';
 import * as MediaLibrary from 'expo-media-library';
 import { Platform, Share } from 'react-native';
 
@@ -19,6 +20,7 @@ import { getEvent, isDeveloped, isRevealed, listMembers, revealAt, type Event } 
 import { loadMyShots, type MyShot } from './my-shots';
 import { listEventGallery, listPhotos, type Photo } from './photos';
 import { signedUrls } from './storage';
+import { getSupabase } from './supabase';
 
 export type AlbumPhoto = {
   id: string;
@@ -70,16 +72,89 @@ export type Album = {
 /** Storage signs this many paths per request without complaint. */
 const SIGN_BATCH = 200;
 
+// --- in memory: an album opens at once (2026-11-29) -----------------------------
+//
+// The user's recording: a tap on a pile opened a dark page with a spinner,
+// then everything at once, then the tiles again. Now a loaded album is kept
+// for this run, Moments starts loading a developed one before it is tapped
+// (`prefetchAlbum`), and a refresh reuses the thumbnails' signed URLs — a
+// new URL is a cache miss in expo-image, and every tile drew itself again.
+//
+// Never across users: both maps are emptied on any sign-in or sign-out, so the
+// next person on the phone never gets a live URL into someone else's event.
+
+/** A signed URL lives an hour (`signedUrls`); reused for less than that. */
+const URL_REUSE_MS = 45 * 60 * 1000;
+/** Thumbnails fetched into the image cache ahead of the first screen. */
+const PREFETCH_THUMBS = 12;
+
+const albums = new Map<string, Album>();
+const loading = new Map<string, Promise<Album>>();
+const urlMemory = new Map<string, { url: string; at: number }>();
+let watching = false;
+
+function forgetOnAuthChange(): void {
+  if (watching) return;
+  watching = true;
+  getSupabase().auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+      albums.clear();
+      urlMemory.clear();
+    }
+  });
+}
+
+/** The album as last loaded in this run, to draw at once while it refreshes. */
+export function cachedAlbum(eventId: string | undefined): Album | null {
+  return eventId ? (albums.get(eventId) ?? null) : null;
+}
+
+/** Load in the background (Moments, before a tap) and warm the first thumbnails. */
+export function prefetchAlbum(eventId: string): void {
+  if (albums.has(eventId) || loading.has(eventId)) return;
+  loadAlbum(eventId)
+    .then((album) => {
+      const first = album.photos.slice(0, PREFETCH_THUMBS).map((photo) => photo.thumbUri);
+      if (first.length > 0) void Image.prefetch(first).catch(() => false);
+    })
+    .catch(() => undefined);
+}
+
 async function signAll(paths: string[]): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
-  for (let i = 0; i < paths.length; i += SIGN_BATCH) {
-    const batch = await signedUrls(paths.slice(i, i + SIGN_BATCH));
-    batch.forEach((url, path) => urls.set(path, url));
+  const now = Date.now();
+  const missing: string[] = [];
+  for (const path of paths) {
+    const known = urlMemory.get(path);
+    if (known && now - known.at < URL_REUSE_MS) urls.set(path, known.url);
+    else missing.push(path);
+  }
+  for (let i = 0; i < missing.length; i += SIGN_BATCH) {
+    const batch = await signedUrls(missing.slice(i, i + SIGN_BATCH));
+    batch.forEach((url, path) => {
+      urls.set(path, url);
+      urlMemory.set(path, { url, at: now });
+    });
   }
   return urls;
 }
 
-export async function loadAlbum(eventId: string): Promise<Album> {
+/** One load per album at a time; the result is kept for `cachedAlbum`. */
+export function loadAlbum(eventId: string): Promise<Album> {
+  forgetOnAuthChange();
+  const running = loading.get(eventId);
+  if (running) return running;
+  const next = fetchAlbum(eventId)
+    .then((album) => {
+      albums.set(eventId, album);
+      return album;
+    })
+    .finally(() => loading.delete(eventId));
+  loading.set(eventId, next);
+  return next;
+}
+
+async function fetchAlbum(eventId: string): Promise<Album> {
   const [event, members, session] = await Promise.all([
     getEvent(eventId),
     listMembers(eventId),

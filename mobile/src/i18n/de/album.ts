@@ -114,6 +114,8 @@ export const album: Translation<typeof source> = {
   guestbookNoteHeadline: 'Deine *Notiz.*',
   guestbookNoteLabel: 'Ein paar Worte',
   guestbookNotePlaceholder: 'Schreib etwas …',
+  /** On the print's bottom edge in the composer, until something is written. */
+  guestbookTapToWrite: 'Tippen und schreiben…',
   guestbookSave: 'Ins Gästebuch',
   guestbookSaving: 'Wird hinzugefügt …',
   guestbookSaveFailed: 'Dein Eintrag konnte nicht hinzugefügt werden.',

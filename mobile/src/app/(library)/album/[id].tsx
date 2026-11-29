@@ -65,6 +65,7 @@ import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 import {
   ensureCanSave,
+  cachedAlbum,
   hasSeenReveal,
   loadAlbum,
   markRevealSeen,
@@ -113,7 +114,12 @@ export default function AlbumScreen() {
     from?: string;
   }>();
 
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  // An album loaded before (or prefetched by Moments) is drawn at once and
+  // refreshed behind it (2026-11-29).
+  const [state, setState] = useState<LoadState>(() => {
+    const known = cachedAlbum(id);
+    return known ? { kind: 'ready', album: known } : { kind: 'loading' };
+  });
   const [open, setOpen] = useState<{
     index: number;
     origin: Rect | null;
@@ -156,6 +162,16 @@ export default function AlbumScreen() {
       void load();
     }, [load]),
   );
+
+  // The spinner only for a slow load: a quick one goes from the dark page
+  // straight to the album, without a spinner flashing in between.
+  const [slow, setSlow] = useState(false);
+  const isLoading = state.kind === 'loading';
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = setTimeout(() => setSlow(true), T.spinnerAfterMs);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
 
   // The host developing early, or the scheduled job catching up with the clock.
   useEffect(() => {
@@ -365,8 +381,9 @@ export default function AlbumScreen() {
   });
   const menu = album ? (
     <GlassButton
-      icon="more-horizontal"
-      accessibilityLabel={t('album.more')}
+      // The host goes straight to Event settings (2026-11-29, the user).
+      icon={album.isHost ? 'settings' : 'more-horizontal'}
+      accessibilityLabel={album.isHost ? t('host.settingsTitle') : t('album.more')}
       onPress={() =>
         openMenu({
           event: album.event,
@@ -635,7 +652,7 @@ export default function AlbumScreen() {
         </View>
         <View style={styles.center}>
           {state.kind === 'loading' ? (
-            <Spinner />
+            slow ? <Spinner /> : null
           ) : state.kind === 'gone' ? (
             <Body small style={styles.centerCopy}>
               {t('album.gone')}
@@ -822,6 +839,7 @@ export default function AlbumScreen() {
             <PhotoTile
               id={item.id}
               uri={item.thumbUri}
+              blurhash={item.row.blurhash}
               accessibilityLabel={t(
                 item.author
                   ? missionByPhoto.has(item.id)

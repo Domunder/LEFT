@@ -32,6 +32,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -43,7 +44,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { GlassButton } from './glass';
 import { Polaroid } from './polaroid';
-import { Colors, Guestbook, Springs } from '@/constants/theme';
+import { Colors, Glass as GlassTokens, Guestbook, Springs } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 import type { GuestbookEntry } from '@/lib/guestbook';
@@ -118,6 +119,7 @@ function Pages({
   onReport: (entry: GuestbookEntry) => void;
 }) {
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [current, setCurrent] = useState(start);
   const shown = entries[Math.min(current, entries.length - 1)];
   const someone = t('album.guestbookSomeone');
@@ -204,9 +206,23 @@ function Pages({
             onPress={() => onEdit(shown)}
           />
         ) : null}
-        {readOnly ? null : shown.mine || isHost ? (
+      </Animated.View>
+
+      {/* Close where it is everywhere else: top left (the user, 2026-11-29). */}
+      <Animated.View
+        style={[styles.top, { top: insets.top + T.topInset }, scrim]}
+        pointerEvents="box-none">
+        <GlassButton icon="x" accessibilityLabel={t('common.close')} onPress={leave} />
+        <Text style={styles.count}>
+          {current + 1} / {entries.length}
+        </Text>
+        {/* Delete (red, as on a photo) or report: top right (the user, 2026-11-29). */}
+        {readOnly ? (
+          <View style={styles.topSpacer} />
+        ) : shown.mine || isHost ? (
           <GlassButton
             icon="trash-2"
+            color={Colors.destructive}
             accessibilityLabel={t('album.guestbookDeleteA11y')}
             onPress={() => onDelete(shown)}
           />
@@ -217,10 +233,6 @@ function Pages({
             onPress={() => onReport(shown)}
           />
         )}
-        <Text style={styles.count}>
-          {current + 1} / {entries.length}
-        </Text>
-        <GlassButton icon="x" accessibilityLabel={t('common.close')} onPress={leave} />
       </Animated.View>
     </View>
   );
@@ -247,6 +259,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: T.actionGap,
+  },
+  top: {
+    position: 'absolute',
+    left: T.topSide,
+    right: T.topSide,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  topSpacer: {
+    width: GlassTokens.buttonSize,
   },
   count: {
     ...Typography.metaMd,

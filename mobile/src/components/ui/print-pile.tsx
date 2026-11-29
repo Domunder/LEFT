@@ -36,6 +36,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Glass } from './glass';
+import { SmoothEdges } from './smooth-edges';
 import { PressScale } from './press-scale';
 import { Colors, Table } from '@/constants/theme';
 import { FontFamily, Typography } from '@/constants/typography';
@@ -322,14 +323,19 @@ function Print({ motion, source, width, height, zIndex }: PrintProps) {
 
   return (
     <Animated.View style={[styles.print, { width, height, zIndex }, style]}>
-      {source !== undefined ? (
-        <Image
-          source={typeof source === 'number' ? source : { uri: source }}
-          style={styles.picture}
-          contentFit="cover"
-          transition={T.print.fadeMs}
-        />
-      ) : null}
+      {/* Smooth edges at an angle: the paper is drawn inside the bitmap. */}
+      <SmoothEdges fill>
+        <View style={styles.paper}>
+          {source !== undefined ? (
+            <Image
+              source={typeof source === 'number' ? source : { uri: source }}
+              style={styles.picture}
+              contentFit="cover"
+              transition={T.print.fadeMs}
+            />
+          ) : null}
+        </View>
+      </SmoothEdges>
     </Animated.View>
   );
 }
@@ -341,6 +347,9 @@ const styles = StyleSheet.create({
   },
   print: {
     position: 'absolute',
+  },
+  paper: {
+    flex: 1,
     borderRadius: T.print.radius,
     borderWidth: T.print.border,
     borderColor: T.print.borderColor,

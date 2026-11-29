@@ -471,6 +471,33 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   haptic and fires `reveal_seen` (`left:reveal-seen:{id}`). `RevealVeil` and
   `Album.reveal` are deleted. The "delight is the reveal" principle now lives
   in the developing state and the push, not in a choreography.
+- **A developed album's tiles open as their own blurhash** (2026-11-29, the
+  user: on slow internet the photos visibly popped in one by one):
+  `PhotoTile`'s `blurhash` (the row's, stored at upload) is expo-image's
+  placeholder, and the photo fades over it in `PhotoTile.fadeMs` (320).
+  Photos uploaded without a blurhash still start grey. **Not seen on a device.**
+- **An album opens at once** (2026-11-29, the user's recording: spinner,
+  then everything, then the guest book row pushing the photos down).
+  `lib/album.ts` keeps loaded albums and the thumbnails' signed URLs in
+  memory for the run (`cachedAlbum`; emptied on any sign-in or sign-out, so
+  no URL reaches the next person on the phone), dedupes loads, and reuses a
+  signed URL for 45 min, so a refresh is not a cache miss for every tile.
+  Moments prefetches the latest `Table.prefetchAlbums` developed albums and
+  their first thumbnails. The album starts from memory and refreshes behind
+  it; a first load shows a spinner only after `Album.spinnerAfterMs`.
+  `GuestbookTeaser` stands from the first frame (its line follows, the last
+  count is remembered). **Not seen on a device.**
+- **Tilted prints are drawn smooth: `components/ui/smooth-edges.tsx`**
+  (2026-11-29, the user saw the stair-steps of white paper on black). iOS
+  does not antialias a rotated view's edge; `SmoothEdges` rasterizes the
+  paper with a 1 pt transparent margin inside the rotated view, so the
+  rotation filters it. The rotated view keeps the transform and the shadow
+  and has no background; the paper goes inside. Used by `Polaroid` (off
+  while untilted or writable), `PrintPile`, `LookStack` and the creation
+  print. **Not seen on a device.**
+- **Event settings' list dissolves at both edges** (`ScrollEdged`, as on 20;
+  the user asked for a blur too — a real progressive blur needs a masked
+  native view, see `ScrollEdge`).
 - **The album grid is three to a row** (2026-11-21, the user), the
   photographer's name small on each print, a glass target badge on a mission
   photo. The hero's "Save all" and a new "Share" (the moment's invite link,
@@ -500,6 +527,10 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   from Moments", hidden on that phone (`lib/hidden-moments.ts`) until they
   join again. A deleted moment's album reads "This moment was deleted."
   (`EventGoneError`). **Not seen on a device.**
+  **Since 2026-11-29 (the user: "remove a step") the host has no menu:** the
+  long press and the album's top-right button (a settings icon for the host,
+  ••• for a guest) open Event settings, and "Delete event" is its last row
+  (`useConfirmDelete`; the counts are read from the roster on the tap).
 - **`(auth)/keep` is reached when an anonymous guest leaves a developed album**
   (once, unless declined) — after the photos, never in front of them.
 - **A member can report someone else's photo** (2026-11-16, required by both
@@ -1329,6 +1360,19 @@ guest, outsider and host. **Local only, never seen on a device.**
   **Entries are added and edited before, during and after the event**: no
   door ever asked for the event's state (checked with SQL on an ended event).
   **Not seen on a device.**
+- **Close top left, write on the print** (2026-11-29, the user):
+  `GuestbookViewer`'s ✕ and "2 / 7" stand at the top (`topInset`,
+  `topSide`), edit / delete / report stay at the bottom. The composer has no
+  separate text field any more: `Polaroid`'s `writable` makes the print's
+  bottom edge a `TextInput` in Caveat ("Tap to write…"), a tap anywhere on
+  the print focuses it, a note-only print focuses it once it has landed.
+  **Not seen on a device** — the keyboard over the print in particular.
+- **The viewer's delete (red, `Colors.destructive`) or report stands top
+  right**, as on a photo; edit stays at the bottom (2026-11-29, the user).
+- **A picker is opened only after the chooser's `Modal` is gone**
+  (`GuestbookAddSheet`'s `onDismissed`, iOS): opened in the same tap, Apple's
+  photo picker never appeared — "photo from the phone" did nothing
+  (2026-11-29). Any system controller opened from a `Modal` needs the same.
 - **Not built:** the live wall on the website. The web camera has the guest
   book since 2026-11-29 (see "The web camera"); the App Clip's is written,
   never compiled (see "The App Clip").

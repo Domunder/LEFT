@@ -2,7 +2,10 @@
  * A moment's menu (2026-11-21, the user) — opened by a long press on a
  * Moments card and by the album's ••• button.
  *
- *  - The host: **Event settings** (1.3.0: one sheet, `(host)/event-settings`,
+ *  - The host: since 2026-11-29 (the user: "remove a step") no menu — the
+ *    long press and the album's settings button open Event settings, and
+ *    Delete is the last row there (`useConfirmDelete`). Before:
+ *    **Event settings** (1.3.0: one sheet, `(host)/event-settings`,
  *    for name, end, reveal and the invitation image — it replaces "Rename"
  *    and "Change image", and with them the iOS-only `Alert.prompt`) and
  *    Delete. Delete is for everyone and asks first, naming
@@ -48,9 +51,9 @@ function wasPaid(event: MomentActionsTarget['event']): boolean {
   return tierFor(event.max_members, event.roll_size as RollSize) !== null;
 }
 
-export function useMomentActions({ onGone }: Handlers) {
-  const router = useRouter();
-  const confirmDelete = useCallback(
+/** Delete for everyone, after a system alert that names what goes. */
+export function useConfirmDelete(onGone: () => void) {
+  return useCallback(
     (target: MomentActionsTarget) => {
       const alone = target.memberCount === 1;
       const counts = { count: target.photoCount, people: target.memberCount };
@@ -80,7 +83,10 @@ export function useMomentActions({ onGone }: Handlers) {
     },
     [onGone]
   );
+}
 
+export function useMomentActions({ onGone }: Handlers) {
+  const router = useRouter();
   const confirmRemove = useCallback(
     (target: MomentActionsTarget) => {
       Alert.alert(
@@ -105,20 +111,15 @@ export function useMomentActions({ onGone }: Handlers) {
 
   return useCallback(
     (target: MomentActionsTarget) => {
+      // The host: straight to Event settings, where Delete is the last row.
+      if (target.isHost) {
+        router.push({ pathname: '/(host)/event-settings', params: { eventId: target.event.id } });
+        return;
+      }
       type Item = { label: string; destructive?: boolean; run: () => void };
-      const items: Item[] = target.isHost
-        ? [
-            {
-              label: t('library.menuSettings'),
-              run: () =>
-                router.push({
-                  pathname: '/(host)/event-settings',
-                  params: { eventId: target.event.id },
-                }),
-            },
-            { label: t('library.menuDelete'), destructive: true, run: () => confirmDelete(target) },
-          ]
-        : [{ label: t('library.menuRemove'), destructive: true, run: () => confirmRemove(target) }];
+      const items: Item[] = [
+        { label: t('library.menuRemove'), destructive: true, run: () => confirmRemove(target) },
+      ];
 
       if (Platform.OS === 'ios') {
         const labels = [...items.map((item) => item.label), t('common.cancel')];
@@ -144,6 +145,6 @@ export function useMomentActions({ onGone }: Handlers) {
         { text: t('common.cancel'), style: 'cancel' as const },
       ]);
     },
-    [confirmDelete, confirmRemove, router]
+    [confirmRemove, router]
   );
 }

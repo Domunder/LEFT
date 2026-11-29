@@ -5,7 +5,7 @@ export const host: Translation<typeof source> = {
   closeToCamera: 'Cerrar, volver a la cámara',
   closeToGroup: 'Cerrar, volver a tu grupo',
   closeToMoments: 'Cerrar, volver a tus momentos',
-  inviteHeadline: 'Invita a tu grupo.\n*Déjalos entrar.*',
+  inviteHeadline: 'Invita a tu *grupo.*',
   inviteSubWaiting:
     'Enséñales el QR o envía el enlace —\npueden unirse antes de que empiece, o durante.',
   inviteSubCamera:

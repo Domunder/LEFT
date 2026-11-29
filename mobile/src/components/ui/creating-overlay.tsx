@@ -14,10 +14,10 @@
  * Reduced motion: the print fades in, nothing floats or drops.
  */
 
-import { Image, type ImageProps } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Image, type ImageProps } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
+import { useEffect } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, {
   Easing,
   FadeIn,
@@ -31,20 +31,21 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
-} from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { em } from '@/components/ui/rich';
-import { Body, Display } from '@/components/ui/typography';
-import { Colors, Creating as T, Spacing } from '@/constants/theme';
-import { Typography } from '@/constants/typography';
-import { t } from '@/i18n';
+import { em } from "@/components/ui/rich";
+import { SmoothEdges } from "@/components/ui/smooth-edges";
+import { Body, Display } from "@/components/ui/typography";
+import { Colors, Creating as T, Spacing } from "@/constants/theme";
+import { Typography } from "@/constants/typography";
+import { t } from "@/i18n";
 
-const LOGO = require('@/assets/images/left-logo.png');
+const LOGO = require("@/assets/images/left-logo.png");
 
-export type CreatingState = 'working' | 'ready' | null;
+export type CreatingState = "working" | "ready" | null;
 
-type Source = ImageProps['source'];
+type Source = ImageProps["source"];
 
 export function CreatingOverlay({
   state,
@@ -76,7 +77,10 @@ export function CreatingOverlay({
   /** 0 in place, 1 gone downwards, towards the sheet. */
   const drop = useSharedValue(0);
 
-  const printWidth = Math.min(T.print.maxWidth, Math.round(width * T.print.width));
+  const printWidth = Math.min(
+    T.print.maxWidth,
+    Math.round(width * T.print.width),
+  );
   const border = Math.round(printWidth * T.print.border);
   const photo = printWidth - 2 * border;
   const printHeight = border + photo + Math.round(printWidth * T.print.foot);
@@ -96,10 +100,13 @@ export function CreatingOverlay({
       return;
     }
     shown.value = withTiming(1, { duration: T.fadeMs });
-    if (state === 'working') {
+    if (state === "working") {
       fog.value = withDelay(
         T.develop.delayMs,
-        withTiming(0, { duration: T.develop.ms, easing: Easing.out(Easing.quad) })
+        withTiming(0, {
+          duration: T.develop.ms,
+          easing: Easing.out(Easing.quad),
+        }),
       );
       if (reducedMotion) {
         rise.value = withTiming(1, { duration: T.fadeMs });
@@ -107,31 +114,42 @@ export function CreatingOverlay({
       }
       rise.value = withSpring(1, T.rise);
       float.value = withRepeat(
-        withTiming(1, { duration: T.float.ms, easing: Easing.inOut(Easing.sin) }),
+        withTiming(1, {
+          duration: T.float.ms,
+          easing: Easing.inOut(Easing.sin),
+        }),
         -1,
-        true
+        true,
       );
       turn.value = withRepeat(
-        withTiming(1, { duration: T.turn.ms, easing: Easing.inOut(Easing.sin) }),
+        withTiming(1, {
+          duration: T.turn.ms,
+          easing: Easing.inOut(Easing.sin),
+        }),
         -1,
-        true
+        true,
       );
       sheen.value = withDelay(
         T.develop.delayMs,
         withRepeat(
           withSequence(
-            withTiming(1, { duration: T.sheen.ms, easing: Easing.inOut(Easing.quad) }),
+            withTiming(1, {
+              duration: T.sheen.ms,
+              easing: Easing.inOut(Easing.quad),
+            }),
             withTiming(1, { duration: T.sheen.pauseMs }),
-            withTiming(0, { duration: 0 })
+            withTiming(0, { duration: 0 }),
           ),
           -1,
-          false
-        )
+          false,
+        ),
       );
       return;
     }
     // Ready: whatever is left of the grey goes, the print comes to rest, then leaves.
-    rise.value = reducedMotion ? withTiming(1, { duration: T.fadeMs }) : withSpring(1, T.rise);
+    rise.value = reducedMotion
+      ? withTiming(1, { duration: T.fadeMs })
+      : withSpring(1, T.rise);
     fog.value = withTiming(0, { duration: T.fadeMs });
     cancelAnimation(sheen);
     sheen.value = 0;
@@ -139,7 +157,7 @@ export function CreatingOverlay({
     if (!reducedMotion) {
       drop.value = withDelay(
         T.drop.afterMs,
-        withTiming(1, { duration: T.drop.ms, easing: Easing.in(Easing.cubic) })
+        withTiming(1, { duration: T.drop.ms, easing: Easing.in(Easing.cubic) }),
       );
     }
     // Shared values are stable.
@@ -176,7 +194,11 @@ export function CreatingOverlay({
   const fogStyle = useAnimatedStyle(() => ({ opacity: fog.value }));
   const sheenStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: -photo * T.sheen.width * 1.4 + photo * (1 + T.sheen.width * 2.8) * sheen.value },
+      {
+        translateX:
+          -photo * T.sheen.width * 1.4 +
+          photo * (1 + T.sheen.width * 2.8) * sheen.value,
+      },
       { rotate: `${T.sheen.angle}deg` },
     ],
   }));
@@ -184,16 +206,21 @@ export function CreatingOverlay({
 
   const face = [
     styles.face,
-    T.print.shadow,
-    { width: printWidth, height: printHeight, padding: border, borderRadius: T.print.radius },
+    {
+      width: printWidth,
+      height: printHeight,
+      padding: border,
+      borderRadius: T.print.radius,
+    },
   ];
 
   return (
     <Animated.View
       style={[StyleSheet.absoluteFill, rootStyle]}
-      pointerEvents={state === null ? 'none' : 'auto'}
+      pointerEvents={state === null ? "none" : "auto"}
       accessibilityViewIsModal={state !== null}
-      accessibilityLiveRegion="polite">
+      accessibilityLiveRegion="polite"
+    >
       <View style={[StyleSheet.absoluteFill, styles.scrim]} />
 
       <Image
@@ -204,47 +231,68 @@ export function CreatingOverlay({
 
       {state !== null ? (
         <View style={styles.center} pointerEvents="none">
-          <Animated.View style={[{ width: printWidth, height: printHeight }, printStyle]}>
-            {/* The event's picture, developing. */}
-            <View style={face}>
-              <View style={[styles.photo, { width: photo, height: photo }]}>
-                {source ? (
-                  <Image source={source} contentFit="cover" style={StyleSheet.absoluteFill} />
-                ) : null}
-                <Animated.View style={[StyleSheet.absoluteFill, styles.fog, fogStyle]} />
-                {reducedMotion ? null : (
-                  <Animated.View
-                    style={[styles.sheen, { width: photo * T.sheen.width }, sheenStyle]}>
-                    <LinearGradient
-                      colors={T.sheen.colors}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
+          <Animated.View
+            style={[
+              { width: printWidth, height: printHeight },
+              T.print.shadow,
+              printStyle,
+            ]}
+          >
+            {/* Smooth edges while it turns: the paper is drawn inside the bitmap. */}
+            <SmoothEdges>
+              {/* The event's picture, developing. */}
+              <View style={face}>
+                <View style={[styles.photo, { width: photo, height: photo }]}>
+                  {source ? (
+                    <Image
+                      source={source}
+                      contentFit="cover"
                       style={StyleSheet.absoluteFill}
                     />
-                  </Animated.View>
-                )}
+                  ) : null}
+                  <Animated.View
+                    style={[StyleSheet.absoluteFill, styles.fog, fogStyle]}
+                  />
+                  {reducedMotion ? null : (
+                    <Animated.View
+                      style={[
+                        styles.sheen,
+                        { width: photo * T.sheen.width },
+                        sheenStyle,
+                      ]}
+                    >
+                      <LinearGradient
+                        colors={T.sheen.colors}
+                        start={{ x: 0, y: 0 }}
+                        end={{ x: 1, y: 0 }}
+                        style={StyleSheet.absoluteFill}
+                      />
+                    </Animated.View>
+                  )}
+                </View>
               </View>
-            </View>
+            </SmoothEdges>
           </Animated.View>
 
           <Animated.View style={[styles.words, wordsStyle]}>
-            {state === 'ready' ? (
+            {state === "ready" ? (
               <Animated.View key="ready" entering={FadeIn.duration(T.wordsMs)}>
                 <Display size="xxs" style={styles.text}>
-                  {em(t('onboarding.createdHeadline', { name }))}
+                  {em(t("onboarding.createdHeadline", { name }))}
                 </Display>
                 <Body small color={Colors.textDim} style={styles.sub}>
-                  {t('onboarding.createdBody')}
+                  {t("onboarding.createdBody")}
                 </Body>
               </Animated.View>
             ) : (
               <Animated.View
                 key="working"
                 entering={FadeIn.duration(T.wordsMs)}
-                exiting={FadeOut.duration(T.fadeMs)}>
+                exiting={FadeOut.duration(T.fadeMs)}
+              >
                 <View style={styles.working}>
                   <Animated.Text style={styles.workingText}>
-                    {t('onboarding.creatingShort')}
+                    {t("onboarding.creatingShort")}
                   </Animated.Text>
                   {reducedMotion ? null : (
                     <View style={styles.dots}>
@@ -274,11 +322,11 @@ function Dot({ index }: { index: number }) {
         withSequence(
           withTiming(1, { duration: T.dots.ms }),
           withTiming(T.dots.low, { duration: T.dots.ms }),
-          withTiming(T.dots.low, { duration: T.dots.ms / 2 })
+          withTiming(T.dots.low, { duration: T.dots.ms / 2 }),
         ),
         -1,
-        false
-      )
+        false,
+      ),
     );
     return () => cancelAnimation(on);
   }, [index, on]);
@@ -292,7 +340,7 @@ const styles = StyleSheet.create({
     backgroundColor: T.scrim,
   },
   logo: {
-    position: 'absolute',
+    position: "absolute",
     right: Spacing.screenX,
     width: T.logo.size,
     height: T.logo.size,
@@ -300,12 +348,12 @@ const styles = StyleSheet.create({
   },
   center: {
     ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     paddingHorizontal: Spacing.screenX,
   },
   face: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     top: 0,
     backgroundColor: T.print.paper,
@@ -314,18 +362,18 @@ const styles = StyleSheet.create({
     backgroundColor: T.print.fog,
   },
   photo: {
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   sheen: {
-    position: 'absolute',
-    top: '-25%',
-    bottom: '-25%',
+    position: "absolute",
+    top: "-25%",
+    bottom: "-25%",
     left: 0,
   },
   working: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
   workingText: {
     ...Typography.displayItalic,
@@ -333,7 +381,7 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   dots: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: T.dots.gap,
     marginLeft: T.dots.left,
   },
@@ -346,13 +394,13 @@ const styles = StyleSheet.create({
   words: {
     marginTop: T.wordsGap,
     minHeight: T.wordsHeight,
-    alignSelf: 'stretch',
+    alignSelf: "stretch",
   },
   text: {
-    textAlign: 'center',
+    textAlign: "center",
   },
   sub: {
-    textAlign: 'center',
+    textAlign: "center",
     marginTop: T.subGap,
   },
 });

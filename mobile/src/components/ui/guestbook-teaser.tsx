@@ -25,6 +25,9 @@ import { haptic } from '@/lib/haptics';
 
 const T = Guestbook.teaser;
 
+/** The last book read per event in this run. */
+const lastEntries = new Map<string, GuestbookEntry[]>();
+
 export function GuestbookTeaser({
   eventId,
   sampleCount,
@@ -36,7 +39,11 @@ export function GuestbookTeaser({
   style?: StyleProp<ViewStyle>;
 }) {
   const router = useRouter();
-  const [entries, setEntries] = useState<GuestbookEntry[] | null>(null);
+  // The last count for this event, so the row stands at once with its line
+  // (it used to appear late and push the album's photos down — 2026-11-29).
+  const [entries, setEntries] = useState<GuestbookEntry[] | null>(
+    () => lastEntries.get(eventId) ?? null
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -44,7 +51,8 @@ export function GuestbookTeaser({
       let cancelled = false;
       loadGuestbook(eventId)
         .then((book) => {
-          if (!cancelled) setEntries(book.event.guestbook ? book.entries : null);
+          if (book.event.guestbook) lastEntries.set(eventId, book.entries);
+          if (!cancelled) setEntries(book.event.guestbook ? book.entries : []);
         })
         .catch(() => {
           // Unknown: the row stays as it was.
@@ -55,13 +63,16 @@ export function GuestbookTeaser({
     }, [eventId, sampleCount])
   );
 
-  if (entries === null && sampleCount === undefined) return null;
-
+  // Drawn before the count is known: the row holds its place, the line follows.
   const count = sampleCount ?? entries?.length ?? 0;
   const line =
     sampleCount !== undefined
       ? t('album.guestbookTeaserSample')
-      : count === 0 ? t('album.guestbookTeaserEmpty') : t('album.guestbookTeaserCount', { count });
+      : entries === null
+        ? '\u00a0'
+        : count === 0
+          ? t('album.guestbookTeaserEmpty')
+          : t('album.guestbookTeaserCount', { count });
 
   return (
     <PressScale

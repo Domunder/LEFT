@@ -34,6 +34,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { LookPreview } from '@/components/ui/look-preview';
+import { SmoothEdges } from './smooth-edges';
 import { LookPicker as T } from '@/constants/theme';
 import type { FilmLook } from '@/lib/events';
 import { LOOK_STAGE_PHOTOS } from '@/lib/look-images';
@@ -105,9 +106,11 @@ function Print({ index, photo, look, turn, width }: PrintProps) {
 
   return (
     <Animated.View style={[styles.print, { width, height: width * T.print.aspect }, placed]}>
-      <View style={styles.clip}>
-        <LookPreview look={look} source={photo} />
-      </View>
+      <SmoothEdges fill>
+        <View style={styles.clip}>
+          <LookPreview look={look} source={photo} />
+        </View>
+      </SmoothEdges>
     </Animated.View>
   );
 }
@@ -135,8 +138,6 @@ const styles = StyleSheet.create({
   },
   print: {
     position: 'absolute',
-    borderRadius: T.print.radius,
-    backgroundColor: T.print.bg,
     shadowColor: T.print.shadow.color,
     shadowOpacity: T.print.shadow.opacity,
     shadowRadius: T.print.shadow.radius,
@@ -147,6 +148,7 @@ const styles = StyleSheet.create({
   // the outer one would cut the shadow.
   clip: {
     flex: 1,
+    backgroundColor: T.print.bg,
     borderRadius: T.print.radius,
     borderWidth: T.print.border,
     borderColor: T.print.borderColor,

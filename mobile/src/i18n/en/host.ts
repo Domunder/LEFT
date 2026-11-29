@@ -5,7 +5,7 @@ export const host = {
   closeToCamera: 'Close, back to the camera',
   closeToGroup: 'Close, back to your group',
   closeToMoments: 'Close, back to your moments',
-  inviteHeadline: 'Invite your group.\n*Let them in.*',
+  inviteHeadline: 'Invite your *group.*',
   inviteSubWaiting: 'Show them the QR or send the link —\nthey can join before it starts, or during.',
   inviteSubCamera: 'Show them the QR or send the link —\nthey can join while the film is running.',
   inviteSubHost: 'Show them the QR or send the link —\nonce they’re in, the cameras can open.',

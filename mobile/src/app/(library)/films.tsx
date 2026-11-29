@@ -79,6 +79,7 @@ import { Colors, Films, Glass, ScrollEdge as Edge, Table } from '@/constants/the
 import { FontFamily } from '@/constants/typography';
 import { locale, t } from '@/i18n';
 import { getSession, isAnonymous } from '@/lib/auth';
+import { prefetchAlbum } from '@/lib/album';
 import { loadCovers, type FilmCover } from '@/lib/covers';
 import { countdownParts, formatTimeUntil } from '@/lib/event-end';
 import { listMyEventSummaries, type EventSummary } from '@/lib/events';
@@ -324,6 +325,13 @@ export default function FilmsScreen() {
       developed: of('developed').sort((x, y) => y.ends_at.localeCompare(x.ends_at)),
     };
   }, [events, now]);
+
+  // The latest developed albums load while Moments is open, so a tap on a pile
+  // opens its album at once (2026-11-29).
+  const prefetchIds = developed.slice(0, Table.prefetchAlbums).map((event) => event.id).join(',');
+  useEffect(() => {
+    if (prefetchIds) prefetchIds.split(',').forEach(prefetchAlbum);
+  }, [prefetchIds]);
 
   const menuFor = (event: EventSummary) => () => {
     haptic.press();

@@ -123,6 +123,8 @@ export const album = {
   guestbookNoteHeadline: 'Your *note.*',
   guestbookNoteLabel: 'A few words',
   guestbookNotePlaceholder: 'Write something…',
+  /** On the print's bottom edge in the composer, until something is written. */
+  guestbookTapToWrite: 'Tap to write…',
   guestbookSave: 'Add to guest book',
   guestbookSaving: 'Adding…',
   guestbookSaveFailed: 'Couldn’t add your entry.',
