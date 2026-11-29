@@ -1243,6 +1243,33 @@ guest, outsider and host. **Local only, never seen on a device.**
   a camera shot.
 - **A failed upload takes the entry back**, so it does not use up one of the
   three. Re-read on focus and every 20 s; no realtime.
+- **Redrawn 2026-11-29 (the user: "the polaroids look shit", picked from
+  mocks):** `Polaroid` is instant film — warm paper with a fine edge, the
+  picture seated in it, and a wide bottom edge written on **by hand**
+  (`Caveat`, `@expo-google-fonts/caveat`, loaded at run time with the other
+  fonts: JS only), the note centred and "— Lea" under it. In the composer the
+  print is pushed out of the slot on a spring, lands askew, and its picture
+  develops out of grey (`fog`) while the note is written.
+- **Advertised** (same day): `GuestbookTeaser` — a book on a small sheet of
+  paper (the fan of tiny polaroids could not be seen), the count and a
+  chevron — stands under the album's header (both
+  states) and at the top of Your shots. A glass book button in the camera's
+  top right was built and removed the same day (the user): the countdown
+  there leads to the album, which has the row. The album's bar keeps its
+  button. **Not seen on a device.**
+- **One polaroid and one note per guest** (2026-11-29, the user, replacing
+  "any three"): migration `20261129010000_guestbook_one_each.sql` — the
+  judge is a per-kind check in `add_guestbook_entry()` (a polaroid is an
+  entry with a picture), `guestbook_limit()` is 2. Verified locally with SQL,
+  on staging. `loadGuestbook()` returns `canPhoto` / `canNote`.
+- **The chooser is the app's own sheet** (`GuestbookAddSheet`, three rows on
+  `Sheet` in a transparent `Modal`; a used kind is dimmed), not the system's
+  action sheet. In the composer "Add" is a glass capsule in the header (at
+  the bottom it sat on the keyboard over the text) and the print is signed
+  with the guest's name. An opened entry is `GuestbookViewer`: sideways
+  pages through the book, a drag down closes (a `Modal` with its own gesture
+  root; not `PhotoViewer`, which is for photos). The book's list bleeds `Guestbook.grid.bleed` past
+  the column so tilted prints are not cut. **Not seen on a device.**
 - **Not built:** the live wall on the website; the guest book in the web
   camera and the App Clip.
 
@@ -1354,6 +1381,22 @@ The screens are **not seen on a device**; a real purchase never ran.
   with the event's name, look and roll): the dialog no longer comes up by
   itself. The polaroid camera and 08's scanner still ask directly. **Not
   seen on a device.**
+- **The app steps back behind a native sheet** (2026-11-29, the user, after
+  ONCE): `SheetRecede` wraps the root Stack and, while `invite-sheet`,
+  `language-sheet`, `name-sheet` or `time-sheet` is on top, scales the app
+  to 0.93 with rounded corners and a dim (tokens `SheetRecede`). A new sheet
+  route must be added to its list. **Not seen on a device** — that the
+  system's sheet stays out of the transform in particular.
+- **The shot flies at once** (2026-11-29, the user: it was late and "doesn’t
+  really move"): the flight used to carry `latestShotThumb()`, which is the
+  *previous* photo until the new one is developed. It now carries the capture
+  itself (`rawShotUri()`), starts when its picture is decoded, and the queue
+  waits `Camera.flight.drainDelayMs` before developing takes the JS thread.
+  Mono waits for the developed print (its capture is in colour). The view the
+  flight measures must hug the tile (`tileBox`): stretched across the left
+  third, the print landed at twice the tile's size. The tile
+  shows the capture until the developed thumbnail replaces it. **Not seen on
+  a device.**
 - **A signed-in user changes their name on 20** (2026-11-29, the user): a
   tap on the profile card opens `name-sheet` (root route, formSheet).
   `changeDisplayName()` writes the account and then

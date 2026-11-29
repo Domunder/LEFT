@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { SheetRecede } from '@/components/ui/sheet-recede';
 import { ToastProvider } from '@/components/ui/toast-host';
 import { startAnalytics } from '@/lib/analytics';
 import { getSession } from '@/lib/auth';
@@ -250,6 +251,8 @@ export default function RootLayout() {
             and a notification cancelled by a screen change is not one.
           */}
           <ToastProvider>
+            {/* The app steps back while one of the native sheets below is up. */}
+            <SheetRecede>
             <Stack
               key={language}
               screenOptions={{
@@ -321,6 +324,7 @@ export default function RootLayout() {
                 }}
               />
             </Stack>
+            </SheetRecede>
           </ToastProvider>
         </OnboardingProvider>
       </ThemeProvider>

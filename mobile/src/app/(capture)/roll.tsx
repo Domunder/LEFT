@@ -36,6 +36,7 @@ import { ScrollEdged } from '@/components/ui/scroll-edge';
 
 import { CircleIconButton } from '@/components/ui/circle-back-button';
 import { GlassButton } from '@/components/ui/glass';
+import { GuestbookTeaser } from '@/components/ui/guestbook-teaser';
 import { MissionPickerSheet } from '@/components/ui/mission-sheet';
 import { PhotoTile, useTileRegistry } from '@/components/ui/photo-tile';
 import { PhotoViewer, type Rect, type ViewerPhoto } from '@/components/ui/photo-viewer';
@@ -43,7 +44,7 @@ import { Screen } from '@/components/ui/screen';
 import { Spinner } from '@/components/ui/spinner';
 import { em } from '@/components/ui/rich';
 import { Body, Display } from '@/components/ui/typography';
-import { Colors, MissionsCamera as M, ScrollEdge as Edge, Shots as T, Spacing } from '@/constants/theme';
+import { Colors, MissionsCamera as M, ScrollEdge as Edge, Shots as T, Spacing, Guestbook } from '@/constants/theme';
 import { t } from '@/i18n';
 import { getSession } from '@/lib/auth';
 import { getEvent, isDeveloped, type Event } from '@/lib/events';
@@ -310,6 +311,11 @@ export default function RollScreen() {
           </Body>
         </View>
 
+        {/* 2026-11-29: the guest book is reachable from the camera's photos too. */}
+        {event?.guestbook ? (
+          <GuestbookTeaser eventId={event.id} style={styles.guestbook} />
+        ) : null}
+
         {shots === null ? (
           <View style={styles.center}>
             <Spinner />
@@ -429,6 +435,9 @@ const styles = StyleSheet.create({
     marginTop: T.titleGap,
     marginBottom: T.titleGap,
     gap: T.metaGap,
+  },
+  guestbook: {
+    marginBottom: Guestbook.teaser.shotsBottom,
   },
   center: {
     flex: 1,

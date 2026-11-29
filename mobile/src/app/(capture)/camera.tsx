@@ -116,7 +116,13 @@ import { latestShotThumb } from '@/lib/my-shots';
 import { at } from '@/lib/pair';
 import { askForPushOnce } from '@/lib/push';
 import type { RollSize } from '@/lib/roll';
-import { enqueueShot, subscribeToQueue } from '@/lib/upload-queue';
+import {
+  enqueueShot,
+  hasUndeveloped,
+  rawShotUri,
+  subscribeToQueue,
+  whenDeveloped,
+} from '@/lib/upload-queue';
 import { pinchZoom, stopAt, stopsForDevice, wideZoom, zoomLabel } from '@/lib/zoom';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -485,7 +491,9 @@ function Viewfinder({
     let cancelled = false;
     const read = () =>
       void latestShotThumb(eventId).then((uri) => {
-        if (!cancelled && uri && !holdTile.current) setLastShot(uri);
+        if (cancelled || !uri || holdTile.current) return;
+        // The tile already shows a newer frame that is still being developed.
+        setLastShot((shown) => (shown && hasUndeveloped(eventId) ? shown : uri));
       });
     read();
     const unsubscribe = subscribeToQueue((change) => {
@@ -700,7 +708,15 @@ function Viewfinder({
       }
 
       holdTile.current = !reducedMotion && frame.width > 0;
-      await enqueueShot({
+      /*
+        The print flies at once, with the capture itself: the developed
+        thumbnail does not exist for another few hundred ms, and the flight
+        used to carry the previous photo, late (the user, 2026-11-29). Mono is
+        the exception — its capture is in colour — and waits for the print.
+        Not awaited: the shutter is free again while it flies.
+      */
+      const mono = look === 'mono';
+      const shotId = await enqueueShot({
         eventId,
         userId,
         look,
@@ -710,23 +726,28 @@ function Viewfinder({
         height: picture.height,
         missionId,
         cropAspect,
+        drainDelayMs: holdTile.current && !mono ? T.flight.drainDelayMs : 0,
       });
       if (holdTile.current) {
-        const uri = await latestShotThumb(eventId).catch(() => null);
-        const land = (to: FlightRect | null) => {
-          if (uri && to && to.width > 0) {
-            flightKey.current += 1;
-            setFlight({ key: flightKey.current, uri, to });
+        void (async () => {
+          const uri = mono
+            ? await whenDeveloped(eventId, shotId, T.flight.developWaitMs)
+            : rawShotUri(shotId);
+          const land = (to: FlightRect | null) => {
+            if (uri && to && to.width > 0) {
+              flightKey.current += 1;
+              setFlight({ key: flightKey.current, uri, to });
+            } else {
+              holdTile.current = false;
+              if (uri) setLastShot(uri);
+            }
+          };
+          if (tile.current) {
+            tile.current.measureInWindow((x, y, width, height) => land({ x, y, width, height }));
           } else {
-            holdTile.current = false;
-            if (uri) setLastShot(uri);
+            land(null);
           }
-        };
-        if (tile.current) {
-          tile.current.measureInWindow((x, y, width, height) => land({ x, y, width, height }));
-        } else {
-          land(null);
-        }
+        })();
       }
       // Shot for it: the mission reads as done (the queue owes its tag) and lets go.
       if (missionId) setArmedId((current) => (current === missionId ? null : current));
@@ -934,7 +955,8 @@ function Viewfinder({
             hitSlop={8}
             scale={GlassTokens.pressScale}
             onPress={onOpenShots}>
-            <View ref={tile} collapsable={false}>
+            {/* Hugs the tile: stretched, the flight measured the whole left third and landed too large. */}
+            <View ref={tile} collapsable={false} style={styles.tileBox}>
             <Glass radius={T.shots.radius} interactive style={styles.tile}>
               {lastShot ? (
                 <Image
@@ -1077,6 +1099,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     // Level with the close button's centre.
     paddingTop: T.header.countdownTop,
+  },
+  tileBox: {
+    alignSelf: 'flex-start',
   },
   headerCountdown: {
     flexDirection: 'row',

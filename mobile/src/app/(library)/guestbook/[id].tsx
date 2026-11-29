@@ -19,20 +19,16 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
-  ActionSheetIOS,
   Alert,
   FlatList,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 
 import { CircleIconButton } from '@/components/ui/circle-back-button';
-import { GlassButton } from '@/components/ui/glass';
+import { GuestbookAddSheet, type GuestbookChoice } from '@/components/ui/guestbook-add-sheet';
+import { GuestbookViewer } from '@/components/ui/guestbook-viewer';
 import { PillButton } from '@/components/ui/pill-button';
 import { Polaroid } from '@/components/ui/polaroid';
 import { PressScale } from '@/components/ui/press-scale';
@@ -45,7 +41,6 @@ import { t } from '@/i18n';
 import { messageFor } from '@/lib/auth-errors';
 import {
   deleteGuestbookEntry,
-  GUESTBOOK_LIMIT,
   loadGuestbook,
   reportGuestbookEntry,
   type Guestbook,
@@ -65,6 +60,7 @@ export default function GuestbookScreen() {
   const { width } = useWindowDimensions();
 
   const [state, setState] = useState<State>({ kind: 'loading' });
+  /** The entry the viewer opened on. The viewer pages by itself from there. */
   const [open, setOpen] = useState<GuestbookEntry | null>(null);
 
   const load = useCallback(async () => {
@@ -90,47 +86,28 @@ export default function GuestbookScreen() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(library)/films'));
   const book = state.kind === 'ready' ? state.book : null;
+  const openIndex = open && book ? book.entries.findIndex((entry) => entry.id === open.id) : -1;
   const canAdd = book !== null && book.event.guestbook && book.left > 0;
 
+  /** The app's own chooser, not the system's action sheet (the user, 2026-11-29). */
+  const [choosing, setChoosing] = useState(false);
   function add() {
+    haptic.select();
+    setChoosing(true);
+  }
+  function choose(choice: GuestbookChoice) {
+    setChoosing(false);
     if (!book) return;
     const eventId = book.event.id;
-    const items = [
-      {
-        label: t('album.guestbookTake'),
-        run: () =>
-          router.push({
-            pathname: '/(capture)/polaroid',
-            params: { eventId, look: book.event.look },
-          }),
-      },
-      {
-        label: t('album.guestbookPick'),
-        run: () =>
-          void pickOnePhoto().then((uri) => {
-            if (uri) {
-              router.push({ pathname: '/(library)/guestbook/compose', params: { eventId, uri } });
-            }
-          }),
-      },
-      {
-        label: t('album.guestbookWrite'),
-        run: () => router.push({ pathname: '/(library)/guestbook/compose', params: { eventId } }),
-      },
-    ];
-
-    if (Platform.OS === 'ios') {
-      const labels = [...items.map((item) => item.label), t('common.cancel')];
-      ActionSheetIOS.showActionSheetWithOptions(
-        { options: labels, cancelButtonIndex: labels.length - 1, userInterfaceStyle: 'dark' },
-        (index) => items[index]?.run()
-      );
-      return;
+    if (choice === 'camera') {
+      router.push({ pathname: '/(capture)/polaroid', params: { eventId, look: book.event.look } });
+    } else if (choice === 'library') {
+      void pickOnePhoto().then((uri) => {
+        if (uri) router.push({ pathname: '/(library)/guestbook/compose', params: { eventId, uri } });
+      });
+    } else {
+      router.push({ pathname: '/(library)/guestbook/compose', params: { eventId } });
     }
-    Alert.alert(t('album.guestbookAdd'), undefined, [
-      ...items.map((item) => ({ text: item.label, onPress: item.run })),
-      { text: t('common.cancel'), style: 'cancel' as const },
-    ]);
   }
 
   function confirmDelete(entry: GuestbookEntry) {
@@ -202,6 +179,8 @@ export default function GuestbookScreen() {
           data={book.entries}
           keyExtractor={(entry) => entry.id}
           numColumns={2}
+          // Wider than the column: a tilted print's corners are not cut at the sides.
+          style={styles.bleed}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
@@ -213,7 +192,7 @@ export default function GuestbookScreen() {
                   ? t('album.guestbookOff')
                   : book.left > 0
                     ? `${t('album.guestbookBody')} ${t('album.guestbookLeft', { count: book.left })}`
-                    : t('album.guestbookFull', { count: GUESTBOOK_LIMIT })}
+                    : t('album.guestbookFull')}
               </Body>
             </View>
           }
@@ -248,55 +227,23 @@ export default function GuestbookScreen() {
         />
       )}
 
-      {/* An entry, large. A Modal so it covers the header too. */}
-      <Modal
-        visible={open !== null}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setOpen(null)}>
-        <Pressable
-          style={styles.scrim}
-          accessibilityLabel={t('common.close')}
-          onPress={() => setOpen(null)}>
-          {open ? (
-            <ScrollView
-              style={styles.detailScroll}
-              contentContainerStyle={styles.detail}
-              showsVerticalScrollIndicator={false}>
-              {/* Taps on the print itself do not close it. */}
-              <Pressable>
-                <Polaroid
-                  width={width - 2 * T.detail.inset}
-                  photoUri={open.photoUri}
-                  note={open.note}
-                  author={open.author ?? someone}
-                />
-              </Pressable>
-              <View style={styles.detailActions}>
-                {open.mine || book?.isHost ? (
-                  <GlassButton
-                    icon="trash-2"
-                    accessibilityLabel={t('album.guestbookDeleteA11y')}
-                    onPress={() => confirmDelete(open)}
-                  />
-                ) : (
-                  <GlassButton
-                    icon="flag"
-                    accessibilityLabel={t('album.guestbookReportA11y')}
-                    onPress={() => confirmReport(open)}
-                  />
-                )}
-                <GlassButton
-                  icon="x"
-                  accessibilityLabel={t('common.close')}
-                  onPress={() => setOpen(null)}
-                />
-              </View>
-            </ScrollView>
-          ) : null}
-        </Pressable>
-      </Modal>
+      <GuestbookAddSheet
+        visible={choosing}
+        canPhoto={book?.canPhoto ?? false}
+        canNote={book?.canNote ?? false}
+        onChoose={choose}
+        onClose={() => setChoosing(false)}
+      />
+
+      {/* An entry, large: swipe sideways through the book, down to close. */}
+      <GuestbookViewer
+        entries={book?.entries ?? []}
+        index={openIndex >= 0 ? openIndex : null}
+        isHost={book?.isHost ?? false}
+        onClose={() => setOpen(null)}
+        onDelete={confirmDelete}
+        onReport={confirmReport}
+      />
     </Screen>
   );
 }
@@ -314,7 +261,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: T.introGap,
   },
+  bleed: {
+    marginHorizontal: -T.grid.bleed,
+  },
   list: {
+    paddingHorizontal: T.grid.bleed,
+    paddingTop: T.grid.bleed,
     paddingBottom: T.grid.paddingBottom,
   },
   row: {
@@ -329,23 +281,5 @@ const styles = StyleSheet.create({
   empty: {
     gap: T.introBottom,
     marginTop: T.introBottom,
-  },
-  scrim: {
-    flex: 1,
-    backgroundColor: T.detail.scrim,
-  },
-  detailScroll: {
-    flex: 1,
-  },
-  detail: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: T.detail.inset * 2,
-    gap: T.detail.gap,
-  },
-  detailActions: {
-    flexDirection: 'row',
-    gap: T.detail.actionGap,
   },
 });

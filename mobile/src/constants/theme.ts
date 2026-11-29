@@ -1485,32 +1485,40 @@ export const LandingPhone = {
  * grid's small prints and the large one are the same drawing.
  */
 export const Guestbook = {
-  paper: '#f4f1ea',
-  ink: '#1b1a18',
-  inkSoft: 'rgba(27,26,24,0.5)',
+  paper: '#f6f3ec',
+  /** A fine edge, so the paper reads as a sheet and not a white box. */
+  paperEdge: '#dcd7cc',
+  ink: '#23201c',
+  inkSoft: 'rgba(35,32,28,0.5)',
   /** Behind a picture that is still loading. */
   photoBg: '#d9d5cc',
-  radius: 3,
+  /** The line that seats the picture in the paper. */
+  photoEdge: 'rgba(0,0,0,0.14)',
+  photoRadius: 2,
+  /** A picture that has not developed yet. */
+  fog: '#cfcabf',
+  /** Corner radius as a fraction of the width, and its least value. */
+  radius: 0.022,
+  radiusMin: 3,
   /** The paper border around the picture. */
-  frame: 0.06,
-  /** The bottom edge is this many borders deep. */
-  footPadding: 1.4,
-  /** The least height of the strip under the picture. */
-  foot: 0.16,
-  noteSize: 0.078,
-  noteLine: 1.28,
-  authorSize: 0.05,
-  authorMin: 8,
+  frame: 0.062,
+  /** The written strip under the picture, as a fraction of the width. */
+  foot: 0.3,
+  /** Handwriting runs larger than type at the same size. */
+  noteSize: 0.115,
+  noteLine: 1.08,
+  authorSize: 0.085,
+  authorMin: 11,
   /** A print's text is part of the drawing: it does not grow with the system's text size. */
   maxFontScale: 1,
-  /** A note without a picture: larger words on a nearly square card. */
-  textOnly: { noteSize: 0.095, minHeight: 0.8 },
+  /** A note without a picture: larger words on the same print. */
+  textOnly: { noteSize: 0.135 },
   fadeMs: 180,
   shadow: {
     color: '#000',
-    opacity: 0.45,
-    radius: 10,
-    offset: { width: 0, height: 6 },
+    opacity: 0.35,
+    radius: 9,
+    offset: { width: 0, height: 5 },
     elevation: 6,
   },
   /** Degrees; the grid's prints lie slightly askew, in this order. */
@@ -1518,24 +1526,85 @@ export const Guestbook = {
   headerGap: 20,
   introGap: 10,
   introBottom: 28,
-  grid: { gap: 18, paddingBottom: 80, noteLines: 4 },
+  /** `bleed`: room at the sides for the corners of a tilted print. */
+  grid: { gap: 18, paddingBottom: 80, noteLines: 2, bleed: 10 },
+  /** "Add to the guest book": the app's own chooser, three rows on a sheet. */
+  chooser: {
+    gap: 10,
+    rowGap: 14,
+    padding: 14,
+    radius: 20,
+    bg: 'rgba(255,255,255,0.05)',
+    border: 'rgba(255,255,255,0.1)',
+    iconBox: 44,
+    iconBg: 'rgba(255,255,255,0.08)',
+    iconSize: 19,
+    chevron: 18,
+    copyGap: 2,
+    usedOpacity: 0.45,
+  },
+  /** The row that advertises the book in the album and in "Your shots". */
+  teaser: {
+    radius: 18,
+    padding: 10,
+    gap: 12,
+    copyGap: 1,
+    titleSize: 17,
+    bg: 'rgba(255,255,255,0.05)',
+    border: 'rgba(255,255,255,0.1)',
+    /** The book on a small sheet of the polaroids' paper, lying a little askew. */
+    icon: { box: 40, radius: 10, size: 21, tilt: -6 },
+    chevron: 16,
+    /** Around it in the album, under the header. */
+    albumMarginX: 12,
+    albumMarginTop: 4,
+    albumMarginBottom: 14,
+    /** Under it in "Your shots". */
+    shotsBottom: 18,
+  },
   /** Re-read while the book is open; there is no realtime. */
   pollMs: 20_000,
   /** An entry opened large. */
-  detail: { scrim: 'rgba(0,0,0,0.86)', inset: 36, gap: 24, actionGap: 14 },
-  /** The composer: the print comes out of a slot. */
+  detail: {
+    scrim: 'rgba(0,0,0,0.88)',
+    inset: 36,
+    actionGap: 18,
+    /** The buttons under the print, from the screen's bottom edge. */
+    actionsBottom: 54,
+    countWidth: 56,
+    /** A drag down wakes after this, and gives way to a sideways one. */
+    dragSlop: 14,
+    /** Released past this distance, or faster than this, the print leaves. */
+    dismissDistance: 120,
+    dismissVelocity: 900,
+    leaveMs: 200,
+    /** The page shows through again over this share of the screen's height. */
+    fadeOver: 0.4,
+    /** The print's size at the bottom of the screen. */
+    dragScale: 0.8,
+  },
+  /**
+   * The composer: the print comes out of a slot, lands askew, and its picture
+   * develops out of grey while the note is written.
+   */
   compose: {
     /** The print's width, as a fraction of the screen's. */
-    width: 0.6,
-    gap: 24,
-    slotHeight: 10,
+    width: 0.62,
+    gap: 22,
+    slotHeight: 12,
     /** The slot is this much wider than the print on each side. */
-    slotOverhang: 14,
+    slotOverhang: 16,
     slotColor: '#050505',
     slotBorder: 'rgba(240,237,232,0.16)',
-    windowPad: 16,
-    /** How long the print takes to come out. Timed on purpose: nothing is touched. */
-    ejectMs: 1300,
+    windowPad: 18,
+    /** The print's way out: pushed by the camera, so a spring with a little give. */
+    eject: { dampingRatio: 0.82, duration: 900 },
+    /** It lands this far below the slot, turned this much. */
+    drop: 14,
+    landTilt: -3,
+    /** The picture clears this long after the print is out, over this long. */
+    developDelayMs: 250,
+    developMs: 2600,
     fadeMs: 260,
     countTop: 8,
   },
@@ -1818,6 +1887,15 @@ export const Camera = {
     bg: '#1a1a1a',
     /** The print stays over the tile until the tile's own picture has faded in. */
     lingerMs: 260,
+    /** The print leaves once its picture is decoded, or after this at the latest. */
+    loadWaitMs: 350,
+    /**
+     * Developing a frame blocks the JS thread for a few hundred ms; the queue
+     * waits this long after a shot so the flight is on screen first.
+     */
+    drainDelayMs: 900,
+    /** Mono flies the developed print (the capture is in colour): how long to wait for it. */
+    developWaitMs: 4000,
   },
 
   /** The viewfinder — full width and height down to the shutter bar, bottom corners rounded. */
@@ -2447,6 +2525,20 @@ export const Glass = {
  * `settle` is the default (critically damped, no overshoot). `momentum` is only
  * for motion a flick or a release carried into. `press` is touch-down feedback.
  */
+/**
+ * The app behind a native sheet (2026-11-29): it steps back a little, as the
+ * system does behind a full-height sheet. `components/ui/sheet-recede.tsx`.
+ */
+export const SheetRecede = {
+  scale: 0.93,
+  /** The receded app's corners. */
+  radius: 28,
+  /** How dark it gets. */
+  dim: 0.35,
+  /** What shows around it. */
+  behind: '#000000',
+} as const;
+
 export const Springs = {
   settle: { dampingRatio: 1, duration: 380 },
   momentum: { dampingRatio: 0.82, duration: 420 },

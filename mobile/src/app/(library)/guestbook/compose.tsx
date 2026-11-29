@@ -4,9 +4,10 @@
  * or with nothing, for words alone.
  *
  * The print comes out of a slot at the top, the way an instant camera hands
- * one over: slowly, on a timed curve (nothing here is touched), with a tap of
- * haptics as it lands. What is typed underneath is written on its bottom edge
- * as it is typed. Reduced motion: the print fades in.
+ * one over (2026-11-29, the user, from a mock): pushed out on a spring, it
+ * lands a little askew with a tap of haptics, and its picture then develops
+ * out of milky grey. What is typed underneath is written on its bottom edge
+ * by hand, as it is typed. Reduced motion: the print fades in, developed.
  *
  * The picture is prepared once, on arrival (`preparePolaroid()`: square, and
  * in the moment's look for a camera shot), so the print shown is the print
@@ -29,12 +30,14 @@ import Animated, {
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withDelay,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { CircleIconButton } from '@/components/ui/circle-back-button';
-import { PillButton } from '@/components/ui/pill-button';
+import { GlassButton } from '@/components/ui/glass';
 import { Polaroid } from '@/components/ui/polaroid';
 import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
@@ -45,7 +48,8 @@ import { LOOK_RECIPES } from '@/constants/looks';
 import { Guestbook, Spacing } from '@/constants/theme';
 import { t } from '@/i18n';
 import { messageFor } from '@/lib/auth-errors';
-import type { FilmLook } from '@/lib/events';
+import { getSession } from '@/lib/auth';
+import { listMembers, type FilmLook } from '@/lib/events';
 import {
   addGuestbookEntry,
   GUESTBOOK_NOTE_MAX,
@@ -72,6 +76,23 @@ export default function GuestbookComposeScreen() {
   const [failed, setFailed] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
+  /** The name the entry will be signed with: the guest's on this moment's roster. */
+  const [author, setAuthor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!eventId) return;
+    let cancelled = false;
+    Promise.all([getSession(), listMembers(eventId)])
+      .then(([session, members]) => {
+        const mine = members.find((member) => member.user_id === session?.user.id);
+        if (!cancelled && mine) setAuthor(mine.display_name);
+      })
+      .catch(() => {
+        // The print is shown unsigned; the book signs it either way.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId]);
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(library)/films'));
 
@@ -96,23 +117,35 @@ export default function GuestbookComposeScreen() {
   const [height, setHeight] = useState(0);
   /** 0 = still inside the slot, 1 = out. */
   const out = useSharedValue(0);
+  /** 1 = the picture is still grey, 0 = developed. */
+  const fog = useSharedValue(1);
   const measured = height > 0;
 
   useEffect(() => {
     if (!ready || !measured) return;
-    out.value = withTiming(
-      1,
-      { duration: reduceMotion ? T.fadeMs : T.ejectMs, easing: Easing.out(Easing.cubic) },
-      (finished) => {
-        if (finished) scheduleOnRN(haptic.tap);
-      }
+    if (reduceMotion) {
+      fog.value = 0;
+      out.value = withTiming(1, { duration: T.fadeMs });
+      return;
+    }
+    out.value = withSpring(1, T.eject, (finished) => {
+      if (finished) scheduleOnRN(haptic.tap);
+    });
+    fog.value = withDelay(
+      T.eject.duration + T.developDelayMs,
+      withTiming(0, { duration: T.developMs, easing: Easing.out(Easing.quad) })
     );
-  }, [ready, measured, out, reduceMotion]);
+  }, [ready, measured, out, fog, reduceMotion]);
 
   const print = useAnimatedStyle(
     () => ({
       opacity: reduceMotion ? out.value : height === 0 ? 0 : 1,
-      transform: [{ translateY: reduceMotion ? 0 : (out.value - 1) * (height + T.slotHeight) }],
+      transform: reduceMotion
+        ? []
+        : [
+            { translateY: (out.value - 1) * (height + T.slotHeight) + out.value * T.drop },
+            { rotate: `${out.value * T.landTilt}deg` },
+          ],
     }),
     [reduceMotion, height]
   );
@@ -136,7 +169,7 @@ export default function GuestbookComposeScreen() {
 
   const printWidth = width * T.width;
   const shownNote =
-    trimmed.length > 0 ? trimmed : withPhoto ? null : t('album.guestbookNotePlaceholder');
+    trimmed.length > 0 ? trimmed : t('album.guestbookNotePlaceholder');
 
   return (
     <Screen transparent>
@@ -145,6 +178,14 @@ export default function GuestbookComposeScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <CircleIconButton icon="x" accessibilityLabel={t('common.close')} onPress={close} />
+          {/* In the header: at the bottom it sat on the keyboard, over what was being written. */}
+          <GlassButton
+            icon="check"
+            label={saving ? t('album.guestbookSaving') : t('camera.add')}
+            accessibilityLabel={t('album.guestbookSave')}
+            disabled={!canSave}
+            onPress={() => void save()}
+          />
         </View>
 
         <ScrollView
@@ -168,7 +209,14 @@ export default function GuestbookComposeScreen() {
                 <Animated.View
                   style={print}
                   onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-                  <Polaroid width={printWidth} photoUri={photo?.uri ?? null} note={shownNote} />
+                  <Polaroid
+                    width={printWidth}
+                    photoUri={photo?.uri ?? null}
+                    note={shownNote}
+                    author={author}
+                    faint={trimmed.length === 0}
+                    fog={withPhoto ? fog : undefined}
+                  />
                 </Animated.View>
               )}
             </View>
@@ -188,12 +236,6 @@ export default function GuestbookComposeScreen() {
           </Caption>
         </ScrollView>
 
-        <PillButton
-          label={saving ? t('album.guestbookSaving') : t('album.guestbookSave')}
-          disabled={!canSave}
-          onPress={() => void save()}
-          style={styles.cta}
-        />
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -205,11 +247,12 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: Guestbook.headerGap,
   },
   content: {
-    paddingBottom: T.gap,
+    paddingBottom: Spacing.screenBottom,
   },
   printer: {
     alignItems: 'center',
@@ -230,16 +273,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: T.windowPad,
-    paddingBottom: T.windowPad,
+    paddingBottom: T.windowPad + T.drop,
     marginTop: -T.slotHeight / 2,
     paddingTop: T.slotHeight / 2,
   },
   count: {
     alignSelf: 'flex-end',
     marginTop: T.countTop,
-  },
-  cta: {
-    marginTop: T.countTop,
-    marginBottom: Spacing.screenBottom,
   },
 });

@@ -20,7 +20,7 @@ import { removeFiles, signedUrls, uploadJpeg } from './storage';
 import { getSupabase } from './supabase';
 
 /** Mirrors `guestbook_limit()` and `guestbook_note_max()` — for the UI only. */
-export const GUESTBOOK_LIMIT = 3;
+export const GUESTBOOK_LIMIT = 2;
 export const GUESTBOOK_NOTE_MAX = 150;
 
 export type GuestbookEntry = {
@@ -39,8 +39,10 @@ export type Guestbook = {
   event: Event;
   isHost: boolean;
   entries: GuestbookEntry[];
-  /** How many more the viewer may add. */
+  /** How many more the viewer may add: one polaroid and one note each. */
   left: number;
+  canPhoto: boolean;
+  canNote: boolean;
 };
 
 /** `{event_id}/guestbook/{entry_id}.jpg` — `guestbook_path()` on the server. */
@@ -70,6 +72,10 @@ export async function loadGuestbook(eventId: string): Promise<Guestbook> {
     ready.filter((row) => row.has_photo).map((row) => guestbookPath(eventId, row.id))
   );
   const names = new Map(members.map((member) => [member.user_id, member.display_name]));
+  // Counted over every row of the viewer's, as the server does.
+  const own = rows.filter((row) => row.user_id === userId);
+  const canPhoto = !own.some((row) => row.has_photo);
+  const canNote = !own.some((row) => !row.has_photo);
 
   return {
     event,
@@ -83,8 +89,9 @@ export async function loadGuestbook(eventId: string): Promise<Guestbook> {
       createdAt: row.created_at,
       mine: row.user_id === userId,
     })),
-    // Counted over every row of the viewer's, as the server does.
-    left: Math.max(0, GUESTBOOK_LIMIT - rows.filter((row) => row.user_id === userId).length),
+    left: Number(canPhoto) + Number(canNote),
+    canPhoto,
+    canNote,
   };
 }
 

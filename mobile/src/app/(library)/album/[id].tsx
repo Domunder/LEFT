@@ -45,13 +45,14 @@ import { AlbumHero } from '@/components/ui/album-hero';
 import { DevelopingHero } from '@/components/ui/developing-hero';
 import { HiddenPhotoTile } from '@/components/ui/hidden-photo-tile';
 import { Glass, GlassButton } from '@/components/ui/glass';
+import { GuestbookTeaser } from '@/components/ui/guestbook-teaser';
 import { PhotoTile, useTileRegistry } from '@/components/ui/photo-tile';
 import { PhotoViewer, type Rect, type ViewerPhoto } from '@/components/ui/photo-viewer';
 import { PillButton } from '@/components/ui/pill-button';
 import { Screen } from '@/components/ui/screen';
 import { Spinner } from '@/components/ui/spinner';
 import { Body } from '@/components/ui/typography';
-import { Album as T, Colors, Glass as GlassTokens, MissionsCamera } from '@/constants/theme';
+import { Album as T, Colors, Glass as GlassTokens, MissionsCamera, Guestbook } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 import {
@@ -635,7 +636,8 @@ export default function AlbumScreen() {
           // The row is not laid out yet; the viewer then closes with a fade.
         }}
         ListHeaderComponent={
-          waiting ? (
+          <>
+          {waiting ? (
             <DevelopingHero
               title={album.event.name}
               cover={album.event}
@@ -678,7 +680,12 @@ export default function AlbumScreen() {
               onShare={shareAlbum}
               saveDisabled={busy}
             />
-          )
+          )}
+          {/* 2026-11-29: the guest book advertised, not only a button in the bar. */}
+          {album.event.guestbook ? (
+            <GuestbookTeaser eventId={album.event.id} style={styles.guestbook} />
+          ) : null}
+          </>
         }
         ListEmptyComponent={
           <View style={styles.empty}>
@@ -914,6 +921,11 @@ const styles = StyleSheet.create({
   },
   grid: {
     gap: T.gap,
+  },
+  guestbook: {
+    marginHorizontal: Guestbook.teaser.albumMarginX,
+    marginTop: Guestbook.teaser.albumMarginTop,
+    marginBottom: Guestbook.teaser.albumMarginBottom,
   },
   row: {
     gap: T.gap,
