@@ -129,6 +129,11 @@ section {
   position: relative;
 }
 
+/* A section that only holds the app band (AppBand.astro). */
+.band-wrap {
+  padding-block: clamp(24px, 4vw, 48px);
+}
+
 .section-head {
   display: grid;
   gap: 18px;

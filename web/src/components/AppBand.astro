@@ -1,0 +1,113 @@
+---
+/**
+ * The download, in the middle of a page that has no store buttons up front
+ * (blog, compare, pricing): a line, the two store buttons and — on a wide
+ * screen — a QR code that opens the App Store on a phone. The floating "Try
+ * LEFT" card is the demo; this one is the app.
+ */
+import QRCode from 'qrcode';
+import StoreButtons from './StoreButtons.astro';
+import { SITE } from '../site';
+
+type Props = { line?: [string, string] };
+const { line = ['Every guest a camera.', 'Get LEFT for your next event.'] } = Astro.props;
+
+let qrPath = '';
+let size = 0;
+if (SITE.appStoreUrl) {
+  const qr = QRCode.create(SITE.appStoreUrl, { errorCorrectionLevel: 'M' }).modules;
+  size = qr.size;
+  for (let row = 0; row < qr.size; row++) {
+    for (let col = 0; col < qr.size; col++) {
+      if (qr.get(row, col)) qrPath += `M${col} ${row}h1v1h-1z`;
+    }
+  }
+}
+---
+
+<aside class="band reveal" aria-label="Get the LEFT app">
+  <div class="copy">
+    <p class="line">{line[0]} <em>{line[1]}</em></p>
+    <StoreButtons />
+    <p class="fine">Free for up to 50 guests. Guests need no app and no account.</p>
+  </div>
+  {
+    qrPath && (
+      <a class="qr" href={SITE.appStoreUrl!} aria-label="LEFT on the App Store">
+        <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} shape-rendering="crispEdges" aria-hidden="true">
+          <path d={qrPath} />
+        </svg>
+        <span>Scan to download</span>
+      </a>
+    )
+  }
+</aside>
+
+<style>
+  .band {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    padding: clamp(28px, 4vw, 44px);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(70% 120% at 0% 0%, rgba(240, 180, 120, 0.14), transparent 60%),
+      var(--card);
+  }
+
+  .copy {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+  }
+
+  .line {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+
+  .line em {
+    display: block;
+    font-style: italic;
+    color: rgba(240, 237, 232, 0.65);
+  }
+
+  .fine {
+    color: var(--ink-55);
+    font-size: 0.85rem;
+  }
+
+  .qr {
+    flex: none;
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    text-decoration: none;
+    color: var(--ink-55);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .qr svg {
+    width: 132px;
+    height: 132px;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--ink);
+    fill: var(--ink-dark);
+  }
+
+  @media (max-width: 899px) {
+    .qr {
+      display: none;
+    }
+  }
+</style>

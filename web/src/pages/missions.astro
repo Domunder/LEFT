@@ -4,7 +4,6 @@ import Base from '../layouts/Base.astro';
 import Phone from '../components/Phone.astro';
 import StoreButtons from '../components/StoreButtons.astro';
 import Faq from '../components/Faq.astro';
-import GetApp from '../components/GetApp.astro';
 import { SITE, type Faq as FaqItem } from '../site';
 
 import partyConfetti from '../assets/photos/party-confetti.jpg';
@@ -203,7 +202,6 @@ const jsonLd = [
   </section>
 
   <Faq items={faq} />
-  <GetApp lede="Switch missions on and let the night write its own story." />
 </Base>
 
 <style>

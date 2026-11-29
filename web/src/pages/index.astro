@@ -8,7 +8,6 @@ import HostSteps from '../components/HostSteps.astro';
 import Testimonials from '../components/Testimonials.astro';
 import StoreButtons from '../components/StoreButtons.astro';
 import Faq from '../components/Faq.astro';
-import GetApp from '../components/GetApp.astro';
 import { HOME_FAQ, LOOKS, SITE, TIERS } from '../site';
 
 import weddingCouple from '../assets/photos/wedding-couple.jpg';
@@ -118,7 +117,6 @@ const jsonLd = [
   <Testimonials />
   <HostSteps />
   <Faq items={HOME_FAQ} compact more={{ href: '/pricing/', label: 'Prices and plans →' }} />
-  <GetApp />
 </Base>
 
 <style>
@@ -126,7 +124,8 @@ const jsonLd = [
   .hero {
     padding-top: clamp(120px, 14vw, 160px);
     padding-bottom: clamp(16px, 3vw, 32px);
-    overflow: hidden;
+    /* Sideways only: cut at the bottom, the glow drew a line above the story. */
+    overflow-x: clip;
   }
 
   .hero .glow {
@@ -156,6 +155,10 @@ const jsonLd = [
     font-size: 0.875rem;
   }
 
+
+  .looks {
+    overflow-x: clip;
+  }
 
   .looks-grid {
     display: grid;

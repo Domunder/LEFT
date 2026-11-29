@@ -41,9 +41,8 @@ export const SITE = {
 
 export const NAV = [
   { href: '/#how', label: 'How it works' },
-  { href: '/missions/', label: 'Missions' },
-  { href: '/use-cases/', label: 'Use cases' },
   { href: '/wedding/', label: 'Weddings' },
+  { href: '/missions/', label: 'Missions' },
   { href: '/pricing/', label: 'Pricing' },
 ] as const;
 
@@ -73,7 +72,7 @@ export const LOOKS = [
 ] as const;
 
 /** The small icon in front of a question (paths in Faq.astro). */
-export type FaqIcon = 'camera' | 'user' | 'clock' | 'image' | 'tag' | 'lock';
+export type FaqIcon = 'camera' | 'user' | 'users' | 'clock' | 'image' | 'tag' | 'lock' | 'wifi' | 'heart' | 'trash' | 'film';
 export type Faq = { q: string; a: string; icon?: FaqIcon };
 
 /**

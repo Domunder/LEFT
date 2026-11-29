@@ -1,0 +1,126 @@
+---
+/**
+ * A printed wedding invitation with the event's QR code on it — the same card
+ * the home page's story opens on. Scannable: it is the demo's code.
+ * Sized by its container (`width` on the element), everything inside in cqw.
+ */
+import { Image } from 'astro:assets';
+import QRCode from 'qrcode';
+import logo from '../assets/left-logo.png';
+import { SITE } from '../site';
+
+type Props = { class?: string };
+const { class: className } = Astro.props;
+
+const qr = QRCode.create(`${SITE.url}${SITE.demoPath}`, { errorCorrectionLevel: 'M' }).modules;
+let qrPath = '';
+for (let row = 0; row < qr.size; row++) {
+  for (let col = 0; col < qr.size; col++) {
+    if (qr.get(row, col)) qrPath += `M${col} ${row}h1v1h-1z`;
+  }
+}
+---
+
+<div class:list={['invitation', className]} role="img" aria-label="A wedding invitation for Lena and Tom with a QR code: scan to share your photos with us">
+  <span class="eyebrow-i">Together with their families</span>
+  <span class="name">Lena <i>&amp;</i> Tom</span>
+  <span class="date">Saturday, 14 June · Villa Rosa</span>
+  <span class="rule"></span>
+  <svg class="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" aria-hidden="true"><path d={qrPath} /></svg>
+  <span class="line">Scan to share your photos with us</span>
+  <span class="foot"><Image src={logo} alt="" width={32} height={32} />made with LEFT</span>
+</div>
+
+<style>
+  .invitation {
+    position: relative;
+    aspect-ratio: 5 / 7;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 9cqw;
+    background:
+      radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.5), transparent 60%),
+      #f3eee6;
+    color: #2b2723;
+    text-align: center;
+    border-radius: 2px;
+    box-shadow:
+      0 50px 80px -30px rgba(0, 0, 0, 0.75),
+      0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+
+  .invitation::before {
+    content: '';
+    position: absolute;
+    inset: 3.2cqw;
+    border: 1px solid rgba(43, 39, 35, 0.22);
+    pointer-events: none;
+  }
+
+  .eyebrow-i {
+    font-size: 2.7cqw;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+
+  .name {
+    margin-top: 3cqw;
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 13.5cqw;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .name i {
+    font-style: italic;
+  }
+
+  .date {
+    margin-top: 3.5cqw;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 4.4cqw;
+  }
+
+  .rule {
+    width: 10cqw;
+    height: 1px;
+    margin: 6cqw 0 5cqw;
+    background: rgba(43, 39, 35, 0.35);
+  }
+
+  .qr {
+    width: 40cqw;
+    height: 40cqw;
+    fill: #1f1c19;
+  }
+
+  .line {
+    margin-top: 4.5cqw;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 4.6cqw;
+  }
+
+  .foot {
+    position: absolute;
+    bottom: 6cqw;
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+    font-size: 2.3cqw;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(43, 39, 35, 0.55);
+  }
+
+  .foot :global(img) {
+    width: 3.6cqw;
+    height: 3.6cqw;
+    filter: grayscale(1) brightness(0.3);
+    opacity: 0.7;
+  }
+</style>

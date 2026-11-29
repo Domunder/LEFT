@@ -33,7 +33,7 @@ const COMPETITORS = [
   /\b(Once|Scene)\s+(app|camera)\b/,
   /\bONCE\b/,
 ];
-const STATIC_ROUTES = ['/', '/blog/', '/wedding/', '/missions/', '/use-cases/', '/pricing/', '/compare/', '/terms/', '/privacy/'];
+const STATIC_ROUTES = ['/', '/blog/', '/wedding/', '/missions/', '/pricing/', '/compare/', '/terms/', '/privacy/'];
 
 const slugsIn = (file, pattern) =>
   [...readFileSync(join(web, file), 'utf8').matchAll(pattern)].map((match) => match[1]);

@@ -2,7 +2,7 @@
 /** The blog's front page: every article, newest first. */
 import { Picture } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
-import GetApp from '../../components/GetApp.astro';
+import AppBand from '../../components/AppBand.astro';
 import { SITE } from '../../site';
 import { allPosts, formatDate, photoFor } from '../../blog';
 
@@ -71,13 +71,14 @@ const jsonLd = [
     </div>
   </section>
 
-  <GetApp />
+  <section class="band-wrap"><div class="wrap"><AppBand /></div></section>
 </Base>
 
 <style>
   .head {
     padding-top: clamp(140px, 17vw, 200px);
     padding-bottom: 0;
+    overflow-x: clip;
   }
 
   .head .glow {
