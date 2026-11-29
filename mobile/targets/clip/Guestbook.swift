@@ -21,10 +21,12 @@ import UIKit
   - No selfie camera for the polaroid: a photo from the phone (`PhotosPicker`,
     which needs no permission) or a note. A second camera session in the clip
     was not worth the risk uncompiled.
-  - The handwriting is the system's serif italic: the app's Caveat is not
-    bundled in the clip (fonts count against its size).
-  - No print coming out of a slot, no drag down to close an opened entry, no
-    reporting (the clip's album has none either).
+  - No reporting (the clip's album has none either).
+
+  Like the app since 2026-11-29: the handwriting is Caveat (bundled in
+  `Fonts/`), the print comes out of a slot in the composer and develops out
+  of grey, and an opened entry pages sideways, drags down to close and goes
+  back with a swipe in from the left edge.
 */
 
 // MARK: The row that advertises the book
@@ -86,7 +88,7 @@ struct GuestbookTeaser: View {
       )
       .contentShape(Rectangle())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.98))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.card))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Guest book. \(line)")
     .accessibilityAddTraits(.isButton)
@@ -95,11 +97,12 @@ struct GuestbookTeaser: View {
 
 // MARK: The print
 
-/// One entry as instant film: warm paper with a fine edge, the picture seated
-/// in it, and a wide bottom edge written on — the note and "— Name". A note
-/// without a picture is the same print with larger words where the picture
-/// would be. Everything is sized from `width`, so the grid's small prints and
-/// the large one are the same drawing.
+/// One entry as instant film (`components/ui/polaroid.tsx`): warm paper with
+/// a fine edge, the picture seated in it, and a wide bottom edge written on
+/// by hand (Caveat) — the note and "— Name". A note without a picture is the
+/// same print with larger words where the picture would be. Everything is
+/// sized from `width`, so the grid's small prints and the large one are the
+/// same drawing.
 struct PolaroidView: View {
   let note: String?
   let author: String
@@ -111,65 +114,31 @@ struct PolaroidView: View {
   let width: CGFloat
   /// The grid cuts the note short; an opened print shows all of it.
   var noteLines: Int?
+  /// The picture still developing: 1 = milky grey, 0 = there. The composer
+  /// drives it; everywhere else it is 0.
+  var fog: Double = 0
+  /// The note is still a placeholder: written fainter.
+  var faint = false
 
   var body: some View {
     let border = (width * GuestbookTokens.frame).rounded()
     let inner = max(1, width - border * 2)
     let radius = max(GuestbookTokens.radiusMin, width * GuestbookTokens.radius)
     let footHeight = (width * GuestbookTokens.foot).rounded()
-    let words = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
     VStack(spacing: 0) {
       if hasPhoto {
-        ZStack {
-          GuestbookTokens.photoBg
-          if let image {
-            Image(uiImage: image)
-              .resizable()
-              .scaledToFill()
-              .frame(width: inner, height: inner)
-              .clipped()
-          } else {
-            PolaroidPicture(url: photo)
-              .frame(width: inner, height: inner)
-              .clipped()
-          }
-        }
-        .frame(width: inner, height: inner)
-        .clipShape(RoundedRectangle(cornerRadius: GuestbookTokens.photoRadius, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: GuestbookTokens.photoRadius, style: .continuous)
-            .stroke(GuestbookTokens.photoEdge, lineWidth: 1)
-        )
-        .accessibilityHidden(true)
-
-        VStack(spacing: 2) {
-          if !words.isEmpty {
-            Text(words)
-              .font(hand(width * GuestbookTokens.noteSize))
-              .foregroundStyle(GuestbookTokens.ink)
-              .multilineTextAlignment(.center)
-              .lineLimit(noteLines)
-              .minimumScaleFactor(0.8)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-          signature
-        }
-        .frame(width: inner)
-        .frame(minHeight: footHeight)
+        picture(inner)
+        words(size: width * GuestbookTokens.noteSize, lines: noteLines)
+          .padding(.vertical, border / 2)
+          .frame(width: inner)
+          .frame(minHeight: footHeight)
       } else {
-        VStack(spacing: 6) {
-          Text(words)
-            .font(hand(width * GuestbookTokens.textOnlyNoteSize))
-            .foregroundStyle(GuestbookTokens.ink)
-            .multilineTextAlignment(.center)
-            .lineLimit(noteLines.map { $0 + 4 })
-            .minimumScaleFactor(0.7)
-            .fixedSize(horizontal: false, vertical: true)
-          signature
-        }
-        .frame(width: inner)
-        .frame(minHeight: inner + footHeight)
+        // The same height as a print with a picture, so the grid stays even.
+        words(size: width * GuestbookTokens.textOnlyNoteSize, lines: noteLines.map { $0 + 4 })
+          .padding(.vertical, border)
+          .frame(width: inner)
+          .frame(minHeight: inner + footHeight)
       }
     }
     .padding(.horizontal, border)
@@ -178,24 +147,63 @@ struct PolaroidView: View {
     .background(GuestbookTokens.paper, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     .overlay(
       RoundedRectangle(cornerRadius: radius, style: .continuous)
-        .stroke(GuestbookTokens.paperEdge, lineWidth: 1)
+        .strokeBorder(GuestbookTokens.paperEdge, lineWidth: 1)
     )
     .shadow(color: GuestbookTokens.shadow, radius: GuestbookTokens.shadowRadius, x: 0, y: GuestbookTokens.shadowY)
     // A print's text is part of the drawing: it does not grow with the system's text size.
     .dynamicTypeSize(.large)
   }
 
-  private var signature: some View {
-    Text("— \(author)")
-      .font(hand(max(GuestbookTokens.authorMin, width * GuestbookTokens.authorSize)))
-      .foregroundStyle(GuestbookTokens.inkSoft)
-      .lineLimit(1)
+  /// Seated in the paper: a fine dark line around the picture.
+  private func picture(_ inner: CGFloat) -> some View {
+    ZStack {
+      GuestbookTokens.photoBg
+      if let image {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+          .frame(width: inner, height: inner)
+          .clipped()
+      } else {
+        PolaroidPicture(url: photo)
+          .frame(width: inner, height: inner)
+          .clipped()
+      }
+      GuestbookTokens.fog
+        .opacity(fog)
+        .allowsHitTesting(false)
+    }
+    .frame(width: inner, height: inner)
+    .clipShape(RoundedRectangle(cornerRadius: GuestbookTokens.photoRadius, style: .continuous))
+    .overlay(
+      RoundedRectangle(cornerRadius: GuestbookTokens.photoRadius, style: .continuous)
+        .strokeBorder(GuestbookTokens.photoEdge, lineWidth: 1)
+    )
+    .accessibilityHidden(true)
   }
 
-  /// The app writes in Caveat; the clip bundles no handwriting, so the
-  /// system's serif in italic stands in.
-  private func hand(_ size: CGFloat) -> Font {
-    Font.system(size: size, weight: .regular, design: .serif).italic()
+  /// The note, centred, and the signature under it.
+  private func words(size: CGFloat, lines: Int?) -> some View {
+    let text = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let authorSize = max(GuestbookTokens.authorMin, width * GuestbookTokens.authorSize)
+    return VStack(spacing: 0) {
+      if !text.isEmpty {
+        Text(text)
+          .font(Fonts.hand(size))
+          .foregroundStyle(faint ? GuestbookTokens.inkSoft : GuestbookTokens.ink)
+          .multilineTextAlignment(.center)
+          .lineLimit(lines)
+          .minimumScaleFactor(0.75)
+          .fixedSize(horizontal: false, vertical: true)
+          // Room for the strokes that swing past their letter's box.
+          .padding(.horizontal, size * GuestbookTokens.inkOverhang)
+      }
+      Text("— \(author)")
+        .font(Fonts.handSoft(authorSize))
+        .foregroundStyle(GuestbookTokens.inkSoft)
+        .lineLimit(1)
+        .padding(.horizontal, authorSize * GuestbookTokens.inkOverhang)
+    }
   }
 }
 
@@ -281,9 +289,14 @@ private enum GuestbookAddKind {
   case note, photo
 }
 
-/// The guest book: the prints two to a row, slightly askew, newest first. A
-/// tap opens one large; the plus adds a note or a photo from the phone.
-/// Re-read on appear and every 20 s — the clip has no realtime.
+/// The guest book (`(library)/guestbook/[id].tsx`): the prints two to a row,
+/// slightly askew, newest first. A tap opens one large; the plus adds a note
+/// or a photo from the phone. Re-read on appear and every 20 s — the clip has
+/// no realtime.
+///
+/// A full-screen cover that behaves like a pushed screen: the back button, or
+/// a swipe in from the left edge (`EdgeSwipeBack`), with what is under it
+/// showing behind the sliding page.
 struct GuestbookScreen: View {
   let event: EventInfo
   @EnvironmentObject private var model: ClipModel
@@ -295,7 +308,9 @@ struct GuestbookScreen: View {
   @State private var showPicker = false
   @State private var picked: PhotosPickerItem?
   @State private var draft: GuestbookDraft?
-  @State private var open: GuestbookEntry?
+  /// The entry the viewer was opened on; nil: closed. The viewer pages by
+  /// itself from there.
+  @State private var open: String?
   @State private var preparing = false
   @State private var error: String?
 
@@ -317,54 +332,19 @@ struct GuestbookScreen: View {
   }
 
   var body: some View {
-    let entries = model.guestbook
-    let printWidth = max(
-      80,
-      ((UIScreen.main.bounds.width - Theme.gutter * 2 - GuestbookTokens.gridGap) / 2).rounded(.down)
-    )
-    VStack(alignment: .leading, spacing: 0) {
-      topBar
-        .padding(.horizontal, Theme.gutter)
-        .padding(.top, 16)
-
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          Headline(plain: "The ", emphasis: "guest book.", size: 34)
-            .padding(.top, GuestbookTokens.headerGap)
-          Text(error ?? lede)
-            .font(Fonts.body(14))
-            .foregroundStyle(Theme.textMuted)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, GuestbookTokens.introGap)
-            .padding(.bottom, GuestbookTokens.introBottom)
-
-          if entries.isEmpty {
-            emptyState
-          } else {
-            LazyVGrid(columns: columns, spacing: GuestbookTokens.gridGap) {
-              ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-                Button { open = entry } label: {
-                  PolaroidView(
-                    note: entry.note, author: entry.author, hasPhoto: entry.hasPhoto,
-                    photo: entry.photo, width: printWidth, noteLines: GuestbookTokens.gridNoteLines
-                  )
-                  .rotationEffect(.degrees(GuestbookTokens.tilt[index % GuestbookTokens.tilt.count]))
-                }
-                .buttonStyle(PressScaleStyle(scale: 0.97))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(label(for: entry))
-                .accessibilityHint("Opens the entry")
-              }
-            }
-            .padding(.bottom, GuestbookTokens.gridBottom)
-          }
-        }
-        .padding(.horizontal, Theme.gutter)
-        .frame(maxWidth: .infinity, alignment: .leading)
+    ZStack {
+      page
+      // An entry, large: over the page and its top bar, in the same
+      // coordinate space — it fades in and out by itself.
+      if let start = open {
+        GuestbookViewer(start: start, onClose: { open = nil }, onEdit: edit)
+          .zIndex(1)
       }
-      .scrollIndicators(.hidden)
     }
     .background(Theme.bg.ignoresSafeArea())
+    // While an entry is open, the edge belongs to the viewer's own swipe.
+    .modifier(EdgeSwipeBack(slideOut: true, enabled: open == nil) { dismiss() })
+    .presentationBackground(.clear)
     .task {
       while !Task.isCancelled {
         await model.loadGuestbook()
@@ -385,52 +365,92 @@ struct GuestbookScreen: View {
     .fullScreenCover(item: $draft) { item in
       GuestbookComposer(draft: item).environmentObject(model)
     }
-    .fullScreenCover(item: $open) { entry in
-      GuestbookViewer(start: entry.id).environmentObject(model)
+  }
+
+  private var page: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      topBar
+        .padding(.horizontal, Theme.gutter)
+        .padding(.top, 16)
+
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          Headline(plain: "The ", emphasis: "guest book.", size: 32)
+            .padding(.top, GuestbookTokens.headerGap)
+          Text(error ?? lede)
+            .font(Fonts.body(14))
+            .foregroundStyle(Theme.textDim)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, GuestbookTokens.introGap)
+            .padding(.bottom, GuestbookTokens.introBottom)
+
+          if model.guestbook.isEmpty {
+            emptyState
+          } else {
+            prints
+          }
+        }
+        .padding(.horizontal, Theme.gutter)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .scrollIndicators(.hidden)
     }
+  }
+
+  private var prints: some View {
+    let entries = model.guestbook
+    let printWidth = max(
+      80,
+      ((UIScreen.main.bounds.width - Theme.gutter * 2 - GuestbookTokens.gridGap) / 2).rounded(.down)
+    )
+    return LazyVGrid(columns: columns, spacing: GuestbookTokens.gridGap) {
+      ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+        Button { open = entry.id } label: {
+          PolaroidView(
+            note: entry.note, author: entry.author, hasPhoto: entry.hasPhoto,
+            photo: entry.photo, width: printWidth, noteLines: GuestbookTokens.gridNoteLines
+          )
+          .rotationEffect(.degrees(GuestbookTokens.tilt[index % GuestbookTokens.tilt.count]))
+        }
+        .buttonStyle(PressScaleStyle(scale: PressTokens.pill))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label(for: entry))
+        .accessibilityHint("Opens the entry")
+      }
+    }
+    .padding(.bottom, GuestbookTokens.gridBottom)
   }
 
   private var topBar: some View {
     HStack {
-      Button { dismiss() } label: {
-        Image(systemName: "chevron.left")
-          .font(.system(size: 16, weight: .medium))
-          .foregroundStyle(Theme.text)
-          .frame(width: 44, height: 44)
-          .background(Theme.field, in: Circle())
-          .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
-      }
-      .buttonStyle(PressScaleStyle())
-      .accessibilityLabel("Back")
+      CircleIconButton(icon: "chevron.left", label: "Back") { dismiss() }
 
       Spacer(minLength: 0)
 
       if preparing {
         ProgressView()
           .tint(Theme.textMuted)
-          .frame(width: 44, height: 44)
+          .frame(width: ButtonTokens.circleSize, height: ButtonTokens.circleSize)
       } else if canAdd {
-        Button { choosing = true } label: {
-          Image(systemName: "plus")
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(Theme.onLight)
-            .frame(width: 44, height: 44)
-            .background(Theme.text, in: Circle())
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel("Add an entry")
+        CircleIconButton(icon: "plus", label: "Add an entry") { choosing = true }
       }
     }
   }
 
   @ViewBuilder private var emptyState: some View {
     if model.guestbookLoaded {
-      Text(model.hasGuestbook ? "Nobody has written yet. Be the first." : "Nothing was written.")
-        .font(Fonts.body(14))
-        .foregroundStyle(Theme.textMuted)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 40)
+      VStack(alignment: .leading, spacing: GuestbookTokens.introBottom) {
+        Text(model.hasGuestbook ? "Nobody has written yet. Be the first." : "Nothing was written.")
+          .font(Fonts.body(14))
+          .foregroundStyle(Theme.textDim)
+        if canAdd {
+          Button { choosing = true } label: {
+            Label("Add an entry", systemImage: "plus")
+          }
+          .buttonStyle(PillButtonStyle())
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
     } else {
       ProgressView()
         .tint(Theme.textMuted)
@@ -444,6 +464,13 @@ struct GuestbookScreen: View {
     let kind = entry.hasPhoto ? "A polaroid" : "A note"
     if let note = entry.note, !note.isEmpty { return "\(kind) by \(entry.author): \(note)" }
     return "\(kind) by \(entry.author)"
+  }
+
+  /// The author changes their words: the viewer goes, the composer comes.
+  private func edit(_ entry: GuestbookEntry) {
+    open = nil
+    error = nil
+    draft = GuestbookDraft(picture: nil, editing: entry)
   }
 
   /// The chooser's sheet is gone: now the picker or the composer may come up.
@@ -482,8 +509,9 @@ struct GuestbookScreen: View {
   }
 }
 
-/// "Add to the guest book": a photo from the phone or a note. A kind the
-/// guest has used already is dimmed and says so.
+/// "Add to the guest book" (`guestbook-add-sheet.tsx`): a photo from the
+/// phone or a note, as rows on the app's sheet. A kind the guest has used
+/// already is dimmed and says so. The system's sheet: swipe down dismisses.
 private struct GuestbookAddSheet: View {
   let canNote: Bool
   let canPolaroid: Bool
@@ -491,7 +519,7 @@ private struct GuestbookAddSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Headline(plain: "Add to the ", emphasis: "guest book.", size: 30)
+      Headline(plain: "Add to the ", emphasis: "guest book.", size: SheetTokens.headline)
       VStack(spacing: GuestbookTokens.chooserGap) {
         row(
           icon: "photo", title: "Choose a photo",
@@ -513,8 +541,7 @@ private struct GuestbookAddSheet: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Theme.card.ignoresSafeArea())
     .presentationDetents([.medium])
-    .presentationDragIndicator(.visible)
-    .presentationBackground(Theme.card)
+    .sheetSurface()
   }
 
   private func row(icon: String, title: String, detail: String, enabled: Bool,
@@ -527,15 +554,21 @@ private struct GuestbookAddSheet: View {
           .frame(width: GuestbookTokens.chooserIconBox, height: GuestbookTokens.chooserIconBox)
           .background(GuestbookTokens.chooserIconBg, in: Circle())
           .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: GuestbookTokens.chooserCopyGap) {
           Text(title)
-            .font(Fonts.medium(16))
+            .font(Fonts.body(14))
             .foregroundStyle(Theme.text)
+            .lineLimit(1)
           Text(detail)
-            .font(Fonts.body(13))
+            .font(Fonts.body(12))
             .foregroundStyle(Theme.textMuted)
+            .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: enabled ? "chevron.right" : "checkmark")
+          .font(.system(size: GuestbookTokens.chooserChevron, weight: .medium))
+          .foregroundStyle(Theme.textMuted)
+          .accessibilityHidden(true)
       }
       .padding(GuestbookTokens.chooserPadding)
       .background(
@@ -544,11 +577,11 @@ private struct GuestbookAddSheet: View {
       )
       .overlay(
         RoundedRectangle(cornerRadius: GuestbookTokens.chooserRadius, style: .continuous)
-          .stroke(GuestbookTokens.teaserBorder, lineWidth: 1)
+          .strokeBorder(GuestbookTokens.teaserBorder, lineWidth: 1)
       )
       .contentShape(Rectangle())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.98))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.card))
     .opacity(enabled ? 1 : GuestbookTokens.chooserUsedOpacity)
     .disabled(!enabled)
     .accessibilityElement(children: .ignore)
@@ -559,20 +592,35 @@ private struct GuestbookAddSheet: View {
 
 // MARK: The composer
 
-/// The print with the note typed under it, the 150-character counter, and
-/// "Add". Also changes the words of an entry the guest wrote (`draft.editing`).
+/// The app's `guestbook/compose.tsx`: the print comes out of a slot on a
+/// spring, lands askew, and its picture develops out of grey while the note
+/// is written onto it; "Add" is a glass capsule in the header (at the bottom
+/// it sat on the keyboard). Also changes the words of an entry the guest
+/// wrote (`draft.editing`). Under Reduce Motion the print fades in where it
+/// lies, developed.
+///
+/// A full-screen cover that goes back like a pushed screen: ✕, or a swipe in
+/// from the left edge.
 struct GuestbookComposer: View {
   let draft: GuestbookDraft
   @EnvironmentObject private var model: ClipModel
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var note: String
   @State private var busy = false
   @State private var error: String?
+  /// The print is out of the slot.
+  @State private var out = false
+  /// 1: the picture is still grey; 0: developed.
+  @State private var fog: Double
   @FocusState private var focused: Bool
 
   init(draft: GuestbookDraft) {
     self.draft = draft
     _note = State(initialValue: draft.editing?.note ?? "")
+    // An entry being edited is developed already; it only comes out again.
+    let develops = draft.editing == nil && draft.picture != nil
+    _fog = State(initialValue: develops ? 1 : 0)
   }
 
   private var trimmed: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -581,9 +629,14 @@ struct GuestbookComposer: View {
     if let entry = draft.editing { return entry.hasPhoto }
     return draft.picture != nil
   }
-  /// A polaroid may go without words; a note is its words.
+  /// A polaroid may go without words; a note is its words. Editing: only
+  /// when something changed.
   private var canSubmit: Bool {
     if busy || note.count > GuestbookTokens.noteMax { return false }
+    if let entry = draft.editing {
+      let before = (entry.note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      if trimmed == before { return false }
+    }
     return hasPhoto || !trimmed.isEmpty
   }
   private var author: String {
@@ -598,92 +651,143 @@ struct GuestbookComposer: View {
   var body: some View {
     let printWidth = (UIScreen.main.bounds.width * GuestbookTokens.composeWidth).rounded()
     VStack(spacing: 0) {
-      HStack {
-        Button { dismiss() } label: {
-          Image(systemName: "xmark")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Theme.text)
-            .frame(width: 44, height: 44)
-            .background(Theme.field, in: Circle())
-            .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
-        }
-        .buttonStyle(PressScaleStyle())
-        .disabled(busy)
-        .accessibilityLabel("Close")
-        Spacer(minLength: 0)
-        Text("\(note.count)/\(GuestbookTokens.noteMax)")
-          .font(Fonts.medium(13))
-          .monospacedDigit()
-          .foregroundStyle(Theme.textMuted)
-          .accessibilityLabel("\(note.count) of \(GuestbookTokens.noteMax) characters")
-      }
-      .padding(.top, 16)
+      header
+        .padding(.top, 16)
 
       ScrollView {
-        VStack(spacing: GuestbookTokens.composeGap) {
+        VStack(alignment: .leading, spacing: 0) {
           headline
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-          PolaroidView(
-            note: note, author: author, hasPhoto: hasPhoto,
-            photo: draft.editing?.photo, image: draft.picture?.image, width: printWidth
-          )
-          .rotationEffect(.degrees(GuestbookTokens.composeTilt))
-          .padding(.vertical, 8)
-          .accessibilityHidden(true)
-
-          TextField("", text: $note, prompt: Text("Write something…").foregroundColor(Theme.textGhost), axis: .vertical)
-            .lineLimit(2...5)
-            .font(Fonts.body(17))
-            .foregroundStyle(Theme.text)
-            .tint(Theme.text)
-            .focused($focused)
-            .disabled(busy)
-            .padding(GuestbookTokens.fieldPadding)
-            .frame(minHeight: GuestbookTokens.fieldMinHeight, alignment: .topLeading)
-            .background(
-              Theme.field,
-              in: RoundedRectangle(cornerRadius: GuestbookTokens.fieldRadius, style: .continuous)
-            )
-            .onChange(of: note) { _, value in
-              if value.count > GuestbookTokens.noteMax {
-                note = String(value.prefix(GuestbookTokens.noteMax))
-              }
-            }
-            .accessibilityLabel("A few words")
-
+          printer(width: printWidth)
+            .padding(.vertical, GuestbookTokens.composeGap)
+          field
+          counter
           if let error {
             Text(error)
               .font(Fonts.body(14))
               .foregroundStyle(Theme.textMuted)
               .fixedSize(horizontal: false, vertical: true)
-              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding(.top, 12)
           }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, GuestbookTokens.headerGap)
         .padding(.bottom, 16)
       }
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
-
-      Button(buttonTitle, action: submit)
-        .buttonStyle(PillButtonStyle())
-        .disabled(!canSubmit)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
     }
     .padding(.horizontal, Theme.gutter)
     .background(Theme.bg.ignoresSafeArea())
-    .onAppear { focused = true }
+    .modifier(EdgeSwipeBack(slideOut: true, enabled: !busy) { dismiss() })
+    .presentationBackground(.clear)
+    .onAppear(perform: arrive)
+  }
+
+  private var header: some View {
+    HStack {
+      CircleIconButton(icon: "xmark", label: "Close") { dismiss() }
+        .disabled(busy)
+      Spacer(minLength: 0)
+      // In the header: at the bottom it sat on the keyboard, over what was being written.
+      GlassButton(
+        icon: "checkmark",
+        title: buttonTitle,
+        label: draft.editing != nil ? "Save" : "Add to the guest book",
+        action: submit
+      )
+      .disabled(!canSubmit)
+    }
   }
 
   @ViewBuilder private var headline: some View {
     if draft.editing != nil {
-      Headline(plain: "Change your ", emphasis: "words.", size: 30)
+      Headline(plain: "Change your ", emphasis: "words.", size: 32)
     } else if hasPhoto {
-      Headline(plain: "Your ", emphasis: "polaroid.", size: 30)
+      Headline(plain: "Your ", emphasis: "polaroid.", size: 32)
     } else {
-      Headline(plain: "Your ", emphasis: "note.", size: 30)
+      Headline(plain: "Your ", emphasis: "note.", size: 32)
+    }
+  }
+
+  private var counter: some View {
+    Text("\(note.count)/\(GuestbookTokens.noteMax)")
+      .font(Fonts.body(12))
+      .monospacedDigit()
+      .foregroundStyle(Theme.textMuted)
+      .frame(maxWidth: .infinity, alignment: .trailing)
+      .padding(.top, GuestbookTokens.countTop)
+      .accessibilityLabel("\(note.count) of \(GuestbookTokens.noteMax) characters")
+  }
+
+  /// The slot, and the window the print slides into view through. The window
+  /// is padded at the sides and below so the print's shadow is not cut.
+  private func printer(width: CGFloat) -> some View {
+    let travel = (width * GuestbookTokens.printAspect).rounded() + GuestbookTokens.slotHeight
+    let lands = out || reduceMotion
+    let visible = out || !reduceMotion
+    let words = trimmed
+    return VStack(spacing: 0) {
+      Capsule()
+        .fill(GuestbookTokens.slotColor)
+        .overlay(Capsule().strokeBorder(GuestbookTokens.slotBorder, lineWidth: 1))
+        .frame(width: width + 2 * GuestbookTokens.slotOverhang, height: GuestbookTokens.slotHeight)
+        .zIndex(1)
+
+      PolaroidView(
+        note: words.isEmpty ? "Write something…" : words,
+        author: author, hasPhoto: hasPhoto,
+        photo: draft.editing?.photo, image: draft.picture?.image, width: width,
+        fog: fog, faint: words.isEmpty
+      )
+      .rotationEffect(.degrees(lands ? GuestbookTokens.composeTilt : 0))
+      .offset(y: lands ? GuestbookTokens.drop : -travel)
+      .opacity(visible ? 1 : 0)
+      .padding(.horizontal, GuestbookTokens.windowPad)
+      .padding(.top, GuestbookTokens.slotHeight / 2)
+      .padding(.bottom, GuestbookTokens.windowPad + GuestbookTokens.drop)
+      .frame(minHeight: width)
+      .clipped()
+      .padding(.top, -GuestbookTokens.slotHeight / 2)
+    }
+    .frame(maxWidth: .infinity)
+    .accessibilityHidden(true)
+  }
+
+  private var field: some View {
+    TextField("", text: $note, prompt: Text("Write something…").foregroundColor(Theme.textGhost), axis: .vertical)
+      .lineLimit(2...5)
+      .font(Fonts.body(17))
+      .foregroundStyle(Theme.text)
+      .tint(Theme.text)
+      .focused($focused)
+      .disabled(busy)
+      .padding(GuestbookTokens.fieldPadding)
+      .frame(minHeight: GuestbookTokens.fieldMinHeight, alignment: .topLeading)
+      .background(
+        Theme.field,
+        in: RoundedRectangle(cornerRadius: GuestbookTokens.fieldRadius, style: .continuous)
+      )
+      .onChange(of: note) { _, value in
+        if value.count > GuestbookTokens.noteMax {
+          note = String(value.prefix(GuestbookTokens.noteMax))
+        }
+      }
+      .accessibilityLabel("A few words")
+  }
+
+  /// The print comes out; a new polaroid's picture then clears.
+  private func arrive() {
+    // A new polaroid is watched first; a note and an edit are for writing.
+    if !hasPhoto || draft.editing != nil { focused = true }
+    if reduceMotion {
+      fog = 0
+      withAnimation(.easeOut(duration: GuestbookTokens.composeFade)) { out = true }
+      return
+    }
+    withAnimation(GuestbookTokens.eject) { out = true }
+    if fog > 0 {
+      let wait = GuestbookTokens.ejectSeconds + GuestbookTokens.developDelay
+      withAnimation(.easeOut(duration: GuestbookTokens.developSeconds).delay(wait)) { fog = 0 }
     }
   }
 
@@ -711,19 +815,47 @@ struct GuestbookComposer: View {
 
 // MARK: An entry opened large
 
-/// One print large on a dark page, paging sideways through the book like
-/// Your photos' viewer. Its author can change the words and delete it; the
-/// host can delete any.
+/// The app's `guestbook-viewer.tsx`: one print large over the book, which
+/// shows through a dark scrim.
+///
+/// - Sideways pages through every entry, in the book's order (a paging
+///   `TabView`, the system's own scrolling).
+/// - A drag down takes the print with the finger, 1:1, shrinking a little
+///   while the book fades back in; let go past a distance or with a flick
+///   and it leaves downwards, otherwise it settles back on a spring. The drag
+///   decides once, on its first movement past the slop, whether it is "down"
+///   — a drag that starts sideways belongs to the pages for good.
+/// - A swipe in from the left edge slides the viewer away (`EdgeSwipeBack`).
+/// - A tap beside the print closes too.
+///
+/// Under the print: the pencil (one's own), the bin (the author or the host),
+/// "2 / 7" and ✕. An overlay inside `GuestbookScreen`, not a cover, so the
+/// book is really behind it; it fades itself in and out.
 struct GuestbookViewer: View {
+  let onClose: () -> Void
+  let onEdit: (GuestbookEntry) -> Void
   @EnvironmentObject private var model: ClipModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var current: String
-  @State private var editing: GuestbookDraft?
+  @State private var shown = false
+  /// How far the print has been dragged down.
+  @State private var pull: CGFloat = 0
+  /// This drag has been judged: down, or not.
+  @State private var decided = false
+  @State private var pulling = false
+  /// How much further the release would carry the print.
+  @State private var flick: CGFloat = 0
+  @State private var leaving = false
+  /// True while a finger drags; back to false on release *and* on a cancelled
+  /// gesture, which `onEnded` would miss.
+  @GestureState private var touching = false
   @State private var confirmDelete = false
   @State private var busy = false
   @State private var error: String?
 
-  init(start: String) {
+  init(start: String, onClose: @escaping () -> Void, onEdit: @escaping (GuestbookEntry) -> Void) {
+    self.onClose = onClose
+    self.onEdit = onEdit
     _current = State(initialValue: start)
   }
 
@@ -732,43 +864,38 @@ struct GuestbookViewer: View {
   private var entry: GuestbookEntry? { entries.first { $0.id == current } }
 
   var body: some View {
-    let printWidth = max(120, UIScreen.main.bounds.width - GuestbookTokens.detailInset * 2)
-    ZStack {
-      GuestbookTokens.detailBackdrop.ignoresSafeArea()
+    GeometryReader { geo in
+      let height = max(1, geo.size.height)
+      let fade = 1 - min(1, pull / (height * GuestbookTokens.detailFadeOver))
+      let scale = 1 - (1 - GuestbookTokens.detailDragScale) * min(1, pull / height)
+      ZStack {
+        GuestbookTokens.detailScrim
+          .opacity(fade)
+          .ignoresSafeArea()
 
-      TabView(selection: $current) {
-        ForEach(entries) { item in
-          PolaroidView(
-            note: item.note, author: item.author, hasPhoto: item.hasPhoto,
-            photo: item.photo, width: printWidth
-          )
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(label(for: item))
-          .tag(item.id)
-        }
-      }
-      .tabViewStyle(.page(indexDisplayMode: .never))
+        pages(width: geo.size.width)
+          .scaleEffect(scale)
+          .offset(y: pull)
+          .simultaneousGesture(pullGesture)
 
-      VStack(spacing: 0) {
-        topBar
-        Spacer(minLength: 0)
-        if let error {
-          Text(error)
-            .font(Fonts.body(14))
-            .foregroundStyle(Theme.textMuted)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, Theme.gutter)
-            .padding(.bottom, 12)
-        }
-        if let entry { actions(entry) }
+        // Fades with the scrim: a wrapper, never the glass itself.
+        chrome
+          .opacity(fade)
       }
+      .onChange(of: touching) { _, down in
+        if !down { released(height: height) }
+      }
+    }
+    .opacity(shown ? 1 : 0)
+    .modifier(EdgeSwipeBack(slideOut: true) { onClose() })
+    .onAppear {
+      withAnimation(Motion.fade) { shown = true }
     }
     .onChange(of: model.guestbook) { _, list in
       // The entry shown was deleted (here or by someone else): show a
       // neighbour, or leave when the book is empty.
       if list.isEmpty {
-        dismiss()
+        onClose()
       } else if !list.contains(where: { $0.id == current }) {
         current = list[0].id
       }
@@ -779,72 +906,142 @@ struct GuestbookViewer: View {
     } message: {
       Text("It is removed from the guest book for everyone.")
     }
-    .fullScreenCover(item: $editing) { item in
-      GuestbookComposer(draft: item).environmentObject(model)
+    .accessibilityAction(.escape) { close() }
+  }
+
+  // MARK: Pages
+
+  private func pages(width: CGFloat) -> some View {
+    let printWidth = max(120, width - GuestbookTokens.detailInset * 2)
+    return TabView(selection: $current) {
+      ForEach(entries) { item in
+        ZStack {
+          // A tap beside the print closes; on the print itself it does nothing.
+          Color.clear
+            .contentShape(Rectangle())
+            .onTapGesture { close() }
+            .accessibilityHidden(true)
+          PolaroidView(
+            note: item.note, author: item.author, hasPhoto: item.hasPhoto,
+            photo: item.photo, width: printWidth
+          )
+          .onTapGesture {}
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(label(for: item))
+        }
+        .tag(item.id)
+      }
+    }
+    .tabViewStyle(.page(indexDisplayMode: .never))
+  }
+
+  // MARK: Drag down to close
+
+  private var pullGesture: some Gesture {
+    DragGesture(minimumDistance: GuestbookTokens.detailDragSlop)
+      .onChanged { value in
+        guard !leaving else { return }
+        if !pulling {
+          guard !decided else { return }
+          decided = true
+          let move = value.translation
+          guard move.height > 0, move.height > abs(move.width) else { return }
+          pulling = true
+        }
+        pull = max(0, value.translation.height)
+        flick = value.predictedEndTranslation.height - value.translation.height
+      }
+      .updating($touching) { _, state, _ in
+        state = true
+      }
+  }
+
+  /// The finger is up (or the system took the touch away).
+  private func released(height: CGFloat) {
+    decided = false
+    guard pulling else { return }
+    pulling = false
+    guard !leaving else { return }
+    if pull > GuestbookTokens.detailDismissDistance || flick > GuestbookTokens.detailFlick {
+      leave(height: height)
+    } else {
+      // Carried by the hand: the spring with a little give.
+      withAnimation(reduceMotion ? Motion.fade : Motion.momentum) { pull = 0 }
     }
   }
 
-  private var topBar: some View {
-    HStack {
-      Button { dismiss() } label: {
-        Image(systemName: "xmark")
-          .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(Theme.text)
-          .frame(width: 44, height: 44)
-          .background(Theme.field, in: Circle())
-          .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+  /// The print goes on down and out; under Reduce Motion the viewer fades.
+  private func leave(height: CGFloat) {
+    leaving = true
+    withAnimation(.easeOut(duration: GuestbookTokens.detailLeave)) {
+      if reduceMotion {
+        shown = false
+      } else {
+        pull = height
       }
-      .buttonStyle(PressScaleStyle())
-      .accessibilityLabel("Close")
-
-      Spacer(minLength: 0)
-      Text("\(index + 1) / \(max(1, entries.count))")
-        .font(Fonts.medium(14))
-        .monospacedDigit()
-        .foregroundStyle(Theme.text)
-        .accessibilityLabel("Entry \(index + 1) of \(max(1, entries.count))")
-      Spacer(minLength: 0)
-      // Balances the close button so the counter stays centred.
-      Color.clear.frame(width: 44, height: 44)
+    } completion: {
+      finish()
     }
-    .padding(.horizontal, GuestbookTokens.chromeInset)
-    .padding(.top, GuestbookTokens.chromeInset)
+  }
+
+  /// ✕, a tap beside the print, VoiceOver's escape: a fade.
+  private func close() {
+    guard !leaving else { return }
+    leaving = true
+    withAnimation(Motion.fade) {
+      shown = false
+    } completion: {
+      finish()
+    }
+  }
+
+  private func finish() {
+    var quiet = Transaction()
+    quiet.disablesAnimations = true
+    withTransaction(quiet) { onClose() }
+  }
+
+  // MARK: Chrome
+
+  private var chrome: some View {
+    VStack(spacing: 12) {
+      Spacer(minLength: 0)
+      if let error {
+        Text(error)
+          .font(Fonts.body(14))
+          .foregroundStyle(Theme.textMuted)
+          .multilineTextAlignment(.center)
+          .padding(.horizontal, Theme.gutter)
+      }
+      HStack(spacing: GuestbookTokens.detailActionGap) {
+        if let entry { actions(entry) }
+        Text("\(index + 1) / \(max(1, entries.count))")
+          .font(Fonts.body(GuestbookTokens.detailCountFont))
+          .monospacedDigit()
+          .foregroundStyle(Theme.textMuted)
+          .frame(minWidth: GuestbookTokens.detailCountWidth)
+          .accessibilityLabel("Entry \(index + 1) of \(max(1, entries.count))")
+        GlassButton(icon: "xmark", label: "Close") { close() }
+      }
+      .disabled(busy)
+      .padding(.bottom, GuestbookTokens.detailActionsBottom)
+    }
+    .frame(maxWidth: .infinity)
   }
 
   @ViewBuilder private func actions(_ entry: GuestbookEntry) -> some View {
-    let canDelete = entry.mine || model.isHost
-    if canDelete {
-      HStack(spacing: GuestbookTokens.detailActionGap) {
-        if entry.mine, model.hasGuestbook {
-          actionButton("pencil", label: "Edit this entry") {
-            error = nil
-            editing = GuestbookDraft(picture: nil, editing: entry)
-          }
-        }
-        if canDelete {
-          actionButton("trash", label: "Delete this entry") {
-            error = nil
-            confirmDelete = true
-          }
-        }
+    if entry.mine, model.hasGuestbook {
+      GlassButton(icon: "pencil", label: "Edit this entry") {
+        error = nil
+        onEdit(entry)
       }
-      .disabled(busy)
-      .opacity(busy ? 0.5 : 1)
-      .padding(.bottom, GuestbookTokens.detailActionsBottom)
     }
-  }
-
-  private func actionButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(systemName: symbol)
-        .font(.system(size: 17, weight: .medium))
-        .foregroundStyle(Theme.text)
-        .frame(width: GuestbookTokens.detailButton, height: GuestbookTokens.detailButton)
-        .background(Theme.surfaceSubtle, in: Circle())
-        .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+    if entry.mine || model.isHost {
+      GlassButton(icon: "trash", label: "Delete this entry") {
+        error = nil
+        confirmDelete = true
+      }
     }
-    .buttonStyle(PressScaleStyle(scale: 0.9))
-    .accessibilityLabel(label)
   }
 
   private func label(for entry: GuestbookEntry) -> String {

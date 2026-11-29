@@ -53,7 +53,14 @@ import { PillButton } from '@/components/ui/pill-button';
 import { Screen } from '@/components/ui/screen';
 import { Spinner } from '@/components/ui/spinner';
 import { Body } from '@/components/ui/typography';
-import { Album as T, Colors, Glass as GlassTokens, MissionsCamera, Guestbook } from '@/constants/theme';
+import {
+  Album as T,
+  AlbumEndedNote,
+  Colors,
+  Glass as GlassTokens,
+  MissionsCamera,
+  Guestbook,
+} from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 import {
@@ -74,7 +81,7 @@ import { messageFor } from '@/lib/auth-errors';
 import { useMomentActions } from '@/hooks/use-moment-actions';
 import { useShotMissions } from '@/hooks/use-shot-missions';
 import { missionOf } from '@/lib/my-shots';
-import { countdownParts } from '@/lib/event-end';
+import { countdownParts, formatEndDate, formatEndTime } from '@/lib/event-end';
 import { endEvent, EventGoneError, subscribeToEventStatus } from '@/lib/events';
 import { canImport, importAllowance, importPhotos } from '@/lib/import-photos';
 import { inviteUrl } from '@/lib/invite';
@@ -730,6 +737,19 @@ export default function AlbumScreen() {
           {album.event.guestbook ? (
             <GuestbookTeaser eventId={album.event.id} style={styles.guestbook} />
           ) : null}
+          {/* Over, but a delayed reveal is still to come: said where the guest's
+              own photos are (the user, 2026-11-29). */}
+          {waiting && !running && endsAt ? (
+            <View style={styles.endedNote} accessibilityRole="text">
+              <Feather name="lock" size={AlbumEndedNote.icon} color={Colors.textMuted} />
+              <Body small color={Colors.textDim} style={styles.endedNoteText}>
+                {t('album.endedWaiting', {
+                  date: formatEndDate(new Date(endsAt)),
+                  time: formatEndTime(new Date(endsAt)),
+                })}
+              </Body>
+            </View>
+          ) : null}
           </>
         }
         ListEmptyComponent={
@@ -849,19 +869,8 @@ export default function AlbumScreen() {
               onPress={() => void addPhotos()}
             />
           ) : null}
-          {/* 1.3.0: the guest book — its own screen, open before and after the reveal. */}
-          {album.event.guestbook ? (
-            <GlassButton
-              icon="book-open"
-              accessibilityLabel={t('album.guestbook')}
-              onPress={() =>
-                router.push({
-                  pathname: '/(library)/guestbook/[id]',
-                  params: { id: album.event.id },
-                })
-              }
-            />
-          ) : null}
+          {/* No book button here (the user, 2026-11-29): the "Guest book" row
+              under the header is the way in. */}
           {menu}
         </View>
       </View>
@@ -1025,6 +1034,22 @@ const styles = StyleSheet.create({
   },
   grid: {
     gap: T.gap,
+  },
+  endedNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: AlbumEndedNote.gap,
+    marginHorizontal: AlbumEndedNote.marginX,
+    marginBottom: AlbumEndedNote.marginBottom,
+    paddingHorizontal: AlbumEndedNote.paddingX,
+    paddingVertical: AlbumEndedNote.paddingY,
+    borderRadius: AlbumEndedNote.radius,
+    borderWidth: 1,
+    borderColor: AlbumEndedNote.border,
+    backgroundColor: AlbumEndedNote.bg,
+  },
+  endedNoteText: {
+    flex: 1,
   },
   guestbook: {
     marginHorizontal: Guestbook.teaser.albumMarginX,

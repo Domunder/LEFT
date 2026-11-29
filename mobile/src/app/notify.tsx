@@ -16,7 +16,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 
-import { LockScreenMock, type MockNotification } from '@/components/ui/lock-screen-mock';
+import {
+  LockScreenMock,
+  NotificationBanners,
+  type MockNotification,
+} from '@/components/ui/lock-screen-mock';
 import { PermissionPrimer } from '@/components/ui/permission-primer';
 import { t } from '@/i18n';
 import { syncPush } from '@/lib/push';
@@ -63,8 +67,10 @@ export default function NotifyScreen() {
       busy={busy}
       onAllow={() => void allow()}
       laterLabel={t('auth.pushPrimerLater')}
-      onLater={() => router.back()}>
-      <LockScreenMock notifications={notifications} />
+      onLater={() => router.back()}
+      // Out of the display: larger than the phone (the user, 2026-11-29).
+      overlay={<NotificationBanners notifications={notifications} />}>
+      <LockScreenMock />
     </PermissionPrimer>
   );
 }

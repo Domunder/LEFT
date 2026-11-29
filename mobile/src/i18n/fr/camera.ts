@@ -22,9 +22,9 @@ export const camera: Translation<typeof source> = {
     other:
       'Ta pellicule est terminée. Les photos de tout le monde apparaîtront ensemble quand la pellicule sera développée. {count} photos sont encore en route.',
   },
-  developedIn: 'Développée dans',
+  developedIn: "Révélation dans",
   seeFilm: 'Voir où en est la pellicule',
-  backToMoments: 'Retour à tes moments',
+  backToMoments: "Retour à tes événements",
   permissionHeadline: 'LEFT a besoin de *ton appareil photo.*',
   permissionBody:
     'Il sert uniquement à prendre des photos pour cet événement. Rien n’est enregistré, et il n’y a pas de micro.',

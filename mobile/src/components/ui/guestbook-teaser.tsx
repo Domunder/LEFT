@@ -27,9 +27,12 @@ const T = Guestbook.teaser;
 
 export function GuestbookTeaser({
   eventId,
+  sampleCount,
   style,
 }: {
   eventId: string;
+  /** The sample album's book: nothing is loaded, this many entries are in it. */
+  sampleCount?: number;
   style?: StyleProp<ViewStyle>;
 }) {
   const router = useRouter();
@@ -37,6 +40,7 @@ export function GuestbookTeaser({
 
   useFocusEffect(
     useCallback(() => {
+      if (sampleCount !== undefined) return;
       let cancelled = false;
       loadGuestbook(eventId)
         .then((book) => {
@@ -48,14 +52,16 @@ export function GuestbookTeaser({
       return () => {
         cancelled = true;
       };
-    }, [eventId])
+    }, [eventId, sampleCount])
   );
 
-  if (entries === null) return null;
+  if (entries === null && sampleCount === undefined) return null;
 
-  const count = entries.length;
+  const count = sampleCount ?? entries?.length ?? 0;
   const line =
-    count === 0 ? t('album.guestbookTeaserEmpty') : t('album.guestbookTeaserCount', { count });
+    sampleCount !== undefined
+      ? t('album.guestbookTeaserSample')
+      : count === 0 ? t('album.guestbookTeaserEmpty') : t('album.guestbookTeaserCount', { count });
 
   return (
     <PressScale

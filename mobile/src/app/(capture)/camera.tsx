@@ -65,7 +65,14 @@ import { Image } from 'expo-image';
 import { useNetworkState } from 'expo-network';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Linking, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import {
+  Linking,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -92,6 +99,7 @@ import { CameraMock } from '@/components/ui/camera-mock';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
 import { PermissionPrimer } from '@/components/ui/permission-primer';
 import { EventCountdown } from '@/components/ui/event-countdown';
+import { EventCoverImage } from '@/components/ui/event-cover-image';
 import { FilmCamera, type FilmCameraRef } from '@/components/ui/film-camera';
 import { Glass, GlassButton } from '@/components/ui/glass';
 import { MissionArmedNote, MissionCapsule } from '@/components/ui/mission-chrome';
@@ -106,11 +114,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { em } from '@/components/ui/rich';
 import { Body, Display, Label } from '@/components/ui/typography';
 import { ZoomSelector } from '@/components/ui/zoom-selector';
-import { Camera as T, Glass as GlassTokens } from '@/constants/theme';
+import { Camera as T, Colors, Glass as GlassTokens, RollEmpty } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { useCameraSession } from '@/hooks/use-camera-session';
 import { t } from '@/i18n';
-import type { FilmLook } from '@/lib/events';
+import { revealAt, type FilmLook } from '@/lib/events';
 import type { Mission } from '@/lib/missions';
 import { latestShotThumb } from '@/lib/my-shots';
 import { at } from '@/lib/pair';
@@ -146,6 +154,7 @@ const PRIMER_PHOTO = require('@/assets/images/landing/mountains.jpg');
 export default function CameraScreen() {
   const router = useRouter();
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
+  const { height: windowHeight } = useWindowDimensions();
   const session = useCameraSession(eventId);
   const permission = useCameraPermission();
   const { requestPermission } = permission;
@@ -209,33 +218,59 @@ export default function CameraScreen() {
   }
 
   if (session.shotsLeft === 0) {
+    // Rebuilt 2026-11-29 (the user): the event's picture heads the screen, and
+    // what is counted down to is called the reveal. A live reveal has none to
+    // wait for — it counts to the end instead.
+    const reveal = revealAt(event);
     return (
-      <StateScreen onClose={leave} eyebrow={event.name}>
-        <Display size="md">{em(t('camera.lastPhotoHeadline'))}</Display>
-        <Body small>
-          {session.pending > 0
-            ? t('camera.rollEmptyBodyUploading', { count: session.pending })
-            : t('camera.rollEmptyBody')}
-        </Body>
-        <View style={styles.stateCountdown}>
-          <Label small>{t('camera.developedIn')}</Label>
-          <EventCountdown endsAt={event.ends_at} />
-        </View>
-        <View style={styles.stateActions}>
-          {/* The album's "developing" state: the count so far, and the host's "develop now". */}
-          <PillButton
-            label={t('camera.seeFilm')}
-            icon="arrow-right"
-            onPress={() =>
-              router.replace({
-                pathname: '/(library)/album/[id]',
-                params: { id: event.id },
-              })
-            }
+      <View style={styles.emptyRoot}>
+        <View style={[styles.emptyCover, { height: windowHeight * RollEmpty.coverShare }]}>
+          <EventCoverImage event={event} />
+          <LinearGradient
+            colors={RollEmpty.shade.colors}
+            locations={RollEmpty.shade.locations}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
           />
-          <PillButton label={t('camera.backToMoments')} variant="secondary" onPress={leave} />
         </View>
-      </StateScreen>
+        <Screen transparent>
+          <View style={styles.stateHeader}>
+            <CircleIconButton
+              glass
+              icon="x"
+              accessibilityLabel={t('camera.backToMoments')}
+              onPress={leave}
+            />
+          </View>
+          <View style={styles.emptyBody}>
+            <Label>{event.name}</Label>
+            <Display size="md">{em(t('camera.lastPhotoHeadline'))}</Display>
+            <Body small>
+              {session.pending > 0
+                ? t('camera.rollEmptyBodyUploading', { count: session.pending })
+                : t('camera.rollEmptyBody')}
+            </Body>
+            <View style={styles.emptyReveal}>
+              <Label small>{reveal ? t('camera.developedIn') : t('album.endsIn')}</Label>
+              <EventCountdown endsAt={(reveal ?? new Date(event.ends_at)).toISOString()} large />
+            </View>
+          </View>
+          <View style={styles.emptyActions}>
+            {/* The album's gallery: the count so far, and the host's "develop now". */}
+            <PillButton
+              label={t('camera.seeFilm')}
+              icon="arrow-right"
+              onPress={() =>
+                router.replace({
+                  pathname: '/(library)/album/[id]',
+                  params: { id: event.id },
+                })
+              }
+            />
+            <PillButton label={t('camera.backToMoments')} variant="secondary" onPress={leave} />
+          </View>
+        </Screen>
+      </View>
     );
   }
 
@@ -1032,6 +1067,31 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     gap: T.state.gap,
+  },
+  emptyRoot: {
+    flex: 1,
+    backgroundColor: Colors.bg,
+  },
+  emptyCover: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  // The copy stands low, where the picture has gone into the page.
+  emptyBody: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    gap: RollEmpty.gap,
+  },
+  emptyReveal: {
+    marginTop: RollEmpty.blockGap - RollEmpty.gap,
+    gap: RollEmpty.revealGap,
+  },
+  emptyActions: {
+    marginTop: RollEmpty.blockGap,
+    marginBottom: RollEmpty.bottom,
+    gap: RollEmpty.buttonGap,
   },
   stateCountdown: {
     marginTop: T.state.blockGap - T.state.gap,

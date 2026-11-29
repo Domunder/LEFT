@@ -469,13 +469,13 @@ private struct GlassControl: View {
   var body: some View {
     Button(action: action) {
       Image(systemName: symbol)
-        .font(.system(size: 17, weight: .regular))
+        .font(.system(size: ButtonTokens.glassIcon, weight: .regular))
         .foregroundStyle(tint)
         .rotationEffect(tilt)
         .frame(width: CameraTokens.controlSize, height: CameraTokens.controlSize)
         .glass(Circle(), interactive: true)
     }
-    .buttonStyle(PressScaleStyle(scale: 0.9))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.glass))
     .accessibilityLabel(label)
   }
 }
@@ -506,7 +506,7 @@ private struct LastShotTile: View {
       .glass(RoundedRectangle(cornerRadius: CameraTokens.tileRadius, style: .continuous), interactive: true)
       .clipShape(RoundedRectangle(cornerRadius: CameraTokens.tileRadius, style: .continuous))
     }
-    .buttonStyle(PressScaleStyle(scale: 0.92))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.glass))
     .accessibilityLabel("Your photos")
     .accessibilityHint("Shows the photos you have taken")
   }

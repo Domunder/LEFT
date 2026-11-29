@@ -21,7 +21,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { LockScreenMock as T } from '@/constants/theme';
+import { LockScreenMock as T, NotificationPop as P } from '@/constants/theme';
 import { FontFamily } from '@/constants/typography';
 import { locale } from '@/i18n';
 
@@ -36,7 +36,7 @@ export type MockNotification = {
   when: string;
 };
 
-export function LockScreenMock({ notifications }: { notifications: MockNotification[] }) {
+export function LockScreenMock({ notifications = [] }: { notifications?: MockNotification[] }) {
   const tag = locale();
   const date = useMemo(
     () =>
@@ -63,7 +63,30 @@ export function LockScreenMock({ notifications }: { notifications: MockNotificat
   );
 }
 
-function Banner({ index, notification }: { index: number; notification: MockNotification }) {
+/**
+ * The same banners at real size, for outside the phone: the notification
+ * screen lays them over its stage, wider than the phone, so they stand out of
+ * the display (2026-11-29, the user).
+ */
+export function NotificationBanners({ notifications }: { notifications: MockNotification[] }) {
+  return (
+    <View style={pop.root}>
+      {notifications.map((notification, i) => (
+        <Banner key={i} index={i} notification={notification} popped />
+      ))}
+    </View>
+  );
+}
+
+function Banner({
+  index,
+  notification,
+  popped = false,
+}: {
+  index: number;
+  notification: MockNotification;
+  popped?: boolean;
+}) {
   const reduceMotion = useReducedMotion();
   /** 0 = not there yet, 1 = in place. */
   const arrived = useSharedValue(0);
@@ -92,16 +115,16 @@ function Banner({ index, notification }: { index: number; notification: MockNoti
   );
 
   return (
-    <Animated.View style={[styles.banner, style]}>
-      <Image source={APP_ICON} style={styles.icon} />
+    <Animated.View style={[styles.banner, popped && pop.banner, style]}>
+      <Image source={APP_ICON} style={[styles.icon, popped && pop.icon]} />
       <View style={styles.text}>
         <View style={styles.titleRow}>
-          <Text style={styles.title} numberOfLines={1}>
+          <Text style={[styles.title, popped && pop.title]} numberOfLines={1}>
             {notification.title}
           </Text>
-          <Text style={styles.when}>{notification.when}</Text>
+          <Text style={[styles.when, popped && pop.when]}>{notification.when}</Text>
         </View>
-        <Text style={styles.body} numberOfLines={2}>
+        <Text style={[styles.body, popped && pop.body]} numberOfLines={2}>
           {notification.body}
         </Text>
       </View>
@@ -175,5 +198,37 @@ const styles = StyleSheet.create({
     fontSize: T.banner.bodySize,
     lineHeight: T.banner.bodySize * T.banner.bodyLeading,
     color: T.text,
+  },
+});
+
+const pop = StyleSheet.create({
+  root: {
+    alignSelf: 'stretch',
+    gap: P.gap,
+    paddingHorizontal: P.inset,
+  },
+  banner: {
+    gap: P.iconGap,
+    padding: P.padding,
+    borderRadius: P.radius,
+    backgroundColor: P.bg,
+    borderWidth: 1,
+    borderColor: P.border,
+    ...P.shadow,
+  },
+  icon: {
+    width: P.icon,
+    height: P.icon,
+    borderRadius: P.iconRadius,
+  },
+  title: {
+    fontSize: P.titleSize,
+  },
+  when: {
+    fontSize: P.whenSize,
+  },
+  body: {
+    fontSize: P.bodySize,
+    lineHeight: P.bodySize * P.bodyLeading,
   },
 });

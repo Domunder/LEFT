@@ -1407,6 +1407,8 @@ export const PermissionPrimer = {
   /** The phone's width as a share of the stage's, and its ceiling. */
   phoneShare: 0.74,
   phoneMaxWidth: 300,
+  /** Where an overlay (the notifications) starts, down the phone, in phone widths. */
+  overlayAt: 0.6,
   /** The phone's lower part going into the page. */
   fade: {
     share: 0.42,
@@ -1886,6 +1888,9 @@ export const Camera = {
     /** From this many shots down the numeral warms, as a film counter's last frames do. */
     lowAt: 3,
     lowColor: 'rgba(240,180,120,0.95)',
+    /** The very last frame is red (the user, 2026-11-29: orange was not enough). */
+    lastAt: 1,
+    lastColor: '#ff5a4d',
     /**
      * A changed digit rolls: the old one rises out, the new one rises in from
      * below — the clip's `.numericText()` transition, with its spring
@@ -3105,3 +3110,168 @@ export const MissionsCamera = {
     statusLift: 64,
   },
 } as const;
+
+/**
+ * The Missions screen while missions are off (2026-11-29): the top of an
+ * iPhone rising from below, and one mission popping out of it, wider than the
+ * phone (`components/ui/mission-phone.tsx`). Not seen on a device.
+ */
+export const MissionPhone = {
+  /** The stage's height as a share of the window's, and its floor. */
+  stageShare: 0.46,
+  stageMin: 300,
+  /** Copy and button -> the stage. */
+  stageGap: 30,
+  /** The phone's width as a share of the stage's, and its ceiling. */
+  width: 0.62,
+  maxWidth: 280,
+  /** Room above the phone: the note's tilt and shadow need none of the phone's. */
+  top: 10,
+  /** The rise: how far below it starts, as a share of the stage's height. */
+  travel: 0.7,
+  delayMs: 140,
+  spring: { dampingRatio: 0.9, duration: 1000 },
+  fadeInBy: 3,
+  /** Reduced motion: a fade in place. */
+  fadeMs: 380,
+  fade: {
+    share: 0.42,
+    colors: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.82)', '#101010'],
+    locations: [0, 0.6, 1],
+  },
+  /** "Next photo: the best dancer", out in front of the screen. */
+  note: {
+    /** Wider than the phone: a multiple of the phone's width. */
+    width: 1.42,
+    /** But never closer than this to the stage's side edges. */
+    edge: 0,
+    /** Its top edge, down the phone, as a share of the phone's width. */
+    at: 0.52,
+    tilt: -3,
+    /** It starts small and a little lower, inside the screen. */
+    fromScale: 0.55,
+    rise: 26,
+    fadeInBy: 2.5,
+    delayMs: 900,
+    /** The one bounce on this screen: it jumps out. */
+    spring: { dampingRatio: 0.58, duration: 620 },
+    paddingY: 12,
+    paddingLeft: 12,
+    paddingRight: 18,
+    gap: 12,
+    radius: 22,
+    bg: '#1d1d1d',
+    border: 'rgba(255,255,255,0.14)',
+    color: '#f0ede8',
+    fontFamily: 'Inter_500Medium',
+    fontSize: 16,
+    lineHeight: 22,
+    iconTile: 34,
+    iconSize: 16,
+    iconBg: '#f0ede8',
+    iconColor: '#101010',
+    shadow: Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOpacity: 0.55,
+        shadowRadius: 22,
+        shadowOffset: { width: 0, height: 14 },
+      },
+      default: { elevation: 12 },
+    }),
+  },
+} as const;
+
+/**
+ * The notifications standing out of the phone on the notification screen
+ * (2026-11-29, the user: "make them come out of the iPhone, bigger"): drawn at
+ * real size over the stage, wider than the phone. Not seen on a device.
+ */
+export const NotificationPop = {
+  gap: 10,
+  padding: 14,
+  radius: 22,
+  bg: '#262626',
+  border: 'rgba(255,255,255,0.12)',
+  icon: 42,
+  iconRadius: 10,
+  iconGap: 12,
+  titleSize: 15,
+  whenSize: 12,
+  bodySize: 14.5,
+  bodyLeading: 1.32,
+  /** Room at the stage's sides, for the shadow. */
+  inset: 2,
+  shadow: Platform.select({
+    ios: {
+      shadowColor: '#000',
+      shadowOpacity: 0.5,
+      shadowRadius: 18,
+      shadowOffset: { width: 0, height: 10 },
+    },
+    default: { elevation: 10 },
+  }),
+} as const;
+
+/** An empty guest book's wall with sample prints taped to it (`guestbook-wall.tsx`). */
+export const GuestbookWall = {
+  /** Height over width. */
+  aspect: 0.92,
+  radius: 22,
+  /** A white wall lit from above. */
+  colors: ['#f7f5f0', '#efece5', '#dedad1'],
+  locations: [0, 0.55, 1],
+  /** A little darker towards the sides, as a wall is away from the lamp. */
+  corner: { colors: ['rgba(60,52,40,0.10)', 'rgba(60,52,40,0)', 'rgba(60,52,40,0.08)'] },
+  /** Each print: left and top edge and width as shares of the wall, its tilt, the tape's own. */
+  spots: [
+    { x: 0.05, y: 0.08, width: 0.36, tilt: -5, tape: 3 },
+    { x: 0.44, y: 0.05, width: 0.26, tilt: 3, tape: -6 },
+    { x: 0.6, y: 0.4, width: 0.35, tilt: 5, tape: -2 },
+    { x: 0.27, y: 0.56, width: 0.27, tilt: -3, tape: 5 },
+  ],
+  tape: {
+    /** In print widths. */
+    width: 0.36,
+    height: 0.1,
+    /** How much of the strip stands above the print's top edge. */
+    over: 0.45,
+    color: 'rgba(222,208,170,0.82)',
+  },
+  /** Wall -> copy -> button. */
+  gap: 22,
+} as const;
+
+/** "That was your last photo" (rebuilt 2026-11-29, the user): the event's picture on top. */
+export const RollEmpty = {
+  /** The picture's height as a share of the screen's. */
+  coverShare: 0.5,
+  shade: {
+    colors: ['rgba(16,16,16,0.25)', 'rgba(16,16,16,0.1)', 'rgba(16,16,16,0.86)', '#101010'],
+    locations: [0, 0.3, 0.82, 1],
+  },
+  gap: 14,
+  /** Copy -> the reveal block -> the buttons. */
+  blockGap: 26,
+  revealGap: 8,
+  buttonGap: 12,
+  bottom: 8,
+  /** The countdown, larger than the camera's. */
+  countdown: { valueSize: 40, unitSize: 13, gap: 14, unitGap: 4 },
+} as const;
+
+/** The note in the album after the end, while a delayed reveal is still to come. */
+export const AlbumEndedNote = {
+  icon: 15,
+  gap: 10,
+  marginX: 16,
+  marginBottom: 18,
+  paddingX: 14,
+  paddingY: 12,
+  radius: 16,
+  bg: 'rgba(255,255,255,0.06)',
+  border: 'rgba(255,255,255,0.1)',
+} as const;
+
+/** The invitation's picture on its row in Event settings. */
+export const SettingsThumb = { size: 40, radius: 9 } as const;

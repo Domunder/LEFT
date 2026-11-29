@@ -896,6 +896,20 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
   checked over HTTP against the local stack. Likeliest compile errors: the
   larger view builders in `Screens.swift` (`NameScreen`, `AlbumView`) and
   `Guestbook.swift`'s picker and composer.
+- **The app’s look, buttons and gestures in the clip (2026-11-29, the user),
+  never compiled:** one set of buttons in `Theme.swift` (`PillButtonStyle`,
+  `CircleIconButton`, `GlassButton`, `PressScaleStyle` — scale on
+  touch-down); the gallery and album have the app’s hero header and tiles;
+  polaroids are written in Caveat (`Fonts/Caveat_500Medium.ttf`,
+  `Caveat_400Regular.ttf`, in `UIAppFonts`, about 515 KB, system serif as
+  the fallback); `Theme.gutter` is 28. The guest book’s entry viewer is an
+  overlay with sideways paging, **drag down to close** (a simultaneous
+  `DragGesture` that picks its axis once per touch) and the left-edge swipe;
+  sheets are native `.sheet`s on the app’s surface; `EdgeSwipeBack` is on
+  the guest book, the composer and the developing screen too — **its 24 pt
+  strip takes the taps on the left 16 pt of the left tile column**. Photos
+  already shared one `PhotoViewer`. Likeliest compile errors:
+  `GuestbookViewer.pullGesture`, `HeroActions`, `PillButtonStyle`.
 - **Swift sources must be saved as UTF-8.** `LEFTClipActivity.swift` was once
   saved through a Windows codepage and showed "itâ€™s" on the Lock Screen.
 - **Live Activity (2026-11-18, the user: "stay in the notifications so I can
@@ -1407,6 +1421,31 @@ The screens are **not seen on a device**; a real purchase never ran.
 - **The Missions screen explains itself once:** while missions are off, the
   header's switch and intro line are hidden and the empty state's text and
   "Switch on" are the only ones.
+- **Missions off shows a mock** (2026-11-29, the user):
+  `components/ui/mission-phone.tsx` under the copy and "Switch on" — the top
+  of an iPhone rising from the bottom edge like Landing's, the event's own
+  name, look and roll in `CameraMock` over a dance floor, and one mission
+  ("Next photo: the best dancer", `missions.mockMission`) popping out on a
+  bouncy spring, wider than the phone and a little askew. Tokens
+  `MissionPhone`; the icon tile is gone. **Not seen on a device.**
+- **Eight changes of 2026-11-29 (the user), none seen on a device:**
+  the notification screen’s headline is "Don’t miss *the reveal.*" and its
+  banners stand **outside the phone**, at real size and wider than it
+  (`NotificationBanners`, `PermissionPrimer`’s `overlay`, tokens
+  `NotificationPop`); Event settings’ "Invitation image" row shows the
+  picture as a small thumbnail; an empty guest book shows a **white wall with
+  four sample prints taped to it** (`guestbook-wall.tsx`,
+  `constants/sample-guestbook.ts`, tokens `GuestbookWall`); the roll
+  counter is **red at 1 left** (`lastColor`; orange from 3 — the clip still
+  only warms); "That was your last photo" is rebuilt with the event’s picture
+  on top, a larger countdown under "Reveal in" (to `revealAt()`; a live
+  reveal counts to the end) and "Back to your events" (`backToMoments`’s
+  text in all five languages; tokens `RollEmpty`); after the end of a delayed
+  film the album says so in a note above the photos (`album.endedWaiting`);
+  **the book button left the album’s top bar** — the "Guest book" row is the
+  way in; the sample album has a sample guest book (the guest book route
+  with id `sample`: bundled entries, `GuestbookViewer`’s `readOnly`,
+  `GuestbookTeaser`’s `sampleCount`).
 - **A push to the host when a guest joins** (2026-11-28, the user: only
   outside the app). Migration `20261128070000_join_notifications.sql`: an
   outbox of its own, `join_notices`, written by a trigger on `event_members`

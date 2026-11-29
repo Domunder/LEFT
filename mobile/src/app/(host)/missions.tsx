@@ -47,7 +47,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { RefreshControl, ScrollView } from 'react-native-gesture-handler';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -78,7 +78,9 @@ import { useToast } from '@/components/ui/toast-host';
 import { Body, Caption, Display, Label } from '@/components/ui/typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollEdged } from '@/components/ui/scroll-edge';
-import { Colors, MissionsEditor as T, Press, ScrollEdge as Edge, Springs } from '@/constants/theme';
+import { Colors, MissionPhone as Mock, MissionsEditor as T, Press, ScrollEdge as Edge, Springs } from '@/constants/theme';
+import { MissionPhone } from '@/components/ui/mission-phone';
+import type { RollSize } from '@/lib/roll';
 import { Typography } from '@/constants/typography';
 import { getSession } from '@/lib/auth';
 import { messageFor } from '@/lib/auth-errors';
@@ -162,6 +164,9 @@ function describeWriteError(e: unknown): string {
 
 export default function MissionsScreen() {
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  /** The missions-off picture's width: the column's, measured. */
+  const [stageWidth, setStageWidth] = useState(0);
   const toast = useToast();
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
 
@@ -640,10 +645,9 @@ export default function MissionsScreen() {
 
           {!missionsOn ? (
             // -------------------------------------------------------------- off
-            <View style={styles.empty}>
-              <View style={styles.emptyTile}>
-                <Feather name="target" size={T.empty.iconSize} color={Colors.textMuted} />
-              </View>
+            <View
+              style={styles.empty}
+              onLayout={(e) => setStageWidth(Math.round(e.nativeEvent.layout.width))}>
               <Display size="xxs" style={styles.emptyHeadline}>
                 {t('missions.offHeadline')}
               </Display>
@@ -664,6 +668,23 @@ export default function MissionsScreen() {
                   onPress={() => void changePerGuest(MISSIONS_PER_GUEST_DEFAULT)}
                   style={styles.emptyButton}
                 />
+              ) : null}
+              {/* The camera with a mission jumping out of it; it runs down to the
+                  screen's bottom edge, through the list's bottom padding. */}
+              {stageWidth > 0 ? (
+                <View
+                  style={{
+                    marginTop: Mock.stageGap,
+                    marginBottom: -Math.max(T.paddingBottom, Edge.bottom),
+                  }}>
+                  <MissionPhone
+                    width={stageWidth}
+                    height={Math.max(Mock.stageMin, Math.round(window.height * Mock.stageShare))}
+                    look={event.look}
+                    name={event.name}
+                    rollSize={event.roll_size as RollSize}
+                  />
+                </View>
               ) : null}
             </View>
           ) : (
@@ -960,19 +981,9 @@ const styles = StyleSheet.create({
     marginBottom: T.sectionGap,
   },
   empty: {
+    alignSelf: 'stretch',
     alignItems: 'center',
     paddingTop: T.empty.paddingTop,
-  },
-  emptyTile: {
-    width: T.empty.iconTile,
-    height: T.empty.iconTile,
-    borderRadius: T.card.radius,
-    borderWidth: 1,
-    borderColor: T.card.border,
-    backgroundColor: T.card.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: T.empty.iconGap,
   },
   emptyHeadline: {
     marginBottom: T.empty.copyGap,

@@ -21,9 +21,9 @@ export const camera: Translation<typeof source> = {
     other:
       'Tu carrete se ha acabado. Las fotos de todos aparecerán juntas cuando se revele el carrete. {count} fotos siguen en camino.',
   },
-  developedIn: 'Se revela en',
+  developedIn: "Revelado en",
   seeFilm: 'Ver cómo va el carrete',
-  backToMoments: 'Volver a tus momentos',
+  backToMoments: "Volver a tus eventos",
   permissionHeadline: 'LEFT necesita *tu cámara.*',
   permissionBody:
     'Solo se usa para hacer fotos de este evento. No se graba nada y no hay micrófono.',

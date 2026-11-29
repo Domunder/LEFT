@@ -27,7 +27,7 @@ export const auth: Translation<typeof source> = {
   legalUpdated: 'Dernière mise à jour : {date}',
   pushChannel: 'Tes événements',
   // 1.3.0 · the screen in front of the notification dialog (app/notify.tsx)
-  pushPrimerHeadline: "Sache quand *c’est développé.*",
+  pushPrimerHeadline: "Ne rate pas *la révélation.*",
   pushPrimerBodyHost: "LEFT te prévient quand des invités arrivent et quand les photos sont développées. Rien d’autre.",
   pushPrimerBodyGuest: "LEFT te prévient une heure avant la fin et quand les photos sont développées. Rien d’autre.",
   pushPrimerAllow: "Activer les notifications",

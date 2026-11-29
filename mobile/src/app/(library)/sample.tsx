@@ -24,11 +24,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlbumHero } from '@/components/ui/album-hero';
 import { Glass, GlassButton } from '@/components/ui/glass';
+import { GuestbookTeaser } from '@/components/ui/guestbook-teaser';
 import { PhotoTile, useTileRegistry } from '@/components/ui/photo-tile';
 import { PhotoViewer, type Rect, type ViewerPhoto } from '@/components/ui/photo-viewer';
 import { Body } from '@/components/ui/typography';
 import { SAMPLE_ALBUM, SAMPLE_PEOPLE } from '@/constants/sample-album';
-import { Album as T, Colors, Table } from '@/constants/theme';
+import { SAMPLE_BOOK_ID, SAMPLE_GUESTBOOK } from '@/constants/sample-guestbook';
+import { Album as T, Colors, Guestbook, Table } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 
@@ -92,6 +94,7 @@ export default function SampleAlbumScreen() {
           // The row is not laid out yet; the viewer then closes with a fade.
         }}
         ListHeaderComponent={
+          <>
           <AlbumHero
             title={t('library.sampleName')}
             photoCount={count}
@@ -107,6 +110,13 @@ export default function SampleAlbumScreen() {
               </Glass>
             }
           />
+          {/* A sample guest book too, where a real album has its own. */}
+          <GuestbookTeaser
+            eventId={SAMPLE_BOOK_ID}
+            sampleCount={SAMPLE_GUESTBOOK.length}
+            style={styles.guestbook}
+          />
+          </>
         }
         renderItem={({ item, index }) => (
           <PhotoTile
@@ -206,6 +216,11 @@ const styles = StyleSheet.create({
     marginTop: T.hero.actionsGap,
     paddingHorizontal: N.paddingX,
     paddingVertical: N.paddingY,
+  },
+  guestbook: {
+    marginHorizontal: Guestbook.teaser.albumMarginX,
+    marginTop: Guestbook.teaser.albumMarginTop,
+    marginBottom: Guestbook.teaser.albumMarginBottom,
   },
   badge: {
     height: Table.pile.badge.height,

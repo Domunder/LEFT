@@ -210,7 +210,7 @@ private struct SheetBody<Rows: View>: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        Headline(plain: plain, emphasis: emphasis, size: 30)
+        Headline(plain: plain, emphasis: emphasis, size: SheetTokens.headline)
         Text(lede)
           .font(Fonts.body(14))
           .foregroundStyle(Theme.textMuted)
@@ -225,9 +225,9 @@ private struct SheetBody<Rows: View>: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .background(Theme.card.ignoresSafeArea())
+    // The system's sheet on the app's surface: swipe down dismisses.
     .presentationDetents([.medium, .large])
-    .presentationDragIndicator(.visible)
-    .presentationBackground(Theme.card)
+    .sheetSurface()
   }
 }
 
@@ -268,7 +268,7 @@ private struct MissionRow<Trailing: View>: View {
       .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.hairline, lineWidth: 1))
       .contentShape(Rectangle())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.98))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.card))
   }
 }
 
@@ -292,7 +292,7 @@ private struct PlainRow<Trailing: View>: View {
       .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.hairline, lineWidth: 1))
       .contentShape(Rectangle())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.98))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.card))
     .accessibilityLabel(text)
   }
 }
@@ -367,20 +367,9 @@ struct NameList<Field: View>: View {
       .overlay(Capsule().stroke(selected ? Theme.text : Theme.hairlineStrong, lineWidth: 1))
       .contentShape(Capsule())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.97))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.pill))
     .disabled(model.busy)
     .accessibilityLabel(label)
     .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-}
-
-/// Gives on press-in, like the app's `PressScale`.
-struct PressScaleStyle: ButtonStyle {
-  var scale: CGFloat = 0.95
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed ? scale : 1)
-      .animation(.spring(response: 0.2, dampingFraction: 1), value: configuration.isPressed)
   }
 }

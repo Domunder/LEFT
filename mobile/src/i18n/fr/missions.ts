@@ -55,6 +55,9 @@ export const missions: Translation<typeof source> = {
     'Donne à chaque invité une petite mission photo. Tu peux modifier la liste avant le début de l’événement.',
   switchingOn: 'Activation…',
   switchOn: 'Activer les missions',
+  /** The mission shown on the mock camera while missions are off. */
+  mockMission: 'le meilleur danseur',
+  mockA11y: 'L’appareil photo de LEFT avec une mission : prochaine photo, le meilleur danseur.',
   guests: 'Invités',
   guestsA11y: 'Invités. {status}',
   guestsHint: 'Affiche tout le monde et permet d’ajouter un nom',

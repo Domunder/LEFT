@@ -16,7 +16,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Camera } from '@/constants/theme';
+import { Camera, RollEmpty } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 import { countdownParts } from '@/lib/event-end';
@@ -24,9 +24,11 @@ import { countdownParts } from '@/lib/event-end';
 type EventCountdownProps = {
   /** `events.ends_at`. */
   endsAt: string;
+  /** The "last photo" screen's size: read from across the room. */
+  large?: boolean;
 };
 
-export function EventCountdown({ endsAt }: EventCountdownProps) {
+export function EventCountdown({ endsAt, large = false }: EventCountdownProps) {
   const end = new Date(endsAt);
   const [parts, setParts] = useState(() => countdownParts(end));
 
@@ -48,18 +50,28 @@ export function EventCountdown({ endsAt }: EventCountdownProps) {
 
   return (
     <View
-      style={styles.root}
+      style={[styles.root, large && styles.rootLarge]}
       accessible
       accessibilityRole="text"
       accessibilityLabel={t('camera.countdownA11y', {
         time: `${parts[0].value} ${parts[0].unit}, ${parts[1].value} ${parts[1].unit}`,
       })}>
       {parts.map((part, index) => (
-        <View key={part.unit} style={styles.unit}>
-          <Text style={[styles.value, { color: Camera.countdown.valueColor[index] }]}>
+        <View key={part.unit} style={[styles.unit, large && styles.unitLarge]}>
+          <Text
+            style={[
+              styles.value,
+              large && styles.valueLarge,
+              { color: Camera.countdown.valueColor[index] },
+            ]}>
             {part.value}
           </Text>
-          <Text style={[styles.suffix, { color: Camera.countdown.unitColor[index] }]}>
+          <Text
+            style={[
+              styles.suffix,
+              large && styles.suffixLarge,
+              { color: Camera.countdown.unitColor[index] },
+            ]}>
             {part.unit}
           </Text>
         </View>
@@ -85,5 +97,18 @@ const styles = StyleSheet.create({
   suffix: {
     ...Typography.countdownUnit,
     fontSize: Camera.countdown.unitSize,
+  },
+  rootLarge: {
+    gap: RollEmpty.countdown.gap,
+  },
+  unitLarge: {
+    gap: RollEmpty.countdown.unitGap,
+  },
+  valueLarge: {
+    fontSize: RollEmpty.countdown.valueSize,
+    lineHeight: RollEmpty.countdown.valueSize * 1.1,
+  },
+  suffixLarge: {
+    fontSize: RollEmpty.countdown.unitSize,
   },
 });

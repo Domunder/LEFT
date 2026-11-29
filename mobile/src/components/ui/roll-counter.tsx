@@ -42,7 +42,8 @@ const TRAVEL = Typography.shotCount.lineHeight! * T.roll.travel;
 export function RollCounter({ shotsLeft }: { shotsLeft: number | null }) {
   const unlimited = shotsLeft === null;
   const low = !unlimited && shotsLeft <= T.lowAt;
-  const color = low ? T.lowColor : Colors.text;
+  const last = !unlimited && shotsLeft <= T.lastAt;
+  const color = last ? T.lastColor : low ? T.lowColor : Colors.text;
 
   const reduceMotion = useReducedMotion();
   const [shown, setShown] = useState({ now: label(shotsLeft), before: label(shotsLeft) });

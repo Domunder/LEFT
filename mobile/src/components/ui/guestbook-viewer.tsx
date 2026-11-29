@@ -54,6 +54,7 @@ export function GuestbookViewer({
   entries,
   index,
   isHost,
+  readOnly = false,
   onClose,
   onDelete,
   onEdit,
@@ -63,6 +64,8 @@ export function GuestbookViewer({
   /** The entry to open on; null keeps the viewer closed. */
   index: number | null;
   isHost: boolean;
+  /** The sample book: nothing to edit, delete or report. */
+  readOnly?: boolean;
   onClose: () => void;
   onDelete: (entry: GuestbookEntry) => void;
   /** The author changes their words. */
@@ -82,6 +85,7 @@ export function GuestbookViewer({
             entries={entries}
             start={Math.min(index, entries.length - 1)}
             isHost={isHost}
+            readOnly={readOnly}
             onClose={onClose}
             onDelete={onDelete}
             onEdit={onEdit}
@@ -97,6 +101,7 @@ function Pages({
   entries,
   start,
   isHost,
+  readOnly = false,
   onClose,
   onDelete,
   onEdit,
@@ -105,6 +110,8 @@ function Pages({
   entries: GuestbookEntry[];
   start: number;
   isHost: boolean;
+  /** The sample book: nothing to edit, delete or report. */
+  readOnly?: boolean;
   onClose: () => void;
   onDelete: (entry: GuestbookEntry) => void;
   onEdit: (entry: GuestbookEntry) => void;
@@ -190,14 +197,14 @@ function Pages({
       </GestureDetector>
 
       <Animated.View style={[styles.actions, scrim]} pointerEvents="box-none">
-        {shown.mine ? (
+        {!readOnly && shown.mine ? (
           <GlassButton
             icon="edit-2"
             accessibilityLabel={t('album.guestbookEditA11y')}
             onPress={() => onEdit(shown)}
           />
         ) : null}
-        {shown.mine || isHost ? (
+        {readOnly ? null : shown.mine || isHost ? (
           <GlassButton
             icon="trash-2"
             accessibilityLabel={t('album.guestbookDeleteA11y')}

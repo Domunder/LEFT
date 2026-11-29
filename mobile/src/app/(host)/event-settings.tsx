@@ -38,7 +38,8 @@ import { TextField } from '@/components/ui/text-field';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { Body, Caption, Display } from '@/components/ui/typography';
 import { lookName } from '@/constants/looks';
-import { Colors, EventSettings as T, Press } from '@/constants/theme';
+import { Colors, EventSettings as T, Press, SettingsThumb } from '@/constants/theme';
+import { EventCoverImage } from '@/components/ui/event-cover-image';
 import { Typography } from '@/constants/typography';
 import { t, type TKey } from '@/i18n';
 import { messageFor } from '@/lib/auth-errors';
@@ -236,6 +237,12 @@ export default function EventSettingsScreen() {
             <Row
               icon="image"
               label={t('host.settingsInvitation')}
+              // The picture itself, small, where the other rows say their value.
+              trailing={
+                <View style={styles.thumb}>
+                  <EventCoverImage event={event} />
+                </View>
+              }
               onPress={() =>
                 router.push({ pathname: '/(host)/cover', params: { eventId: event.id } })
               }
@@ -275,11 +282,13 @@ type RowProps = {
   label: string;
   value?: string;
   disabled?: boolean;
+  /** Stands before the chevron. */
+  trailing?: React.ReactNode;
   onPress: () => void;
 };
 
 /** One setting: what it is, what it is now, and the way to its screen. */
-function Row({ icon, label, value, disabled = false, onPress }: RowProps) {
+function Row({ icon, label, value, disabled = false, trailing, onPress }: RowProps) {
   return (
     <PressScale
       accessibilityRole="button"
@@ -298,6 +307,7 @@ function Row({ icon, label, value, disabled = false, onPress }: RowProps) {
           </Text>
         ) : null}
       </View>
+      {trailing}
       {disabled ? null : (
         <Feather name="chevron-right" size={T.rowIcon} color={Colors.textFaint} />
       )}
@@ -357,5 +367,12 @@ const styles = StyleSheet.create({
   },
   note: {
     marginTop: T.noteTop,
+  },
+  thumb: {
+    width: SettingsThumb.size,
+    height: SettingsThumb.size,
+    borderRadius: SettingsThumb.radius,
+    overflow: 'hidden',
+    backgroundColor: Colors.surfaceSubtle,
   },
 });

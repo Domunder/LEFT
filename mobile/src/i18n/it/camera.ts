@@ -21,9 +21,9 @@ export const camera: Translation<typeof source> = {
     other:
       'Il tuo rullino è finito. Le foto di tutti appariranno insieme quando il rullino sarà sviluppato. {count} foto sono ancora in arrivo.',
   },
-  developedIn: 'Sviluppo tra',
+  developedIn: "Rivelazione tra",
   seeFilm: 'Guarda come va il rullino',
-  backToMoments: 'Torna ai tuoi momenti',
+  backToMoments: "Torna ai tuoi eventi",
   permissionHeadline: 'LEFT ha bisogno della *tua fotocamera.*',
   permissionBody:
     'Serve solo a scattare foto per questo evento. Non viene registrato nulla e non c’è microfono.',

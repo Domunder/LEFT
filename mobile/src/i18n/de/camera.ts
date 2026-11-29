@@ -22,9 +22,9 @@ export const camera: Translation<typeof source> = {
     other:
       'Dein Film ist voll. Die Fotos von allen erscheinen gemeinsam, sobald der Film entwickelt ist. {count} Fotos sind noch unterwegs.',
   },
-  developedIn: 'Entwicklung in',
+  developedIn: "Fotos sichtbar in",
   seeFilm: 'Stand des Films ansehen',
-  backToMoments: 'Zurück zu deinen Momenten',
+  backToMoments: "Zurück zu deinen Events",
   permissionHeadline: 'LEFT braucht *deine Kamera.*',
   permissionBody:
     'Sie wird nur für Fotos von diesem Event genutzt. Es wird nichts aufgezeichnet, und es gibt kein Mikrofon.',

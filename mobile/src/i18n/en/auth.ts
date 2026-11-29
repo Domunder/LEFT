@@ -27,7 +27,7 @@ export const auth = {
   // Android's name for the notification channel, shown in the system settings.
   pushChannel: 'Your events',
   // 1.3.0 · the screen in front of the notification dialog (app/notify.tsx)
-  pushPrimerHeadline: "Know when it's *developed.*",
+  pushPrimerHeadline: "Don’t miss *the reveal.*",
   pushPrimerBodyHost: "LEFT tells you when guests join and when the photos are developed. Nothing else.",
   pushPrimerBodyGuest: "LEFT tells you an hour before the end and when the photos are developed. Nothing else.",
   pushPrimerAllow: "Turn on notifications",

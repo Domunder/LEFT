@@ -41,6 +41,8 @@ type PermissionPrimerProps = PropsWithChildren<{
   /** A close button top left, with its spoken label. */
   closeLabel?: string;
   onClose?: () => void;
+  /** Drawn over the stage at real size, wider than the phone: what stands out of the display. */
+  overlay?: React.ReactNode;
 }>;
 
 export function PermissionPrimer({
@@ -54,6 +56,7 @@ export function PermissionPrimer({
   onLater,
   closeLabel,
   onClose,
+  overlay,
   children,
 }: PermissionPrimerProps) {
   const [stage, setStage] = useState({ width: 0, height: 0 });
@@ -92,6 +95,9 @@ export function PermissionPrimer({
               locations={T.fade.locations}
               style={[styles.fade, { height: stage.height * T.fade.share }]}
             />
+            {overlay ? (
+              <View style={[styles.overlay, { top: phoneWidth * T.overlayAt }]}>{overlay}</View>
+            ) : null}
           </>
         ) : null}
       </View>
@@ -141,6 +147,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+  },
+  overlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
   },
   later: {
     alignSelf: 'center',

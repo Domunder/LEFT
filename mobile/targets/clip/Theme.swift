@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The app's design tokens (`mobile/src/constants/theme.ts`, `typography.ts`),
 /// the few the clip needs. Same values; change them there first.
@@ -15,13 +16,96 @@ enum Theme {
   static let hairlineStrong = Color.white.opacity(0.14)
   static let field = Color.white.opacity(0.06)
   static let surfaceSubtle = Color.white.opacity(0.08)
+  static let surfaceFaint = Color.white.opacity(0.04)
   static let badgeScrim = Color.black.opacity(0.35)
   static let gold = Color(red: 240 / 255, green: 180 / 255, blue: 120 / 255).opacity(0.85)
   /** `Colors.green`: a mission done. */
   static let green = Color(red: 140 / 255, green: 220 / 255, blue: 120 / 255).opacity(0.85)
 
-  static let gutter: CGFloat = 24
+  /// `Spacing.screenX`.
+  static let gutter: CGFloat = 28
   static let pillHeight: CGFloat = 56
+}
+
+/// `Springs` in theme.ts, in SwiftUI's two parameters (their `duration` is
+/// the response). `settle` is the default, `momentum` only after a release
+/// that carried a flick, `press` is touch-down feedback.
+enum Motion {
+  static let settle = Animation.spring(response: 0.38, dampingFraction: 1)
+  static let momentum = Animation.spring(response: 0.42, dampingFraction: 0.82)
+  static let press = Animation.spring(response: 0.18, dampingFraction: 1)
+  /// The cross-fade that stands in for travel under Reduce Motion (`Viewer.fadeMs`).
+  static let fade = Animation.easeOut(duration: 0.18)
+}
+
+/// `Press` in theme.ts: how far a control gives under the finger.
+enum PressTokens {
+  /// Pills and other wide controls.
+  static let pill: CGFloat = 0.97
+  /// Round icon buttons.
+  static let icon: CGFloat = 0.9
+  /// Cards and rows.
+  static let card: CGFloat = 0.98
+  /// Glass controls (`Glass.pressScale`).
+  static let glass: CGFloat = 0.94
+  /// A print in a grid.
+  static let tile: CGFloat = 0.97
+}
+
+/// The app's buttons: `PillButton`, `CircleIconButton` and `GlassButton`
+/// (`components/ui/pill-button.tsx`, `circle-back-button.tsx`, `glass.tsx`).
+enum ButtonTokens {
+  /// `PillPaddingY`, and the pill's side padding.
+  static let pillPaddingY: CGFloat = 17
+  static let pillPaddingX: CGFloat = 28
+  static let pillGap: CGFloat = 8
+  static let pillIcon: CGFloat = 16
+  static let pillFont: CGFloat = 16
+  /// The primary pill's top highlight and drop shadow (`Shadows.pill`).
+  static let pillHighlight = Color.white.opacity(0.8)
+  static let pillShadow = Color.black.opacity(0.3)
+  static let pillShadowRadius: CGFloat = 6
+  static let pillShadowY: CGFloat = 2
+  /// `Colors.glassButton`: the quiet pill inside a sheet.
+  static let quietFill = Color.white.opacity(0.11)
+  static let disabledOpacity: Double = 0.4
+
+  /// `CircleIconButton`: 38 pt, drawn; 44 pt, touched.
+  static let circleSize: CGFloat = 38
+  static let circleIcon: CGFloat = 16
+  static let circleDisabledOpacity: Double = 0.3
+  static let minTarget: CGFloat = 44
+
+  /// `Glass` in theme.ts: the round control and the capsule with a label.
+  static let glassSize: CGFloat = 44
+  static let glassIcon: CGFloat = 18
+  static let capsuleHeight: CGFloat = 36
+  static let capsulePaddingX: CGFloat = 14
+  static let capsuleGap: CGFloat = 7
+  static let capsuleIcon: CGFloat = 15
+  /// `Typography.durationPill` is Inter SemiBold 11; the clip bundles Regular
+  /// and Medium only, so Medium a size up stands in.
+  static let capsuleFont: CGFloat = 12
+}
+
+/// The app's bottom sheet (`components/ui/sheet.tsx`): a solid card with
+/// rounded top corners and a handle. In the clip it is the system's sheet,
+/// which brings the drag down to dismiss.
+enum SheetTokens {
+  /// `Radii.sheetSm`.
+  static let radius: CGFloat = 26
+  /// `DisplaySize.xs`: a sheet's headline.
+  static let headline: CGFloat = 26
+}
+
+extension View {
+  /// The app's sheet surface on the system's sheet: `Colors.card`, the top
+  /// corners, the handle. Swipe down dismisses.
+  func sheetSurface() -> some View {
+    presentationDragIndicator(.visible)
+      .presentationBackground(Theme.card)
+      .presentationCornerRadius(SheetTokens.radius)
+  }
 }
 
 /// `Camera` in theme.ts — 13's full-screen viewfinder (2026-11-18).
@@ -122,22 +206,34 @@ enum GalleryTokens {
   static let ledeTop: CGFloat = 14
   static let gridTop: CGFloat = 24
 
-  /// Three to a row, as the album and Your photos.
+  /// Three to a row, as the album and Your photos (`Album.columns`, `gap`,
+  /// `gridPaddingX`, `Album.tile`).
   static let columns = 3
-  static let gap: CGFloat = 3
+  static let gap: CGFloat = 4
+  static let gridPaddingX: CGFloat = 8
+  static let gridBottom: CGFloat = 48
   static let tileAspect: CGFloat = 3 / 4
-  static let tileRadius: CGFloat = 4
+  static let tileRadius: CGFloat = 10
   static let tileBg = Color(hex: 0x141316)
-  /// Name and time on someone else's tile, on a scrim at its foot.
-  static let tileScrim: [Color] = [.black.opacity(0), .black.opacity(0.55)]
-  static let tileScrimHeight: CGFloat = 46
-  static let tilePadding: CGFloat = 7
-  static let tileNameSize: CGFloat = 11
-  static let tileTimeSize: CGFloat = 10
-  static let tileName = Theme.text.opacity(0.9)
-  static let tileTime = Theme.text.opacity(0.6)
-  static let badgeSize: CGFloat = 22
-  static let badgeIcon: CGFloat = 11
+  /// A frame with no smudge yet (`Album.developing.frameFill`).
+  static let frameFill = Color.white.opacity(0.05)
+  /// Over the smudge, so the name and the countdown read.
+  static let smudgeDim = Color(red: 8 / 255, green: 8 / 255, blue: 10 / 255).opacity(0.18)
+  /// The photographer's name at a print's foot, in Newsreader italic, on a fade.
+  static let tileScrim: [Color] = [.black.opacity(0), .black.opacity(0.5)]
+  static let tileScrimHeight: CGFloat = 40
+  static let captionPaddingX: CGFloat = 7
+  static let captionPaddingBottom: CGFloat = 6
+  static let tileNameSize: CGFloat = 12
+  /// The small glass countdown in the middle of a hidden print.
+  static let timeHeight: CGFloat = 22
+  static let timePaddingX: CGFloat = 8
+  static let timeGap: CGFloat = 4
+  static let timeIcon: CGFloat = 10
+  static let timeFont: CGFloat = 11
+  /// The glass target on a mission photo, top right.
+  static let badgeSize: CGFloat = 24
+  static let badgeIcon: CGFloat = 12
   static let badgeInset: CGFloat = 6
 
   /// A smudge is decoded this small and stretched to the tile.
@@ -148,6 +244,49 @@ enum GalleryTokens {
   /// (an album can hold hundreds), and this many stay in memory.
   static let thumbPixels = 400
   static let thumbCacheLimit = 150
+}
+
+/// The header of the gallery and the album — the app's `AlbumHero` and
+/// `DevelopingHero` (`Album.hero`, `Album.developing` in theme.ts): the event
+/// image over two thirds of the screen, going dark towards the centred name,
+/// the countdown or the two counts, and a row of glass capsules.
+enum HeroTokens {
+  static let heightRatio: CGFloat = 0.66
+  static let minHeight: CGFloat = 420
+  static let paddingX: CGFloat = 24
+  static let paddingBottom: CGFloat = 20
+  /// A trace of shade for the status bar, clear in the middle, the page's own dark at the foot.
+  static let shade = Gradient(stops: [
+    .init(color: Theme.bg.opacity(0.4), location: 0),
+    .init(color: Theme.bg.opacity(0), location: 0.22),
+    .init(color: Theme.bg.opacity(0.72), location: 0.68),
+    .init(color: Theme.bg, location: 1),
+  ])
+  /// `DisplaySize.xl`.
+  static let titleSize: CGFloat = 38
+  static let titleLines = 3
+  static let demoGap: CGFloat = 12
+
+  /// The developing state: the countdown and "N photos so far".
+  static let countdownGap: CGFloat = 18
+  static let unitGap: CGFloat = 14
+  static let valueUnitGap: CGFloat = 5
+  static let countdownSize: CGFloat = 60
+  static let countdownUnitSize: CGFloat = 15
+  static let statGap: CGFloat = 12
+
+  /// The developed album: "124 PHOTOS | 18 PEOPLE".
+  static let statsTop: CGFloat = 14
+  static let statsGap: CGFloat = 18
+  static let statLabelGap: CGFloat = 7
+  static let statValueSize: CGFloat = 22
+  static let statLabelSize: CGFloat = 11
+  static let statLabelTracking: CGFloat = 1.32
+  static let dividerHeight: CGFloat = 18
+
+  static let actionsTop: CGFloat = 22
+  static let actionGap: CGFloat = 10
+  static let noteTop: CGFloat = 14
 }
 
 /// The album of a developed moment (2026-11-23), under the gallery's header
@@ -233,11 +372,17 @@ enum GuestbookTokens {
   static let frame: CGFloat = 0.062
   /// The written strip under the picture.
   static let foot: CGFloat = 0.3
-  static let noteSize: CGFloat = 0.1
-  static let authorSize: CGFloat = 0.075
-  static let authorMin: CGFloat = 10
+  /// Handwriting runs larger than type at the same size.
+  static let noteSize: CGFloat = 0.115
+  static let authorSize: CGFloat = 0.085
+  static let authorMin: CGFloat = 11
+  /// Room at each side of a written line, in font sizes: the handwriting's
+  /// strokes swing past their letter's box.
+  static let inkOverhang: CGFloat = 0.3
   /// A note without a picture: larger words on the same print.
-  static let textOnlyNoteSize: CGFloat = 0.115
+  static let textOnlyNoteSize: CGFloat = 0.135
+  /// A picture that has not developed yet.
+  static let fog = Color(hex: 0xCFCABF)
   static let shadow = Color.black.opacity(0.35)
   static let shadowRadius: CGFloat = 9
   static let shadowY: CGFloat = 5
@@ -264,9 +409,9 @@ enum GuestbookTokens {
   static let teaserBorder = Color.white.opacity(0.1)
   static let teaserIconBox: CGFloat = 40
   static let teaserIconRadius: CGFloat = 10
-  static let teaserIcon: CGFloat = 18
+  static let teaserIcon: CGFloat = 19
   static let teaserIconTilt: Double = -6
-  static let teaserChevron: CGFloat = 13
+  static let teaserChevron: CGFloat = 14
   static let teaserMarginX: CGFloat = 12
   static let teaserTop: CGFloat = 18
   static let teaserShotsBottom: CGFloat = 18
@@ -279,12 +424,31 @@ enum GuestbookTokens {
   static let chooserIconBox: CGFloat = 44
   static let chooserIconBg = Color.white.opacity(0.08)
   static let chooserIcon: CGFloat = 18
+  static let chooserChevron: CGFloat = 15
+  static let chooserCopyGap: CGFloat = 2
   static let chooserUsedOpacity: Double = 0.45
 
   /// The composer: the print, as wide as this share of the screen.
   static let composeWidth: CGFloat = 0.62
   static let composeGap: CGFloat = 22
+  /// The print comes out of a slot, lands askew, and its picture develops
+  /// out of grey while the note is written (`Guestbook.compose`).
+  static let slotHeight: CGFloat = 12
+  static let slotOverhang: CGFloat = 16
+  static let slotColor = Color(hex: 0x050505)
+  static let slotBorder = Theme.text.opacity(0.16)
+  static let windowPad: CGFloat = 18
+  static let eject = Animation.spring(response: 0.9, dampingFraction: 0.82)
+  static let ejectSeconds: Double = 0.9
+  static let drop: CGFloat = 14
   static let composeTilt: Double = -3
+  static let developDelay: Double = 0.25
+  static let developSeconds: Double = 2.6
+  static let composeFade: Double = 0.26
+  static let countTop: CGFloat = 8
+  /// A print's height over its width: the border, the picture and the foot.
+  /// How far the print travels out of the slot.
+  static let printAspect: CGFloat = 1.24
   static let noteMax = 150
   static let fieldRadius: CGFloat = 18
   static let fieldPadding: CGFloat = 16
@@ -293,13 +457,25 @@ enum GuestbookTokens {
   static let photoPixels: CGFloat = 1080
   static let photoQuality: CGFloat = 0.8
 
-  /// An entry opened large.
-  static let detailBackdrop = Color.black.opacity(0.92)
+  /// An entry opened large (`Guestbook.detail`).
+  static let detailScrim = Color.black.opacity(0.88)
   static let detailInset: CGFloat = 36
   static let detailActionGap: CGFloat = 18
-  static let detailActionsBottom: CGFloat = 24
-  static let detailButton: CGFloat = 48
-  static let chromeInset: CGFloat = 12
+  /// The buttons under the print, above the home indicator (the app's 54 is
+  /// from the screen's edge).
+  static let detailActionsBottom: CGFloat = 20
+  static let detailCountWidth: CGFloat = 56
+  static let detailCountFont: CGFloat = 12
+  /// A drag down wakes after this, and gives way to a sideways one.
+  static let detailDragSlop: CGFloat = 14
+  /// Released past this distance, or with a flick projected this far, the print leaves.
+  static let detailDismissDistance: CGFloat = 120
+  static let detailFlick: CGFloat = 225
+  static let detailLeave: Double = 0.2
+  /// The page shows through again over this share of the screen's height.
+  static let detailFadeOver: CGFloat = 0.4
+  /// The print's size at the bottom of the screen.
+  static let detailDragScale: CGFloat = 0.8
 }
 
 /// The developing state's countdown: days, hours and minutes; minutes and
@@ -372,6 +548,26 @@ enum Fonts {
   static func medium(_ size: CGFloat = 16) -> Font { .custom("Inter-Medium", size: size, relativeTo: .body) }
   /// Uppercase eyebrow labels.
   static func label(_ size: CGFloat = 11) -> Font { .custom("Inter-Medium", size: size, relativeTo: .caption) }
+
+  /// Caveat is in the bundle (`Fonts/Caveat_500Medium.ttf`, `Caveat_400Regular.ttf`,
+  /// listed under `UIAppFonts`). Asked once; without it the system's serif
+  /// in italic stands in, as before 1.3.0.
+  private static let hasHand = UIFont(name: "Caveat-Medium", size: 12) != nil
+    && UIFont(name: "Caveat-Regular", size: 12) != nil
+
+  /// Caveat Medium: what is written on a polaroid (`Typography.hand`). A
+  /// fixed size: a print's text is part of the drawing.
+  static func hand(_ size: CGFloat) -> Font {
+    if hasHand { return Font.custom("Caveat-Medium", fixedSize: size) }
+    return Font.system(size: size * 0.85, weight: .regular, design: .serif).italic()
+  }
+  /// Caveat Regular: the signature under it (`Typography.handSoft`).
+  static func handSoft(_ size: CGFloat) -> Font {
+    if hasHand { return Font.custom("Caveat-Regular", fixedSize: size) }
+    return Font.system(size: size * 0.85, weight: .regular, design: .serif).italic()
+  }
+  /// Newsreader Light Italic at a fixed size: the photographer on a print.
+  static func caption(_ size: CGFloat) -> Font { Font.custom("Newsreader-LightItalic", fixedSize: size) }
 }
 
 extension Color {
@@ -384,21 +580,209 @@ extension Color {
   }
 }
 
-/// The off-white pill, the app's primary button (`PillButton`). Gives on
-/// press-in like `PressScale`.
-struct PillButtonStyle: ButtonStyle {
-  var light = true
-  @Environment(\.isEnabled) private var isEnabled
+// MARK: Buttons
+
+/// The app's `PressScale`: a control gives under the finger on touch-down, on
+/// `Springs.press`, and springs back on release; the action commits on
+/// release inside the target. It stays on under Reduce Motion — a few percent
+/// of scale is feedback, not travel.
+struct PressScaleStyle: ButtonStyle {
+  var scale: CGFloat = PressTokens.glass
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(Fonts.medium(16))
+      .scaleEffect(configuration.isPressed ? scale : 1)
+      .animation(Motion.press, value: configuration.isPressed)
+  }
+}
+
+/// The app's `PillButton`, a full-width pill.
+///
+/// - `primary`: off-white fill, dark text, a top highlight and a drop shadow —
+///   a screen's one committing action.
+/// - `secondary`: no fill, a hairline border, off-white text.
+/// - `quiet`: the app's `glass` variant — a flat translucent fill and a
+///   hairline, the quiet button on a sheet. Not a blur: it sits on a solid
+///   surface.
+///
+/// A `Label` as the button's label puts a 16 pt icon in front of the text.
+struct PillButtonStyle: ButtonStyle {
+  enum Variant {
+    case primary, secondary, quiet
+  }
+
+  let variant: Variant
+  @Environment(\.isEnabled) private var isEnabled
+
+  init(_ variant: Variant = .primary) {
+    self.variant = variant
+  }
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .labelStyle(PillLabelStyle())
+      .font(Fonts.medium(ButtonTokens.pillFont))
+      .lineLimit(1)
+      .foregroundStyle(variant == .primary ? Theme.onLight : Theme.text)
+      .padding(.vertical, ButtonTokens.pillPaddingY)
+      .padding(.horizontal, ButtonTokens.pillPaddingX)
       .frame(maxWidth: .infinity, minHeight: Theme.pillHeight)
-      .foregroundStyle(light ? Theme.onLight : Theme.text)
-      .background(light ? Theme.text : Theme.field, in: Capsule())
-      .opacity(isEnabled ? 1 : 0.35)
-      .scaleEffect(configuration.isPressed ? 0.97 : 1)
-      .animation(.spring(response: 0.25, dampingFraction: 1), value: configuration.isPressed)
+      .background(PillSurface(variant: variant))
+      .contentShape(Capsule())
+      .opacity(isEnabled ? 1 : ButtonTokens.disabledOpacity)
+      .scaleEffect(configuration.isPressed ? PressTokens.pill : 1)
+      .animation(Motion.press, value: configuration.isPressed)
+  }
+}
+
+private struct PillLabelStyle: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: ButtonTokens.pillGap) {
+      configuration.icon
+        .font(.system(size: ButtonTokens.pillIcon, weight: .medium))
+      configuration.title
+    }
+  }
+}
+
+private struct PillSurface: View {
+  let variant: PillButtonStyle.Variant
+
+  var body: some View {
+    switch variant {
+    case .primary:
+      Capsule()
+        .fill(Theme.text)
+        .overlay(alignment: .top) {
+          ButtonTokens.pillHighlight.frame(height: 1)
+        }
+        .clipShape(Capsule())
+        .shadow(
+          color: ButtonTokens.pillShadow,
+          radius: ButtonTokens.pillShadowRadius,
+          x: 0,
+          y: ButtonTokens.pillShadowY
+        )
+    case .secondary:
+      Capsule()
+        .strokeBorder(Theme.hairlineStrong, lineWidth: 1)
+    case .quiet:
+      Capsule()
+        .fill(ButtonTokens.quietFill)
+        .overlay(Capsule().strokeBorder(Theme.hairlineStrong, lineWidth: 1))
+    }
+  }
+}
+
+/// The app's `CircleIconButton`: the round 38 pt control on the page — back,
+/// close, plus. `glass` is for one that floats over a picture.
+struct CircleIconButton: View {
+  enum Variant {
+    case flat, outline, light, glass
+  }
+
+  let icon: String
+  var variant: Variant = .flat
+  /// What VoiceOver says.
+  let label: String
+  let action: () -> Void
+  @Environment(\.isEnabled) private var isEnabled
+
+  private var tint: Color {
+    switch variant {
+    case .light: return Theme.onLight
+    case .glass: return Theme.text
+    case .flat, .outline: return Theme.textMuted
+    }
+  }
+
+  var body: some View {
+    let slop = max(0, (ButtonTokens.minTarget - ButtonTokens.circleSize) / 2)
+    Button(action: action) {
+      Image(systemName: icon)
+        .font(.system(size: ButtonTokens.circleIcon, weight: .medium))
+        .foregroundStyle(tint)
+        .frame(width: ButtonTokens.circleSize, height: ButtonTokens.circleSize)
+        .modifier(CircleSurface(variant: variant))
+        // 38 pt is under the 44 pt minimum; the slop carries it there.
+        .padding(slop)
+        .contentShape(Rectangle())
+        .padding(-slop)
+    }
+    .buttonStyle(PressScaleStyle(scale: PressTokens.icon))
+    .opacity(isEnabled ? 1 : ButtonTokens.circleDisabledOpacity)
+    .accessibilityLabel(label)
+  }
+}
+
+private struct CircleSurface: ViewModifier {
+  let variant: CircleIconButton.Variant
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    switch variant {
+    case .flat:
+      content.background(Theme.surfaceSubtle, in: Circle())
+    case .outline:
+      content
+        .background(Theme.surfaceFaint, in: Circle())
+        .overlay(Circle().strokeBorder(Theme.hairline, lineWidth: 1))
+    case .light:
+      content.background(Theme.text, in: Circle())
+    case .glass:
+      content.glass(Circle(), interactive: true)
+    }
+  }
+}
+
+/// The app's `GlassButton`: a round 44 pt glass control, or — with a `title` —
+/// a 36 pt glass capsule. For chrome that floats over a picture or a scrim;
+/// never on another glass surface. It is dimmed through a wrapper, never the
+/// glass itself.
+struct GlassButton: View {
+  var icon: String?
+  var title: String?
+  var tint: Color = Theme.text
+  /// What VoiceOver says.
+  let label: String
+  let action: () -> Void
+  @Environment(\.isEnabled) private var isEnabled
+
+  var body: some View {
+    let slop = title == nil ? 0 : (ButtonTokens.minTarget - ButtonTokens.capsuleHeight) / 2
+    Button(action: action) {
+      face
+        .padding(.vertical, slop)
+        .contentShape(Rectangle())
+        .padding(.vertical, -slop)
+    }
+    .buttonStyle(PressScaleStyle(scale: PressTokens.glass))
+    .opacity(isEnabled ? 1 : ButtonTokens.disabledOpacity)
+    .accessibilityLabel(label)
+  }
+
+  @ViewBuilder private var face: some View {
+    if let title {
+      HStack(spacing: ButtonTokens.capsuleGap) {
+        if let icon {
+          Image(systemName: icon)
+            .font(.system(size: ButtonTokens.capsuleIcon, weight: .medium))
+        }
+        Text(title)
+          .font(Fonts.medium(ButtonTokens.capsuleFont))
+          .lineLimit(1)
+      }
+      .foregroundStyle(tint)
+      .padding(.horizontal, ButtonTokens.capsulePaddingX)
+      .frame(height: ButtonTokens.capsuleHeight)
+      .glass(Capsule(), interactive: true)
+    } else {
+      Image(systemName: icon ?? "circle")
+        .font(.system(size: ButtonTokens.glassIcon, weight: .medium))
+        .foregroundStyle(tint)
+        .frame(width: ButtonTokens.glassSize, height: ButtonTokens.glassSize)
+        .glass(Circle(), interactive: true)
+    }
   }
 }
 

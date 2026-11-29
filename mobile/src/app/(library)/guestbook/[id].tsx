@@ -19,10 +19,11 @@
  */
 
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Image as RNImage,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -31,6 +32,7 @@ import {
 import { CircleIconButton } from '@/components/ui/circle-back-button';
 import { GuestbookAddSheet, type GuestbookChoice } from '@/components/ui/guestbook-add-sheet';
 import { GuestbookViewer } from '@/components/ui/guestbook-viewer';
+import { GuestbookWall } from '@/components/ui/guestbook-wall';
 import { PillButton } from '@/components/ui/pill-button';
 import { Polaroid } from '@/components/ui/polaroid';
 import { PressScale } from '@/components/ui/press-scale';
@@ -38,7 +40,8 @@ import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
 import { Spinner } from '@/components/ui/spinner';
 import { Body, Caption, Display } from '@/components/ui/typography';
-import { Colors, Guestbook as T, Spacing } from '@/constants/theme';
+import { SAMPLE_BOOK_ID, SAMPLE_GUESTBOOK } from '@/constants/sample-guestbook';
+import { Colors, Guestbook as T, GuestbookWall as Wall, Spacing } from '@/constants/theme';
 import { t } from '@/i18n';
 import { messageFor } from '@/lib/auth-errors';
 import {
@@ -65,8 +68,30 @@ export default function GuestbookScreen() {
   /** The entry the viewer opened on. The viewer pages by itself from there. */
   const [open, setOpen] = useState<GuestbookEntry | null>(null);
 
+  /*
+    The sample wedding album's book (2026-11-29, the user): bundled entries,
+    nothing loaded, nothing to add, edit, delete or report.
+  */
+  const sample = id === SAMPLE_BOOK_ID;
+  const sampleEntries = useMemo<GuestbookEntry[] | null>(
+    () =>
+      sample
+        ? SAMPLE_GUESTBOOK.map((entry) => ({
+            id: entry.id,
+            userId: '',
+            author: entry.by,
+            note: t(entry.noteKey),
+            photoUri:
+              entry.source !== null ? RNImage.resolveAssetSource(entry.source)?.uri ?? null : null,
+            createdAt: '',
+            mine: false,
+          }))
+        : null,
+    [sample]
+  );
+
   const load = useCallback(async () => {
-    if (!id) return;
+    if (!id || sample) return;
     try {
       const book = await loadGuestbook(id);
       setState({ kind: 'ready', book });
@@ -76,7 +101,7 @@ export default function GuestbookScreen() {
         current.kind === 'ready' ? current : { kind: 'error', message: messageFor(e) }
       );
     }
-  }, [id]);
+  }, [id, sample]);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,7 +113,8 @@ export default function GuestbookScreen() {
 
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(library)/films'));
   const book = state.kind === 'ready' ? state.book : null;
-  const openIndex = open && book ? book.entries.findIndex((entry) => entry.id === open.id) : -1;
+  const entries = sampleEntries ?? book?.entries ?? [];
+  const openIndex = open ? entries.findIndex((entry) => entry.id === open.id) : -1;
   const canAdd = book !== null && book.event.guestbook && book.left > 0;
 
   /** The app's own chooser, not the system's action sheet (the user, 2026-11-29). */
@@ -163,7 +189,7 @@ export default function GuestbookScreen() {
         ) : null}
       </View>
 
-      {!book ? (
+      {!book && !sample ? (
         <View style={styles.center}>
           {state.kind === 'error' ? (
             <>
@@ -178,7 +204,7 @@ export default function GuestbookScreen() {
         </View>
       ) : (
         <FlatList
-          data={book.entries}
+          data={entries}
           keyExtractor={(entry) => entry.id}
           numColumns={2}
           // Wider than the column: a tilted print's corners are not cut at the sides.
@@ -190,7 +216,9 @@ export default function GuestbookScreen() {
             <View style={styles.intro}>
               <Display size="md">{em(t('album.guestbookHeadline'))}</Display>
               <Body small color={Colors.textDim}>
-                {!book.event.guestbook
+                {!book
+                  ? t('album.guestbookSampleBody')
+                  : !book.event.guestbook
                   ? t('album.guestbookOff')
                   : book.left > 0
                     ? `${t('album.guestbookBody')} ${t('album.guestbookLeft', { count: book.left })}`
@@ -200,7 +228,9 @@ export default function GuestbookScreen() {
           }
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Body small color={Colors.textDim}>
+              {/* What the book becomes: sample prints on a white wall. */}
+              <GuestbookWall width={width - 2 * Spacing.screenX} />
+              <Body small color={Colors.textDim} style={styles.emptyCopy}>
                 {t('album.guestbookEmpty')}
               </Body>
               {canAdd ? (
@@ -239,7 +269,8 @@ export default function GuestbookScreen() {
 
       {/* An entry, large: swipe sideways through the book, down to close. */}
       <GuestbookViewer
-        entries={book?.entries ?? []}
+        entries={entries}
+        readOnly={sample}
         index={openIndex >= 0 ? openIndex : null}
         isHost={book?.isHost ?? false}
         onClose={() => setOpen(null)}
@@ -290,7 +321,9 @@ const styles = StyleSheet.create({
     marginBottom: T.introBottom,
   },
   empty: {
-    gap: T.introBottom,
-    marginTop: T.introBottom,
+    gap: Wall.gap,
+  },
+  emptyCopy: {
+    textAlign: 'center',
   },
 });

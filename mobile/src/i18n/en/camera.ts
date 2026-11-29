@@ -15,15 +15,15 @@ export const camera = {
   openAlbum: 'Open the album',
   lastPhotoHeadline: 'That was your *last photo.*',
   rollEmptyBody:
-    'Your roll is used up. Everyone\'s photos appear together when the film is developed.',
+    'Your roll is used up. Everyone\'s photos appear together at the reveal.',
   rollEmptyBodyUploading: {
-    one: 'Your roll is used up. Everyone\'s photos appear together when the film is developed. 1 photo is still on its way.',
+    one: 'Your roll is used up. Everyone\'s photos appear together at the reveal. 1 photo is still on its way.',
     other:
-      'Your roll is used up. Everyone\'s photos appear together when the film is developed. {count} photos are still on their way.',
+      'Your roll is used up. Everyone\'s photos appear together at the reveal. {count} photos are still on their way.',
   },
-  developedIn: 'Developed in',
+  developedIn: "Reveal in",
   seeFilm: 'See how the film is doing',
-  backToMoments: 'Back to your moments',
+  backToMoments: "Back to your events",
   permissionHeadline: 'LEFT needs *your camera.*',
   permissionBody:
     'It is only used to take photos for this event. Nothing is recorded, and there is no microphone.',
