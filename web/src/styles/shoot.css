@@ -69,21 +69,21 @@
 
 .clip-arrow {
   justify-self: end;
-  width: min(50vw, 220px);
-  /* The tip lands over the banner's "Open", about 87% across. */
-  margin-right: 3vw;
+  width: min(46vw, 200px);
+  /* Towards the banner's "Open" (top right, ~87% across), stopping
+     a finger's width short of it rather than touching it. */
+  margin: 52px 13vw 0 0;
   overflow: visible;
   fill: none;
-  stroke: var(--amber);
-  stroke-width: 4.5;
+  stroke: rgba(240, 237, 232, 0.92);
+  stroke-width: 3.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 14px rgba(240, 180, 120, 0.35));
 }
 
 .clip-arrow-line,
 .clip-arrow-head {
-  stroke-dasharray: 400;
+  stroke-dasharray: 600;
   stroke-dashoffset: 0;
 }
 
@@ -92,23 +92,23 @@
     animation: clip-nudge 1.6s ease-in-out 1.4s infinite;
   }
   .clip-arrow-line {
-    animation: clip-draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 0.2s both;
+    animation: clip-draw 1.1s cubic-bezier(0.45, 0.1, 0.35, 1) 0.3s both;
   }
   .clip-arrow-head {
-    animation: clip-draw 0.35s ease-out 1s both;
+    animation: clip-draw 0.4s ease-out 1.35s both;
   }
 }
 
 @keyframes clip-draw {
   from {
-    stroke-dashoffset: 400;
+    stroke-dashoffset: 600;
   }
 }
 
-/* A small push towards the button, again and again. */
+/* A small push towards the button, now and then. */
 @keyframes clip-nudge {
   50% {
-    transform: translate(5px, -6px);
+    transform: translate(4px, -4px);
   }
 }
 
@@ -121,16 +121,18 @@
 }
 
 .clip-hand {
-  font-family: 'Caveat', 'Bradley Hand', cursive;
-  font-weight: 500;
+  font-family: 'Shadows Into Light', 'Bradley Hand', cursive;
+  font-weight: 400;
   font-size: clamp(2.8rem, 13vw, 4rem);
-  line-height: 0.95;
-  transform: rotate(-4deg);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: rgba(240, 237, 232, 0.95);
+  transform: rotate(-5deg);
   transform-origin: 0 50%;
 }
 
 .clip-hand b {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--amber);
 }
 

@@ -32,6 +32,8 @@ import StoreButtons from '../../components/StoreButtons.astro';
 import '../../styles/shoot.css';
 // The guest book's handwriting, as in the app.
 import '@fontsource/caveat/500.css';
+// The iPhone demo's note, written as if by pen (the user, 2026-11-29).
+import '@fontsource/shadows-into-light/latin-400.css';
 
 /** `/try` (src/pages/try.astro) renders this page without the App Clip's card. */
 const { appClip = true } = Astro.props as { appClip?: boolean };
@@ -72,12 +74,24 @@ const { appClip = true } = Astro.props as { appClip?: boolean };
       edge, on every iPhone size: a hand-drawn arrow points there.
     -->
     <section class="screen clip-wait" data-screen="clip">
-      <svg class="clip-arrow" viewBox="0 0 200 220" aria-hidden="true">
-        <path class="clip-arrow-line" d="M34 206 C 30 150, 60 110, 104 92 C 140 77, 166 58, 176 14" />
-        <path class="clip-arrow-head" d="M152 30 L 177 10 L 190 40" />
+      <!-- A pen doodle: a loop on the way, an open head, and it stops short of the button. -->
+      <svg class="clip-arrow" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <filter id="pen" x="-10%" y="-10%" width="120%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" />
+            <feDisplacementMap in="SourceGraphic" scale="1.6" />
+          </filter>
+        </defs>
+        <g filter="url(#pen)">
+          <path
+            class="clip-arrow-line"
+            d="M18 192 C 30 160, 70 168, 84 140 C 96 116, 74 98, 62 114 C 50 131, 80 146, 110 126 C 134 110, 150 76, 166 40"
+          />
+          <path class="clip-arrow-head" d="M141 50 C 150 46, 160 40, 167 37 C 170 48, 172 58, 176 67" />
+        </g>
       </svg>
       <div class="clip-words">
-        <p class="clip-hand">Tap <b>Open</b> up there!</p>
+        <p class="clip-hand">Tap <b>Open</b> up there</p>
         <p class="clip-sub">LEFT’s camera opens right away. Nothing to install — a few photos, then the film develops.</p>
       </div>
       <p class="clip-fine">
