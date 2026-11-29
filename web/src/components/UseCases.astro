@@ -1,0 +1,360 @@
+---
+/**
+ * Use cases: two phones — the album and the camera — and a row of tabs. A tab
+ * swaps the pictures in both, so a visitor sees LEFT at their kind of event.
+ * Without JS the first set stands. While the section is on screen and nobody
+ * has picked a tab, it moves on by itself every few seconds (not under
+ * reduced motion).
+ */
+import type { ImageMetadata } from 'astro';
+import Phone from './Phone.astro';
+
+import weddingDance from '../assets/photos/wedding-dance.jpg';
+import weddingToast from '../assets/photos/wedding-toast.jpg';
+import birthdayCandle from '../assets/photos/birthday-candle.jpg';
+import partyConfetti from '../assets/photos/party-confetti.jpg';
+import partyToast from '../assets/photos/party-toast.jpg';
+import partyWine from '../assets/photos/party-wine.jpg';
+import partyFlash from '../assets/photos/party-flash.jpg';
+import partyDance from '../assets/photos/party-dance.jpg';
+import partyFloor from '../assets/photos/party-floor.jpg';
+import friendsLaugh from '../assets/photos/friends-laugh.jpg';
+import grandpaDance from '../assets/photos/grandpa-dance.jpg';
+import tripSurf from '../assets/photos/trip-surf.jpg';
+import tripSunset from '../assets/photos/trip-sunset.jpg';
+import tripCar from '../assets/photos/trip-car.jpg';
+import tripFriends from '../assets/photos/trip-friends.jpg';
+import tripVan from '../assets/photos/trip-van.jpg';
+import tripTrunk from '../assets/photos/trip-trunk.jpg';
+import dinnerTable from '../assets/photos/dinner-table.jpg';
+import dinnerCandle from '../assets/photos/dinner-candle.jpg';
+
+type Print = { src: ImageMetadata; by: string };
+type Case = {
+  id: string;
+  name: string;
+  line: [string, string];
+  title: string;
+  camera: ImageMetadata;
+  tile: ImageMetadata;
+  left: number;
+  /** The album; the wedding uses the Lena & Tom set that Phone.astro draws by default. */
+  album?: { photo: ImageMetadata; prints: Print[]; photos: number; people: number };
+};
+
+const names = ['Mia', 'Jonas', 'Aylin', 'Marc', 'Nina', 'Lukas', 'Sara', 'Tom', 'Lea'];
+const by = (images: ImageMetadata[]): Print[] => images.map((src, i) => ({ src, by: names[i % names.length] }));
+
+const CASES: Case[] = [
+  { id: 'wedding', name: 'Wedding', line: ['From the first look', 'to the last dance.'], title: 'Lena & Tom', camera: weddingDance, tile: weddingToast, left: 17 },
+  {
+    id: 'birthday',
+    name: 'Birthday',
+    line: ['Every candle,', 'every face.'],
+    title: 'Mia’s 30th',
+    camera: birthdayCandle,
+    tile: partyConfetti,
+    left: 9,
+    album: {
+      photo: partyConfetti,
+      prints: by([birthdayCandle, partyToast, friendsLaugh, partyWine, partyConfetti, partyFlash, partyDance, grandpaDance, dinnerCandle]),
+      photos: 214,
+      people: 26,
+    },
+  },
+  {
+    id: 'trip',
+    name: 'Trip',
+    line: ['The whole road,', 'from every seat.'],
+    title: 'Lisbon',
+    camera: tripSurf,
+    tile: tripVan,
+    left: 21,
+    album: {
+      photo: tripSunset,
+      prints: by([tripCar, tripFriends, tripVan, tripSurf, tripTrunk, tripSunset, friendsLaugh, dinnerTable, partyWine]),
+      photos: 96,
+      people: 6,
+    },
+  },
+  {
+    id: 'party',
+    name: 'Party',
+    line: ['The night,', 'as everyone saw it.'],
+    title: 'Summer party',
+    camera: partyFlash,
+    tile: partyDance,
+    left: 6,
+    album: {
+      photo: partyFloor,
+      prints: by([partyDance, partyToast, partyFloor, partyConfetti, partyWine, partyFlash, friendsLaugh, grandpaDance, birthdayCandle]),
+      photos: 342,
+      people: 41,
+    },
+  },
+  {
+    id: 'everyday',
+    name: 'Everyday',
+    line: ['A Sunday dinner', 'is a moment too.'],
+    title: 'Sunday dinner',
+    camera: dinnerTable,
+    tile: dinnerCandle,
+    left: 12,
+    album: {
+      photo: dinnerCandle,
+      prints: by([dinnerTable, friendsLaugh, dinnerCandle, partyWine, partyToast, tripTrunk, tripFriends, grandpaDance, partyConfetti]),
+      photos: 58,
+      people: 8,
+    },
+  },
+];
+---
+
+<section id="use-cases" class="uses" data-uses>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">Use cases</p>
+      <div class="lines" aria-live="polite">
+        {
+          CASES.map((c, i) => (
+            <h2 class:list={['line', { on: i === 0 }]} data-line={i} aria-hidden={i === 0 ? undefined : 'true'}>
+              {c.line[0]} <em>{c.line[1]}</em>
+            </h2>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="tabs reveal" role="tablist" aria-label="Kinds of events">
+      {
+        CASES.map((c, i) => (
+          <button type="button" role="tab" class:list={{ on: i === 0 }} aria-selected={i === 0 ? 'true' : 'false'} data-tab={i}>
+            {c.name}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="stage reveal" data-reveal="scale">
+      {
+        CASES.map((c, i) => (
+          <div class:list={['set', { on: i === 0 }]} data-set={i} aria-hidden={i === 0 ? undefined : 'true'}>
+            {c.album ? (
+              <Phone
+                screen="album"
+                class="p-album"
+                title={c.title}
+                photo={c.album.photo}
+                prints={c.album.prints}
+                albumStats={{ photos: c.album.photos, people: c.album.people }}
+                guestbookRow={false}
+                label={`LEFT album of ${c.title}: every guest's photos in one place`}
+              />
+            ) : (
+              <Phone screen="album" class="p-album" guestbookRow={false} label="LEFT album of Lena & Tom's wedding: every guest's photos in one place" />
+            )}
+            <Phone
+              screen="camera"
+              class="p-camera"
+              title={c.title}
+              photo={c.camera}
+              tile={c.tile}
+              shotsLeft={c.left}
+              label={`LEFT camera at ${c.title}, ${c.left} photos left`}
+            />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-uses]');
+  if (root) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const sets = [...root.querySelectorAll<HTMLElement>('[data-set]')];
+    const lines = [...root.querySelectorAll<HTMLElement>('[data-line]')];
+    let current = 0;
+    let picked = false;
+    let timer = 0;
+
+    const show = (index: number) => {
+      current = index;
+      const mark = (list: HTMLElement[]) =>
+        list.forEach((el, i) => {
+          el.classList.toggle('on', i === index);
+          if (i === index) el.removeAttribute('aria-hidden');
+          else el.setAttribute('aria-hidden', 'true');
+        });
+      mark(sets);
+      mark(lines);
+      tabs.forEach((tab, i) => {
+        tab.classList.toggle('on', i === index);
+        tab.setAttribute('aria-selected', String(i === index));
+      });
+    };
+
+    tabs.forEach((tab, i) =>
+      tab.addEventListener('click', () => {
+        picked = true;
+        window.clearInterval(timer);
+        show(i);
+      }),
+    );
+
+    // Moves on by itself while on screen, until someone picks a tab.
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!still && 'IntersectionObserver' in window) {
+      new IntersectionObserver(
+        ([entry]) => {
+          window.clearInterval(timer);
+          if (entry.isIntersecting && !picked) timer = window.setInterval(() => show((current + 1) % tabs.length), 4200);
+        },
+        { threshold: 0.4 },
+      ).observe(root);
+    }
+  }
+</script>
+
+<style>
+  .uses {
+    overflow: hidden;
+  }
+
+  .uses .glow {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    top: 30%;
+  }
+
+  .section-head {
+    margin-bottom: 28px;
+  }
+
+  /* One headline per case, crossfaded in one grid cell. */
+  .lines {
+    display: grid;
+  }
+
+  .line {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 0.2s ease-out,
+      transform 0.2s ease-out;
+  }
+
+  .line em {
+    display: block;
+  }
+
+  /* The old line is gone before the new one comes: never two at once. */
+  .line.on {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.45s var(--ease) 0.18s,
+      transform 0.45s var(--ease) 0.18s;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto clamp(36px, 5vw, 56px);
+    padding: 5px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+  }
+
+  .tabs button {
+    min-height: 40px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ink-55);
+    font: 500 0.9rem/1 var(--sans);
+    cursor: pointer;
+    transition:
+      background-color 0.3s var(--ease),
+      color 0.3s var(--ease);
+  }
+
+  .tabs button:hover {
+    color: var(--ink);
+  }
+
+  .tabs button.on {
+    background: var(--ink);
+    color: var(--ink-dark);
+  }
+
+  /* One row on a phone: tighter tabs, scrolling sideways if it must. */
+  @media (max-width: 600px) {
+    .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 2px;
+      scrollbar-width: none;
+    }
+    .tabs button {
+      flex: none;
+      min-height: 36px;
+      padding: 0 9px;
+      font-size: 0.8rem;
+    }
+  }
+
+  /* Every set in one grid cell; the chosen one stands, the others wait behind. */
+  .stage {
+    display: grid;
+  }
+
+  .set {
+    grid-area: 1 / 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    transform: scale(0.97);
+    pointer-events: none;
+    transition:
+      opacity 0.6s var(--ease),
+      transform 0.6s var(--ease);
+  }
+
+  .set.on {
+    opacity: 1;
+    transform: none;
+  }
+
+  .set :global(.phone) {
+    width: min(270px, 42vw);
+  }
+
+  .set :global(.p-album) {
+    transform: rotate(-4deg) translate(8%, 4%);
+  }
+
+  .set :global(.p-camera) {
+    transform: rotate(4deg) translate(-8%, -2%);
+    z-index: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .line,
+    .set {
+      transition-duration: 0.01s;
+      transform: none;
+    }
+  }
+</style>

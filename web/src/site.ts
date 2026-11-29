@@ -72,31 +72,65 @@ export const LOOKS = [
   { id: 'mono', name: 'Mono', blurb: 'Clean black and white. Timeless.' },
 ] as const;
 
-export type Faq = { q: string; a: string };
+/** The small icon in front of a question (paths in Faq.astro). */
+export type FaqIcon = 'camera' | 'user' | 'clock' | 'image' | 'tag' | 'lock';
+export type Faq = { q: string; a: string; icon?: FaqIcon };
 
-/** The home page's questions: the few a first visitor asks (the user, 2026-11-29: "make the questions smaller"). Looks, missions and the guest book have sections of their own. */
+/**
+ * What people said after using LEFT. **Only real words from real people, with
+ * their OK** — never written by us (fake reviews break EU / German UWG, the
+ * FTC's rule and Apple's guidelines). The first three are the user's friends
+ * (2026-11-29), first names only. While the list is empty the home
+ * page shows the section only in `astro dev`, with placeholders.
+ */
+export type Testimonial = { quote: string; name: string; event: string };
+export const TESTIMONIALS: Testimonial[] = [
+  {
+    quote: 'Wait this is actually such a cute idea!! We need this for our next girls’ night 😭 Love that you only get to see all the pictures at the end!',
+    name: 'Emily',
+    event: 'Girls’ night',
+  },
+  {
+    quote: 'Used this idea for a birthday and honestly it made the whole thing so much more fun 😂 Everyone was trying to get the funniest pictures. Such a good concept!',
+    name: 'Laura',
+    event: 'Birthday',
+  },
+  {
+    quote: 'Why has nobody thought of this before?? The photo missions are my favourite part. Already planning to use it on our next weekend away 🥹',
+    name: 'Sophie',
+    event: 'Weekend away',
+  },
+];
+
+/** The home page's questions: the few a first visitor asks (the user, 2026-11-29: "make the questions smaller"). Looks and the use cases have sections of their own. */
 export const HOME_FAQ: Faq[] = [
   {
+    icon: 'camera',
     q: 'What is LEFT?',
     a: 'LEFT is a disposable camera app for events. The host creates an event, guests join with a link or QR code, and everyone gets the same limited roll of photos. The pictures stay hidden until the event ends, then the whole group’s film is developed at once into one shared album.',
   },
   {
+    icon: 'user',
     q: 'Do guests need an account?',
     a: 'No, and they do not even need the app. A guest opens the invite link or scans the QR code, types a name, and starts shooting — in LEFT or right in the browser. There is no sign-up, no email and no password. Only the host signs in, with Apple or Google.',
   },
   {
+    icon: 'clock',
     q: 'When can we see the photos?',
     a: 'The host decides. By default every photo appears for everyone the moment the event ends. The host can also reveal them later — the morning after, for example — or live, as they are taken. Until the reveal you can look at your own shots, but nobody else’s.',
   },
   {
+    icon: 'image',
     q: 'How many photos does each guest get?',
     a: 'The host chooses the roll: 5, 10, 16, 24 or 36 photos per guest. Every guest gets the same. A counter on the camera shows how many shots you have left.',
   },
   {
+    icon: 'tag',
     q: 'What does LEFT cost?',
     a: 'Events with up to 50 guests are free. Larger groups are $14.99 (up to 100 guests), $19.99 (up to 150) and $24.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
   },
   {
+    icon: 'lock',
     q: 'Who can see our photos?',
     a: 'Only the people who joined your event. Before the reveal, each guest sees only their own shots. The host can also keep the album to themselves, so guests only ever see their own photos. The host can remove any photo, and guests can remove their own.',
   },
