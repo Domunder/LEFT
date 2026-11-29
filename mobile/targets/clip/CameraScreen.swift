@@ -19,7 +19,8 @@ import UIKit
 ///
 /// What the app has and the clip does not: the close button (the clip has
 /// nowhere to go back to — its left header slot stays empty so the counter
-/// keeps the centre line) and the invite tile (inviting is the host's app).
+/// keeps the centre line). The invite tile right of the shutter is there
+/// since 2026-11-29 (the user): any member can invite, as in the app.
 struct CameraScreen: View {
   let event: EventInfo
   @EnvironmentObject private var model: ClipModel
@@ -33,6 +34,7 @@ struct CameraScreen: View {
   @State private var capturing = false
   @State private var error: String?
   @State private var missionList = false
+  @State private var showInvite = false
   /// The viewfinder's size, for the print's crop.
   @State private var frameSize: CGSize = .zero
   /// How far the controls' icons turn to stay upright. The screen itself stays
@@ -60,6 +62,11 @@ struct CameraScreen: View {
     }
     .sheet(isPresented: $missionList) {
       MissionListSheet().environmentObject(model)
+    }
+    .sheet(isPresented: $showInvite) {
+      if let code = model.inviteCode {
+        InviteSheet(code: code, eventName: event.name)
+      }
     }
     .overlay {
       // The front camera's flash: the screen itself, at full brightness.
@@ -264,7 +271,11 @@ struct CameraScreen: View {
           .foregroundStyle(CameraTokens.queueColor)
           .accessibilityElement(children: .combine)
           .accessibilityLabel(pending == 1 ? "1 photo uploading" : "\(pending) photos uploading")
+          .padding(.trailing, CameraTokens.queueGap)
         }
+        InviteTile(tilt: tilt) { showInvite = true }
+          .opacity(model.inviteCode == nil ? 0 : 1)
+          .disabled(model.inviteCode == nil)
       }
     }
     .frame(maxWidth: .infinity)
@@ -490,6 +501,26 @@ private struct LastShotTile: View {
     .buttonStyle(PressScaleStyle(scale: PressTokens.glass))
     .accessibilityLabel("Your photos")
     .accessibilityHint("Opens the moment at your photos")
+  }
+}
+
+/// Right of the shutter: the QR code and the link, to invite more people.
+private struct InviteTile: View {
+  let tilt: Angle
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: "qrcode")
+        .font(.system(size: 19, weight: .medium))
+        .foregroundStyle(CameraTokens.tileIcon)
+        .rotationEffect(tilt)
+        .frame(width: CameraTokens.tileSize, height: CameraTokens.tileSize)
+        .glass(RoundedRectangle(cornerRadius: CameraTokens.tileRadius, style: .continuous), interactive: true)
+    }
+    .buttonStyle(PressScaleStyle(scale: PressTokens.glass))
+    .accessibilityLabel("Invite")
+    .accessibilityHint("Shows the QR code and the link to this moment")
   }
 }
 

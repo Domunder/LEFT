@@ -160,6 +160,8 @@ enum CameraTokens {
 
   /// The last-shot tile left of the shutter, and the bottom row.
   static let tileSize: CGFloat = 46
+  /// The upload count -> the invite tile.
+  static let queueGap: CGFloat = 12
   static let tileRadius: CGFloat = 12
   static let tileIcon = Theme.text.opacity(0.85)
   static let bottomPaddingX: CGFloat = 24
@@ -255,6 +257,13 @@ enum GalleryTokens {
 /// image over two thirds of the screen, going dark towards the centred name,
 /// the countdown or the two counts, and a row of glass capsules.
 enum HeroTokens {
+  /// The fade on top of the page that slides over the image (`PageFade`).
+  static let pageFadeHeight: CGFloat = 96
+  static let pageFade = Gradient(stops: [
+    .init(color: Theme.bg.opacity(0), location: 0),
+    .init(color: Theme.bg.opacity(0.7), location: 0.55),
+    .init(color: Theme.bg, location: 1),
+  ])
   static let heightRatio: CGFloat = 0.66
   static let minHeight: CGFloat = 420
   static let paddingX: CGFloat = 24
@@ -655,8 +664,13 @@ struct PressScaleStyle: ButtonStyle {
 ///   a screen's one committing action.
 /// - `secondary`: no fill, a hairline border, off-white text.
 /// - `quiet`: the app's `glass` variant — a flat translucent fill and a
-///   hairline, the quiet button on a sheet. Not a blur: it sits on a solid
-///   surface.
+///   hairline, the quiet button on a sheet.
+///
+/// **Liquid Glass on iOS 26** (2026-11-29, the user: "more iOS-like buttons
+/// across the clip"): the primary pill is glass tinted off-white, the others
+/// clear glass, all reacting to the finger as the system's do; a disabled
+/// primary is clear glass with dim text. Before iOS 26, and under Reduce
+/// Transparency, the drawn surfaces above.
 ///
 /// A `Label` as the button's label puts a 16 pt icon in front of the text.
 struct PillButtonStyle: ButtonStyle {
@@ -666,9 +680,23 @@ struct PillButtonStyle: ButtonStyle {
 
   let variant: Variant
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   init(_ variant: Variant = .primary) {
     self.variant = variant
+  }
+
+  private var glass: Bool {
+    if #available(iOS 26.0, *) { return !reduceTransparency }
+    return false
+  }
+
+  private var tint: Color {
+    if glass {
+      if !isEnabled { return Theme.textDim }
+      return variant == .primary ? Theme.onLight : Theme.text
+    }
+    return variant == .primary ? Theme.onLight : Theme.text
   }
 
   func makeBody(configuration: Configuration) -> some View {
@@ -676,15 +704,38 @@ struct PillButtonStyle: ButtonStyle {
       .labelStyle(PillLabelStyle())
       .font(Fonts.medium(ButtonTokens.pillFont))
       .lineLimit(1)
-      .foregroundStyle(variant == .primary ? Theme.onLight : Theme.text)
+      .foregroundStyle(tint)
       .padding(.vertical, ButtonTokens.pillPaddingY)
       .padding(.horizontal, ButtonTokens.pillPaddingX)
       .frame(maxWidth: .infinity, minHeight: Theme.pillHeight)
-      .background(PillSurface(variant: variant))
+      .modifier(PillBackground(variant: variant, glass: glass, enabled: isEnabled))
       .contentShape(Capsule())
-      .opacity(isEnabled ? 1 : ButtonTokens.disabledOpacity)
+      // Glass shows "off" through its tint and text; a drawn pill by fading.
+      .opacity(isEnabled || glass ? 1 : ButtonTokens.disabledOpacity)
       .scaleEffect(configuration.isPressed ? PressTokens.pill : 1)
       .animation(Motion.press, value: configuration.isPressed)
+      .animation(.easeInOut(duration: 0.2), value: isEnabled)
+  }
+}
+
+private struct PillBackground: ViewModifier {
+  let variant: PillButtonStyle.Variant
+  let glass: Bool
+  let enabled: Bool
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if !glass {
+      content.background(PillSurface(variant: variant))
+    } else if #available(iOS 26.0, *) {
+      if variant == .primary && enabled {
+        content.glassEffect(.regular.tint(Theme.text).interactive(), in: Capsule())
+      } else {
+        content.glassEffect(.regular.interactive(), in: Capsule())
+      }
+    } else {
+      content.background(PillSurface(variant: variant))
+    }
   }
 }
 
@@ -741,12 +792,18 @@ struct CircleIconButton: View {
   let action: () -> Void
   @Environment(\.isEnabled) private var isEnabled
 
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  /// Every round control but the light one is glass on iOS 26 (2026-11-29).
+  private var glass: Bool {
+    if variant == .glass { return true }
+    if #available(iOS 26.0, *) { return variant != .light && !reduceTransparency }
+    return false
+  }
+
   private var tint: Color {
-    switch variant {
-    case .light: return Theme.onLight
-    case .glass: return Theme.text
-    case .flat, .outline: return Theme.textMuted
-    }
+    if variant == .light { return Theme.onLight }
+    return glass ? Theme.text : Theme.textMuted
   }
 
   var body: some View {
@@ -756,7 +813,7 @@ struct CircleIconButton: View {
         .font(.system(size: ButtonTokens.circleIcon, weight: .medium))
         .foregroundStyle(tint)
         .frame(width: ButtonTokens.circleSize, height: ButtonTokens.circleSize)
-        .modifier(CircleSurface(variant: variant))
+        .modifier(CircleSurface(variant: glass ? .glass : variant))
         // 38 pt is under the 44 pt minimum; the slop carries it there.
         .padding(slop)
         .contentShape(Rectangle())
