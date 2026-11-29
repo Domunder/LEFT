@@ -23,7 +23,7 @@ const blog = defineCollection({
     /** A file in src/assets/photos/, without ".jpg". */
     photo: z.string(),
     photoAlt: z.string(),
-    look: z.enum(['golden', 'chrome', 'faded', 'mono']),
+    look: z.enum(['golden', 'original', 'chrome', 'faded', 'mono']),
     faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
     /** Slugs of other articles or of search pages (src/guides.ts). */
     related: z.array(z.string()).default([]),

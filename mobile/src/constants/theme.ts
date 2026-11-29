@@ -241,6 +241,57 @@ export const Field = {
 } as const;
 
 /**
+ * 04's month calendar and time slider (2026-11-28, the user, from a reference;
+ * the two wheels are gone). A day is a square cell; the chosen one is a
+ * rounded tile. The times are set on `TimeWheel` (tokens `Wheel`).
+ */
+export const EndCalendar = {
+  title: { gap: 10, bottom: 10, arrow: 20, hit: 44, size: 17 },
+  weekdayBottom: 6,
+  weekdaySize: 12,
+  cellHeight: 46,
+  daySize: 16,
+  /** The tile behind the chosen day. */
+  chosen: {
+    size: 42,
+    radius: 14,
+    /** Solid, so the range's band does not show through the tile. */
+    bg: '#34322f',
+    border: 'rgba(240,237,232,0.75)',
+  },
+  /** Today, when it is not the chosen day: a small dot under the numeral. */
+  todayDot: 4,
+  todayDotBottom: 5,
+  /** Days of the neighbouring months, and days that cannot be picked. */
+  dimmed: 'rgba(240,237,232,0.2)',
+  /** The pop-up the times are set in. */
+  sheet: { top: 30, headGap: 4, headBottom: 14, noteTop: 10, noteBottom: 12 },
+  /** The band between the first and the last day. */
+  rangeBg: 'rgba(240,237,232,0.08)',
+  /** Paging by a sideways drag: how far, or how fast, turns the page. */
+  swipe: { activate: 12, failY: 10, distance: 0.22, velocity: 500, outMs: 150, resist: 0.25 },
+  time: {
+    top: 16,
+    /** Between the two tiles, and between them and the slider. */
+    gap: 10,
+    labelGap: 2,
+    valueSize: 22,
+    tile: {
+      radius: 16,
+      paddingY: 10,
+      paddingX: 14,
+      /** [closed, open] */
+      bg: ['rgba(255,255,255,0.05)', 'rgba(255,255,255,0.1)'],
+      border: ['rgba(255,255,255,0.07)', 'rgba(240,237,232,0.7)'],
+    },
+    /** A first day that is not today starts at noon; today starts now. */
+    startMinutes: 12 * 60,
+    endMinutes: 23 * 60 + 59,
+    untilTop: 12,
+  },
+} as const;
+
+/**
  * 04 · Event End, rebuilt 2026-11-15. Top to bottom: the question, the answer
  * written large, and the two
  * wheels (days, sideways; time, upright). Nothing behind a popover.
@@ -311,6 +362,8 @@ export const Wheel = {
   maxDegrees: 62,
   /** Viewing distance for that tilt. Lower is a more pronounced curve. */
   perspective: 620,
+  /** A row that cannot be chosen (a time already past). */
+  disabledColor: 'rgba(240,237,232,0.22)',
 } as const;
 
 
@@ -483,6 +536,94 @@ export const Invite = {
   },
 } as const;
 
+/**
+ * The invite sheet (2026-11-28): QR, link, Share and Save in a native bottom
+ * sheet. The buttons are glass capsules.
+ */
+export const InviteSheet = {
+  /** Under the grabber. */
+  paddingTop: 30,
+  /** Added to the home indicator's inset. */
+  paddingBottom: 4,
+  headlineTop: 6,
+  /** Headline -> the code. */
+  headGap: 22,
+  linkTop: 14,
+  actionsTop: 20,
+  action: {
+    height: 52,
+    gap: 10,
+    icon: 17,
+    iconGap: 8,
+    disabledOpacity: 0.4,
+  },
+} as const;
+
+/**
+ * 10's bubbles (2026-11-28): the people who joined, on a honeycomb that can
+ * be moved around inside the viewfinder, largest in the middle of the frame.
+ */
+export const MemberBubbles = {
+  /** The distance between two cells never grows past this. */
+  step: 74,
+  /** A bubble's diameter, as a share of that distance. */
+  fill: 0.84,
+  /** Initials are drawn from this diameter up, at this share of it. */
+  initialsFrom: 24,
+  initialsShare: 0.32,
+  /** Two fingers zoom in as far as this. */
+  maxZoom: 2.6,
+  /** How far the field can be moved, each way. */
+  wiggle: 34,
+  /** A bubble at the frame's edge: this size and this visible. */
+  edgeScale: 0.62,
+  edgeOpacity: 0.7,
+  /** Where "the edge" is, as a share of half the frame's smaller side. */
+  reach: 1.25,
+  /** A drag past the field's edge moves it by this share. */
+  resist: 0.3,
+  bg: 'rgba(255,255,255,0.1)',
+  border: 'rgba(255,255,255,0.18)',
+  hitSlop: 6,
+  /** The name over a tapped bubble. */
+  label: {
+    ms: 2400,
+    gap: 6,
+    width: 180,
+    bg: '#f0ede8',
+    text: '#101010',
+    paddingX: 10,
+    paddingY: 5,
+    radius: 11,
+  },
+  /** A new bubble: a spring with a little bounce. */
+  plop: { dampingRatio: 0.55, duration: 520 },
+  fadeMs: 200,
+  /** The rings leaving the lone host's bubble. */
+  ping: { ms: 2200, reach: 2.6, opacity: 0.5, color: 'rgba(240,237,232,0.5)' },
+} as const;
+
+/** 20's "Your name" sheet (2026-11-29). */
+export const NameSheet = {
+  paddingTop: 30,
+  paddingBottom: 10,
+  headGap: 22,
+  hintTop: 8,
+  noteTop: 10,
+  ctaTop: 16,
+} as const;
+
+/** 20's language wheel in its sheet (2026-11-28). */
+export const LanguageSheet = {
+  paddingTop: 30,
+  paddingBottom: 10,
+  headGap: 12,
+  columnWidth: 240,
+  ctaTop: 14,
+  /** The language changes this long after the sheet was closed. */
+  applyAfterMs: 350,
+} as const;
+
 export const Shadows = {
   /** Primary pill: inset top highlight + drop shadow. RN has no inset shadow, so
    *  the highlight is rendered as a separate overlay view inside PillButton. */
@@ -553,55 +694,53 @@ export const Motion = {
 } as const;
 
 /**
- * 03 · Film — the four look cards, in a two-by-two grid.
+ * 03 · Film (rebuilt 2026-11-28): three sample prints stacked at the top, drawn
+ * in the chosen look, and the looks as a row of tiles under them.
  *
- * Not in the prototype: this screen replaced "Format" when LEFT became a photo
- * app. Geometry only — the two-state palette is LookCardState; the artwork is a
- * sample photo drawn by `LookPreview`.
+ * A print's place in the stack is a slot — 0 is the front. Offsets are
+ * fractions of a print's width, so the stack is one drawing at any size.
  */
-export const LookCard = {
-  /** Between cards, both axes. */
-  gap: 12,
-  radius: 18,
-  /** A little taller than wide, like a print — the tallest a card gets. */
-  aspectRatio: 4 / 5,
-  /**
-   * The shortest a card may be squeezed to so both rows fit without scrolling.
-   * Below this (a small phone at a large text size) the grid scrolls instead.
-   */
-  minHeight: 132,
-  /** Name and blurb sit inside the card, bottom-left. */
-  padding: 14,
-  /** Name -> blurb. */
-  textGap: 3,
-  nameSize: 19,
-  blurbSize: 11,
-  blurbLineHeight: 15,
-  /** Press-in scale. Feedback lands on touch-down, not on release. */
-  pressedScale: 0.97,
-  pressSpring: { damping: 18, stiffness: 260 },
-  /** Headline -> grid, and the eyebrow/headline rhythm 02 uses. */
+export const LookPicker = {
+  /** Back button -> headline, as on 02. */
   headerGap: 52,
-  eyebrowGap: 14,
-  /** Behind the preview while the sample photo decodes. */
-  bg: '#141316',
-  /** Bottom-up darkening under the name and blurb, so they read over any photo. */
-  textScrim: ['rgba(8,8,10,0)', 'rgba(8,8,10,0.55)', 'rgba(8,8,10,0.9)'] as const,
-  textScrimLocations: [0.35, 0.7, 1] as const,
-} as const;
-
-/**
- * Selected / unselected pairs for a look card.
- *
- * Ordered [unselected, selected] so a card can pick its end with one flag and
- * animate between them.
- */
-export const LookCardState = {
-  border: ['rgba(255,255,255,0.07)', 'rgba(255,255,255,0.55)'] as const,
-  /** Flat dim over the photo — light, so an unchosen look can still be judged. */
-  dim: ['rgba(0,0,0,0.28)', 'rgba(0,0,0,0)'] as const,
-  name: ['rgba(240,237,232,0.72)', 'rgba(240,237,232,1)'] as const,
-  blurb: ['rgba(240,237,232,0.5)', 'rgba(240,237,232,0.8)'] as const,
+  headlineGap: 20,
+  print: {
+    /** Height over width. */
+    aspect: 1.18,
+    /** The print's width: this share of the stage's width, or of its height. */
+    widthShare: 0.56,
+    heightShare: 0.62,
+    radius: 22,
+    border: 2,
+    borderColor: 'rgba(240,237,232,0.92)',
+    bg: '#141316',
+    shadow: { color: '#000', opacity: 0.45, radius: 16, offsetY: 8 },
+  },
+  /** Front, middle, back. */
+  slots: [
+    { x: 0.2, y: 0.13, rotate: 4, scale: 1 },
+    { x: -0.24, y: 0.02, rotate: -7, scale: 0.94 },
+    { x: 0.03, y: -0.2, rotate: 2, scale: 0.9 },
+  ],
+  /** The reshuffle when a look is picked: a soft landing with a little life. */
+  spring: { dampingRatio: 0.78, duration: 620 },
+  /** Each print starts a beat after the one in front of it. */
+  staggerMs: 45,
+  tiles: {
+    gap: 8,
+    radius: 20,
+    paddingY: 12,
+    paddingX: 6,
+    swatch: 44,
+    swatchRadius: 12,
+    labelGap: 8,
+    labelSize: 13,
+    bg: ['rgba(255,255,255,0.05)', 'rgba(255,255,255,0.12)'],
+    border: ['rgba(255,255,255,0.07)', 'rgba(240,237,232,0.7)'],
+    label: ['rgba(240,237,232,0.6)', 'rgba(240,237,232,1)'],
+    top: 18,
+  },
+  blurb: { top: 16, minHeight: 40, fadeMs: 220 },
 } as const;
 
 /**
@@ -749,6 +888,34 @@ export const JoinSheet = {
     hintPaddingY: 14,
     hintGap: 12,
     hintIcon: 16,
+    /**
+     * The aiming window (2026-11-29): a clear square in a dimmed picture,
+     * and four corner brackets that breathe. Decoration — the scanner reads the whole picture.
+     */
+    window: {
+      /** Of the screen's width. */
+      share: 0.68,
+      /** How far above the screen's middle its centre sits, of the height. */
+      lift: 0.04,
+      radius: 30,
+      dim: 'rgba(8,8,8,0.62)',
+    },
+    bracket: {
+      length: 38,
+      width: 3,
+      color: '#f0ede8',
+      /** Outside the window's edge, so the code is never under a bracket. */
+      outset: 5,
+      breatheScale: 1.035,
+      breatheMs: 1500,
+      /** They close in on a code that was read. */
+      foundScale: 0.9,
+    },
+    /** Headline -> window, window -> the light button. */
+    titleGap: 30,
+    torchGap: 26,
+    /** "Found it": the badge in the window, and the beat before moving on. */
+    found: { size: 64, icon: 28, fadeMs: 160, holdMs: 520 },
   },
   /** The artboard's `padding: 12px 24px 52px` on the panel. */
   paddingTop: 12,
@@ -808,6 +975,39 @@ export const JoinSheet = {
  * 10 · Your Group — the roster chips, the spots-left pill and the screen's spacing.
  */
 export const Group = {
+  /** After the notification screen closes, before the invite sheet opens. */
+  inviteAfterMs: 450,
+  /** Between the settings and the QR button in the header. */
+  headerButtonGap: 10,
+  /**
+   * 10's viewfinder (2026-11-28): the landing's frame marks around the count
+   * of people who joined.
+   */
+  finder: {
+    minHeight: 200,
+    color: 'rgba(240,237,232,0.26)',
+    stroke: 1.5,
+    arm: 22,
+    /** Room for the name tag above the bubbles. */
+    bodyTop: 40,
+    /** Frame -> what follows. */
+    bottom: 20,
+    /** The waiting line -> the badge -> the frame's lower edge. */
+    footGap: 10,
+    footInset: 14,
+    /** "Waiting for members" and its three dots. */
+    dots: { size: 4, gap: 5, dim: 0.25, ms: 1200 },
+    /** The name tag, in from the top corners. */
+    tagInset: 10,
+    tagGap: 8,
+    light: 7,
+    lightDim: 0.3,
+    lightMs: 900,
+  },
+  /** "Starts automatically in 2 h" above the Missions row. */
+  start: { icon: 16, gap: 10, bottom: 14 },
+  /** How often 10 re-reads an event with a planned start. */
+  startPollMs: 15_000,
   /** The artboard's `padding: 58px 28px 40px`. */
   paddingBottom: 40,
   /** Header row -> eyebrow. */
@@ -1027,6 +1227,555 @@ export const CoverStep = {
   badgeBg: 'rgba(16,16,16,0.6)',
 } as const;
 
+/**
+ * The iPhone the app draws around a preview (`components/ui/phone-frame.tsx`,
+ * 1.3.0): the website's own frame — Mockify's iPhone 17 Pro (MIT, from
+ * Apple's design resources), `assets/images/device/iphone-frame.png` — with
+ * the display's place in it as fractions of the picture. What is shown inside
+ * is laid out on a canvas `canvasWidth` points wide and scaled to fit, so it
+ * is the real layout, small.
+ */
+export const PhoneFrame = {
+  frameWidth: 1350,
+  frameHeight: 2760,
+  screenLeft: 0.054815,
+  screenTop: 0.025725,
+  screenWidth: 0.88963,
+  screenHeight: 0.948188,
+  /** The display's corner radius, as a share of the frame's width. */
+  screenRadius: 0.146667,
+  canvasWidth: 402,
+} as const;
+
+/**
+ * The invitation (1.3.0): what a guest sees on 11 when they open the link —
+ * the event image, who invites, the name, when it develops and the roll —
+ * and the host's designer for it (creation step 4, "Change image").
+ */
+export const InviteCard = {
+  /** The picture's share of the window on 11, where the keyboard needs room. */
+  joinShare: 0.62,
+  /** The picture dissolves into the page under the text. */
+  fade: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.72)', '#101010'] as const,
+  /** Late, so most of the picture stays clear (the user, 2026-11-28). */
+  fadeLocations: [0.6, 0.88, 1] as const,
+  /**
+   * A short card ("Your film is ready"): the text covers most of it, so the
+   * whole picture is dimmed and it goes dark early. On the bright default
+   * cover the late fade left the name unreadable (the user, 2026-11-28).
+   */
+  compactFade: ['rgba(16,16,16,0.3)', 'rgba(16,16,16,0.74)', 'rgba(16,16,16,0.94)'] as const,
+  compactFadeLocations: [0, 0.4, 1] as const,
+  /**
+   * The picture as the whole screen's background (11 and its mock): clear at
+   * the top, darkening only behind the text, the name field and the button.
+   */
+  fullFade: [
+    'rgba(16,16,16,0)',
+    'rgba(16,16,16,0.45)',
+    'rgba(16,16,16,0.82)',
+    'rgba(16,16,16,0.94)',
+  ] as const,
+  fullFadeLocations: [0.42, 0.62, 0.82, 1] as const,
+  paddingX: 28,
+  paddingBottom: 4,
+  chip: {
+    paddingX: 12,
+    paddingY: 6,
+    gap: 6,
+    icon: 12,
+    bg: 'rgba(16,16,16,0.5)',
+    border: 'rgba(255,255,255,0.14)',
+    marginBottom: 12,
+  },
+  nameGap: 14,
+  /** What a guest needs to know, one fact per line. */
+  facts: { gap: 7, itemGap: 8, icon: 14, color: 'rgba(240,237,232,0.78)' },
+  /** The stand-in field and button under the picture in the preview. */
+  form: { paddingTop: 16, paddingBottom: 30, gap: 12, buttonHeight: 54 },
+  designer: {
+    /** The phone never grows past this, however tall the screen. */
+    maxPhoneWidth: 250,
+    /** The panel the phone and its two buttons stand in. */
+    panel: {
+      top: 20,
+      bottom: 16,
+      radius: 28,
+      padding: 14,
+      bg: 'rgba(255,255,255,0.04)',
+      border: 'rgba(255,255,255,0.09)',
+    },
+    phonePaddingY: 10,
+    actions: {
+      top: 14,
+      gap: 10,
+      height: 50,
+      icon: 17,
+      iconGap: 8,
+      labelSize: 15,
+      bg: 'rgba(240,237,232,0.1)',
+      border: 'rgba(255,255,255,0.12)',
+    },
+  },
+  preview: { closeInset: 16 },
+  /** 11, under the picture: picture -> (headline ->) field. */
+  join: { top: 20, headlineGap: 20 },
+} as const;
+
+/**
+ * 05.1's group picker (1.3.0): one bar, seven segments, a light thumb that
+ * slides to the choice on a spring. Replaces the row of growing circles.
+ */
+export const GroupSegments = {
+  height: 44,
+  padding: 3,
+  bg: 'rgba(255,255,255,0.06)',
+  border: 'rgba(255,255,255,0.1)',
+  fontSize: 14,
+  /** [unselected, selected] — the selected numeral stands on the light thumb. */
+  label: ['rgba(240,237,232,0.55)', '#0b0b0c'] as const,
+  /** "Up to 25 people" + price -> the bar. */
+  headingGap: 14,
+  priceSize: 19,
+} as const;
+
+/**
+ * LEFT's camera as a still inside `PhoneFrame` (1.3.0) — laid out on the
+ * frame's 402 pt canvas, so the values are real-screen sizes. On 05.1 its
+ * counter rolls to the roll the host picks.
+ */
+export const CameraMock = {
+  /**
+   * The mock taking a few photos by itself (the camera's permission screen,
+   * 2026-11-29): the shutter gives, the viewfinder blinks, the counter rolls
+   * down one. Not seen on a device.
+   */
+  click: {
+    firstMs: 1100,
+    everyMs: 1500,
+    pressScale: 0.82,
+    pressMs: 90,
+    releaseMs: 160,
+    blinkOpacity: 0.85,
+    blinkInMs: 50,
+    blinkOutMs: 170,
+  },
+  viewfinderRadius: 32,
+  /** Under the Dynamic Island. */
+  top: 74,
+  nameGap: 6,
+  topFade: ['rgba(10,10,11,0.6)', 'rgba(10,10,11,0)'] as const,
+  topFadeHeight: 240,
+  bar: { paddingX: 40, paddingTop: 26, paddingBottom: 52 },
+  tile: 52,
+  tileRadius: 14,
+  tileIcon: 20,
+  shutter: 78,
+  shutterRing: 4,
+  shutterGap: 4,
+} as const;
+
+/** 05.1's roll section (1.3.0): the mock camera beside the roll cards, three to a row. */
+export const RollSetup = {
+  /**
+   * The close-up: only the top of a large iPhone shows, with the event's name
+   * and the roll counter, and it dissolves into the page below.
+   */
+  phoneMaxWidth: 330,
+  /** How far the phone stays inside the content column, each side. */
+  phoneInset: 6,
+  /** The window's height, as a share of the phone's width. */
+  windowShare: 0.54,
+  fade: ['rgba(16,16,16,0)', '#101010'] as const,
+  fadeHeight: 64,
+  /** Close-up -> the row of rolls. */
+  choicesTop: 6,
+  /** Share of the row one card takes when three stand side by side. */
+  cardBasis: '28%',
+  summaryGap: 12,
+  footnoteGap: 4,
+} as const;
+
+/** 02's name suggestions (2026-11-28): a quiet row of pills under the field. */
+export const EventName = {
+  suggestionsTop: 22,
+  gap: 8,
+} as const;
+
+/**
+ * 01's picture (1.3.0, 2026-11-28): part of an iPhone that rises from below,
+ * LEFT's camera over a winter landscape, with a viewfinder's marks in grey
+ * around it. Fractions are of the stage (header to copy) unless noted.
+ */
+/**
+ * The screen in front of a system permission dialog (1.3.0):
+ * `components/ui/permission-primer.tsx`. Not seen on a device.
+ */
+export const PermissionPrimer = {
+  /** The row a close button stands in; kept when there is none. */
+  headerHeight: 44,
+  headerGap: 18,
+  bodyTop: 12,
+  bodyInset: 12,
+  stageTop: 28,
+  stageBottom: 4,
+  /** The phone's width as a share of the stage's, and its ceiling. */
+  phoneShare: 0.74,
+  phoneMaxWidth: 300,
+  /** Where an overlay (the notifications) starts, down the phone, in phone widths. */
+  overlayAt: 0.6,
+  /** The overlay's width over the phone's: a little wider than the phone. */
+  overlayWidth: 1.12,
+  /** The phone's lower part going into the page. */
+  fade: {
+    share: 0.42,
+    colors: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.85)', '#101010'],
+    locations: [0, 0.65, 1],
+  },
+  later: { top: 6, paddingY: 12, hitSlop: 8 },
+} as const;
+
+/**
+ * The Lock Screen inside that phone (`lock-screen-mock.tsx`), in points of
+ * the phone's 402 pt canvas.
+ */
+export const LockScreenMock = {
+  bg: '#101010',
+  /** Over the wallpaper, so the white type reads on snow. */
+  dim: 'rgba(16,16,16,0.28)',
+  text: '#f0ede8',
+  time: '9:41',
+  dateTop: 84,
+  dateSize: 21,
+  timeSize: 96,
+  timeLeading: 1.05,
+  bannersTop: 96,
+  bannersInset: 12,
+  banner: {
+    gap: 10,
+    padding: 14,
+    radius: 24,
+    bg: 'rgba(38,38,38,0.78)',
+    icon: 42,
+    iconRadius: 10,
+    iconGap: 12,
+    titleSize: 16,
+    whenSize: 13,
+    whenColor: 'rgba(240,237,232,0.55)',
+    bodyTop: 2,
+    bodySize: 15.5,
+    bodyLeading: 1.3,
+  },
+  /** A banner arriving: from above, a little smaller. */
+  arrive: {
+    delayMs: 500,
+    staggerMs: 900,
+    drop: -18,
+    fromScale: 0.92,
+    spring: { dampingRatio: 0.72, duration: 620 },
+    fadeInBy: 2.5,
+    /** Reduced motion. */
+    fadeMs: 320,
+  },
+} as const;
+
+export const LandingPhone = {
+  roll: 24,
+  /** Neutral: the snow stays white. */
+  look: 'original',
+  /** The phone's width as a share of the screen's, and its ceiling. */
+  width: 0.7,
+  maxWidth: 320,
+  /** Room between the header and the phone's top edge. */
+  top: 14,
+  /** Room between the header and the stage. */
+  marginY: 12,
+  /** How far the stage reaches down behind the copy. */
+  overlap: 48,
+  /** The rise: how far below it starts, as a share of the stage's height. */
+  travel: 0.6,
+  delayMs: 160,
+  spring: { dampingRatio: 0.9, duration: 1100 },
+  /** The phone is fully opaque after this share of the way (1 / value). */
+  fadeInBy: 3,
+  /** Reduced motion: a fade in place. */
+  fadeMs: 420,
+  /** The phone's lower part going into the page. */
+  fade: {
+    share: 0.5,
+    colors: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.82)', '#101010'],
+    locations: [0, 0.6, 1],
+  },
+  marks: {
+    color: 'rgba(240,237,232,0.26)',
+    stroke: 1.5,
+    /** A corner bracket's arm. */
+    arm: 22,
+    /** A cross's width and height. */
+    cross: 12,
+    /** From the screen's side edges. */
+    inset: 22,
+    /** The lower brackets stand this far above the stage's bottom edge. */
+    bottom: 64,
+    /** The crosses, down the stage. */
+    crossAt: 0.36,
+    delayMs: 700,
+    fadeMs: 600,
+  },
+  /** The glow behind the phone. */
+  glow: 'films',
+} as const;
+
+/**
+ * The guest book (1.3.0, step 9): polaroids and notes on paper — the one light
+ * surface in the app. A print's measures are fractions of its width, so the
+ * grid's small prints and the large one are the same drawing.
+ */
+export const Guestbook = {
+  paper: '#f6f3ec',
+  /** A fine edge, so the paper reads as a sheet and not a white box. */
+  paperEdge: '#dcd7cc',
+  ink: '#23201c',
+  inkSoft: 'rgba(35,32,28,0.5)',
+  /** Behind a picture that is still loading. */
+  photoBg: '#d9d5cc',
+  /** The line that seats the picture in the paper. */
+  photoEdge: 'rgba(0,0,0,0.14)',
+  photoRadius: 2,
+  /** A picture that has not developed yet. */
+  fog: '#cfcabf',
+  /** Corner radius as a fraction of the width, and its least value. */
+  radius: 0.022,
+  radiusMin: 3,
+  /** The paper border around the picture. */
+  frame: 0.062,
+  /** The written strip under the picture, as a fraction of the width. */
+  foot: 0.3,
+  /** Handwriting runs larger than type at the same size. */
+  noteSize: 0.115,
+  noteLine: 1.08,
+  authorSize: 0.085,
+  /**
+   * Room at each side of a written line, in font sizes: the handwriting's
+   * strokes swing past their letter's box, and the text box cut them off
+   * (the "d" of "and").
+   */
+  inkOverhang: 0.3,
+  authorMin: 11,
+  /** A print's text is part of the drawing: it does not grow with the system's text size. */
+  maxFontScale: 1,
+  /** A note without a picture: larger words on the same print. */
+  textOnly: { noteSize: 0.135 },
+  fadeMs: 180,
+  shadow: {
+    color: '#000',
+    opacity: 0.35,
+    radius: 9,
+    offset: { width: 0, height: 5 },
+    elevation: 6,
+  },
+  /** Degrees; the grid's prints lie slightly askew, in this order. */
+  tilt: [-2.2, 1.6, 1.2, -1.8, -0.8, 2.3] as readonly number[],
+  headerGap: 20,
+  introGap: 10,
+  introBottom: 28,
+  /** `bleed`: room at the sides for the corners of a tilted print. */
+  grid: { gap: 18, paddingBottom: 80, noteLines: 2, bleed: 10 },
+  /** "Add to the guest book": the app's own chooser, three rows on a sheet. */
+  chooser: {
+    gap: 10,
+    rowGap: 14,
+    padding: 14,
+    radius: 20,
+    bg: 'rgba(255,255,255,0.05)',
+    border: 'rgba(255,255,255,0.1)',
+    iconBox: 44,
+    iconBg: 'rgba(255,255,255,0.08)',
+    iconSize: 19,
+    chevron: 18,
+    copyGap: 2,
+    usedOpacity: 0.45,
+  },
+  /** The row that advertises the book in the album and in "Your shots". */
+  teaser: {
+    radius: 18,
+    padding: 10,
+    gap: 12,
+    copyGap: 1,
+    titleSize: 17,
+    bg: 'rgba(255,255,255,0.05)',
+    border: 'rgba(255,255,255,0.1)',
+    /** The book on a small sheet of the polaroids' paper, lying a little askew. */
+    icon: { box: 40, radius: 10, size: 21, tilt: -6 },
+    chevron: 16,
+    /** Around it in the album, under the header. */
+    albumMarginX: 12,
+    albumMarginTop: 4,
+    albumMarginBottom: 14,
+    /** Under it in "Your shots". */
+    shotsBottom: 18,
+  },
+  /** Re-read while the book is open; there is no realtime. */
+  pollMs: 20_000,
+  /** An entry opened large. */
+  detail: {
+    scrim: 'rgba(0,0,0,0.88)',
+    inset: 36,
+    actionGap: 18,
+    /** The buttons under the print, from the screen's bottom edge. */
+    actionsBottom: 54,
+    /** Close and "2 / 7" at the top: under the safe area, from the sides. */
+    topInset: 8,
+    topSide: 16,
+    countWidth: 56,
+    /** A drag down wakes after this, and gives way to a sideways one. */
+    dragSlop: 14,
+    /** Released past this distance, or faster than this, the print leaves. */
+    dismissDistance: 120,
+    dismissVelocity: 900,
+    leaveMs: 200,
+    /** The page shows through again over this share of the screen's height. */
+    fadeOver: 0.4,
+    /** The print's size at the bottom of the screen. */
+    dragScale: 0.8,
+  },
+  /**
+   * The composer: the print comes out of a slot, lands askew, and its picture
+   * develops out of grey while the note is written.
+   */
+  compose: {
+    /** The print's width, as a fraction of the screen's. */
+    width: 0.62,
+    gap: 22,
+    slotHeight: 12,
+    /** The slot is this much wider than the print on each side. */
+    slotOverhang: 16,
+    slotColor: '#050505',
+    slotBorder: 'rgba(240,237,232,0.16)',
+    windowPad: 18,
+    /** The print's way out: pushed by the camera, so a spring with a little give. */
+    eject: { dampingRatio: 0.82, duration: 900 },
+    /** It lands this far below the slot, turned this much. */
+    drop: 14,
+    landTilt: -3,
+    /** The picture clears this long after the print is out, over this long. */
+    developDelayMs: 250,
+    developMs: 2600,
+    fadeMs: 260,
+    countTop: 8,
+  },
+  /** The square selfie camera. */
+  camera: {
+    radius: 18,
+    gap: 16,
+    frameBg: '#0a0a0a',
+    sideWidth: 64,
+    quality: 0.92,
+  },
+} as const;
+
+/** Event settings (1.3.0) — the host's sheet: name, end, reveal, invitation. */
+export const EventSettings = {
+  /** Back button -> title -> the name field. */
+  headerGap: 28,
+  titleGap: 20,
+  paddingBottom: 32,
+  loadingHeight: 160,
+  /** Name field -> the list. */
+  cardTop: 22,
+  card: {
+    radius: 20,
+    paddingX: 16,
+    border: 'rgba(255,255,255,0.1)',
+    bg: 'rgba(255,255,255,0.04)',
+  },
+  rowIcon: 17,
+  rowGap: 14,
+  rowPaddingY: 15,
+  /** A row's label -> its current value. */
+  valueGap: 3,
+  /** A row the server would refuse. */
+  disabledOpacity: 0.45,
+  noteTop: 12,
+  /** The list -> "Delete event", set apart at the foot. */
+  deleteTop: 36,
+} as const;
+
+/** Tilted prints: the transparent margin their bitmap is drawn with (`SmoothEdges`). */
+export const SmoothEdges = {
+  margin: 1,
+} as const;
+
+/** 04.2 · When the photos show (1.3.0): three prints, a caption, three choices. */
+export const RevealStep = {
+  headerGap: 44,
+  headlineGap: 28,
+  /** The three sample prints: what a guest sees of the others' photos. */
+  card: {
+    gap: 8,
+    /** Width over height. */
+    aspect: 0.62,
+    radius: 22,
+    border: 'rgba(255,255,255,0.14)',
+    padding: 10,
+    blur: 28,
+    dim: 'rgba(16,16,16,0.28)',
+    /** Top and bottom shades, so the lock line and the name stay readable. */
+    shade: ['rgba(16,16,16,0.55)', 'rgba(16,16,16,0)', 'rgba(16,16,16,0)', 'rgba(16,16,16,0.6)'],
+    shadeStops: [0, 0.32, 0.6, 1],
+    lock: 12,
+    lockGap: 5,
+    metaSize: 11,
+    metaLine: 14,
+    nameSize: 19,
+    fadeMs: 320,
+  },
+  captionGap: 16,
+  /** Two lines, so the choices do not move when the sentence wraps. */
+  captionMinHeight: 40,
+  /** The three choices, side by side. */
+  option: {
+    gap: 8,
+    top: 18,
+    radius: 20,
+    padding: 14,
+    minHeight: 104,
+    icon: 18,
+    labelSize: 14,
+    labelLine: 18,
+    border: ['rgba(255,255,255,0.1)', 'rgba(240,237,232,0.85)'],
+    bg: ['rgba(255,255,255,0.04)', 'rgba(255,255,255,0.1)'],
+    color: ['rgba(240,237,232,0.6)', '#f0ede8'],
+  },
+  /** The delays under the choices; the row keeps its height when it is empty. */
+  delay: {
+    top: 14,
+    /** The row's height, kept while the stepper is not shown. */
+    height: 56,
+    /** One capsule holding − · the value · +, in the choice tiles' material. */
+    capsule: {
+      padding: 6,
+      gap: 6,
+      bg: 'rgba(255,255,255,0.04)',
+      border: 'rgba(255,255,255,0.1)',
+    },
+    /** The two round keys inside it. */
+    button: 44,
+    icon: 18,
+    bg: 'rgba(240,237,232,0.12)',
+    disabledOpacity: 0.35,
+    /** "+16 h", in the numerals' face. */
+    valueSize: 26,
+    valueMinWidth: 104,
+    /** The server's range, in hours, and where a new delay starts. */
+    min: 1,
+    max: 168,
+    start: 12,
+    /** Holding a button keeps stepping, this often. */
+    repeatMs: 70,
+  },
+} as const;
+
 /** 11.5 · the guest's swipe-through intro (`(guest)/intro`, 2026-11-21). */
 export const GuestIntro = {
   headerTop: 8,
@@ -1145,8 +1894,8 @@ export const Camera = {
     countdownHitSlop: 14,
     /** The countdown's top padding: level with the 44pt close button's middle. */
     countdownTop: 12,
-    /** Under the safe area: where the "Next photo" note starts, below name, counter and capsule. */
-    armedOffset: 104,
+    /** Under the safe area: where the "Next photo" note starts, below name and counter. */
+    armedOffset: 70,
     armedSlotHeight: 80,
   },
 
@@ -1166,6 +1915,9 @@ export const Camera = {
     /** From this many shots down the numeral warms, as a film counter's last frames do. */
     lowAt: 3,
     lowColor: 'rgba(240,180,120,0.95)',
+    /** The very last frame is red (the user, 2026-11-29: orange was not enough). */
+    lastAt: 1,
+    lastColor: '#ff5a4d',
     /**
      * A changed digit rolls: the old one rises out, the new one rises in from
      * below — the clip's `.numericText()` transition, with its spring
@@ -1176,6 +1928,39 @@ export const Camera = {
       /** How far a digit travels, as a fraction of the line height. */
       travel: 0.55,
     },
+    /**
+     * 1.3.0: each place is a wheel of digits behind a window, as on a film
+     * counter — it turns one step and seats with a slight overshoot. The roll
+     * above is what reduced motion keeps (as a cross-fade).
+     */
+    wheel: {
+      spring: { dampingRatio: 0.78, duration: 380 },
+      /** A wheel is this much wider than its place on each side, so a wide digit passing a narrow place is not squeezed. */
+      bleed: 12,
+    },
+  },
+
+  /** 1.3.0: the photo just taken flies from the viewfinder into the "Your shots" tile. */
+  flight: {
+    /** It starts as the whole viewfinder, with the viewfinder's corners. */
+    startRadius: 32,
+    appearMs: 70,
+    /** It rests this long before it leaves. */
+    holdMs: 110,
+    spring: { dampingRatio: 1, duration: 520 },
+    border: 'rgba(240,237,232,0.5)',
+    bg: '#1a1a1a',
+    /** The print stays over the tile until the tile's own picture has faded in. */
+    lingerMs: 260,
+    /** The print leaves once its picture is decoded, or after this at the latest. */
+    loadWaitMs: 350,
+    /**
+     * Developing a frame blocks the JS thread for a few hundred ms; the queue
+     * waits this long after a shot so the flight is on screen first.
+     */
+    drainDelayMs: 900,
+    /** Mono flies the developed print (the capture is in colour): how long to wait for it. */
+    developWaitMs: 4000,
   },
 
   /** The viewfinder — full width and height down to the shutter bar, bottom corners rounded. */
@@ -1294,6 +2079,9 @@ export const Camera = {
     gap: 5,
     iconSize: 13,
     color: 'rgba(240,237,232,0.45)',
+    /** "3 photos uploading", in the shutter bar's bottom padding (1.3.0). */
+    hintBottom: 0,
+    fadeMs: 220,
   },
 
   /** The countdown to `ends_at`, bottom-left. */
@@ -1342,6 +2130,101 @@ export const Shots = {
     scrim: 'rgba(8,8,10,0.96)',
     padding: 12,
   },
+} as const;
+
+/**
+ * Moments as a table (2026-11-29): the logo header, the camera card
+ * (`table-card.tsx`), the piles of prints (`print-pile.tsx`) and the sample
+ * album. Not seen on a device.
+ */
+export const Table = {
+  paddingX: 20,
+  /** Header -> first card. */
+  contentTop: 6,
+  header: {
+    logoSize: 26,
+    logoGap: 9,
+    wordSize: 27,
+    wordTracking: 1.5,
+  },
+  card: {
+    radius: 30,
+    bg: '#17161a',
+    /** Height as a share of the width, and its ceiling on a wide phone. */
+    heightRatio: 0.9,
+    maxHeight: 360,
+    inset: 14,
+    /** The name stands a little further in than the glass above it. */
+    copyInset: 18,
+    metaTop: 6,
+    /** Between cards when several moments are open, and how much of the next shows. */
+    gap: 10,
+    peek: 22,
+    drift: { from: 1.04, to: 1.13, travel: 6, ms: 9000 },
+    shade: {
+      colors: ['rgba(16,16,16,0.28)', 'rgba(16,16,16,0)', 'rgba(16,16,16,0.82)'],
+      locations: [0, 0.38, 1],
+    },
+    pill: { height: 32, paddingX: 13, gap: 7, dot: 7, dotDim: 0.3, pulseMs: 2400, chevron: 14, hitSlop: 8 },
+  },
+  /** Card(s) -> the "Developed" label -> the piles. */
+  section: { top: 30, bottom: 6 },
+  /** The first label, right under the header. */
+  firstSection: { top: 4, bottom: 12 },
+  pile: {
+    columnGap: 10,
+    rowGap: 26,
+    /** Without photos a pile is this many blank prints. */
+    blankPrints: 2,
+    print: {
+      /** A print's width as a share of the pile's column, and height per width. */
+      widthShare: 0.62,
+      aspect: 1.2,
+      radius: 12,
+      border: 3,
+      borderColor: '#f0ede8',
+      bg: '#232226',
+      fadeMs: 200,
+    },
+    /** Where each print lies: the top one first. Degrees and points. */
+    slots: [
+      { rotate: -4, x: 0, y: 0 },
+      { rotate: 7, x: 14, y: 4 },
+      { rotate: -11, x: -16, y: 6 },
+    ],
+    /** Room around the prints for their corners. */
+    room: 30,
+    titleSize: 18,
+    titleTop: 8,
+    metaTop: 2,
+    spring: { dampingRatio: 0.62, duration: 620 },
+    flick: {
+      activate: 12,
+      failY: 10,
+      /** Past this share of a print's width, or this fast, the print leaves. */
+      distance: 0.35,
+      velocity: 500,
+      /** How far it flies, in print widths, and how long that takes. */
+      out: 1.25,
+      outMs: 190,
+      /** Degrees per point dragged, and how much of the vertical drag is followed. */
+      tilt: 0.09,
+      lift: 0.35,
+    },
+    /** Dealing by itself: every so often, later for each further pile, and slower than a flick. */
+    deal: { everyMs: 4600, staggerMs: 1300, slower: 2.2, times: 3 },
+    /** "Sample" on a pile. */
+    badge: { height: 26, paddingX: 11, top: 6, right: 8 },
+    arrive: { fromY: 46, staggerMs: 110, perPrintMs: 70, fadeMs: 220 },
+    /** The empty place that starts a moment: a dashed print with a plus. */
+    fresh: { rotate: -4, border: 1.5, color: 'rgba(240,237,232,0.32)', icon: 26, pressScale: 0.94 },
+  },
+  /** While a moment has a planned start: how often its card's time and the list are refreshed. */
+  startPollMs: 15_000,
+  /** The latest developed albums loaded in the background, so a pile opens at once. */
+  prefetchAlbums: 4,
+  /** The sample album: its note as a glass badge in the hero. */
+  sample: { note: { radius: 16, paddingX: 13, paddingY: 10, gap: 9, icon: 15 } },
 } as const;
 
 /**
@@ -1621,6 +2504,8 @@ export const Settings = {
     paddingX: 18,
     radius: 18,
     marginBottom: 24,
+    /** The pencil at the card's end: the name can be changed. */
+    editIcon: 16,
     /** A circle here, where the toast's is a rounded rect at 36. */
     avatarSize: 44,
     avatarBg: 'rgba(240,237,232,0.1)',
@@ -1650,6 +2535,9 @@ export const Settings = {
   },
 
   row: {
+    /** The glyph in front of a row's label. */
+    iconSize: 17,
+    iconGap: 12,
     paddingY: 16,
     paddingX: 18,
     labelSize: 14,
@@ -1704,10 +2592,46 @@ export const Glass = {
  * `settle` is the default (critically damped, no overshoot). `momentum` is only
  * for motion a flick or a release carried into. `press` is touch-down feedback.
  */
+/**
+ * The app behind a native sheet (2026-11-29): it steps back a little, as the
+ * system does behind a full-height sheet. `components/ui/sheet-recede.tsx`.
+ */
+export const SheetRecede = {
+  scale: 0.93,
+  /** The receded app's corners. */
+  radius: 28,
+  /** How dark it gets. */
+  dim: 0.35,
+  /** What shows around it. */
+  behind: '#000000',
+} as const;
+
 export const Springs = {
   settle: { dampingRatio: 1, duration: 380 },
   momentum: { dampingRatio: 0.82, duration: 420 },
   press: { dampingRatio: 1, duration: 180 },
+} as const;
+
+/**
+ * Moving between screens (1.3.0).
+ *
+ * Onboarding screens are transparent over the travelling glow, so a push slid
+ * one screen's text through the other's. They cross-fade instead, and the
+ * content arrives on its own (`Rise`): a short lift, block after block.
+ * Not seen on a device.
+ */
+export const Transitions = {
+  /**
+   * A new onboarding screen replaces the old one at once; its blocks then come
+   * in from the right, one a beat after the other.
+   */
+  arrive: {
+    travel: 44,
+    stagger: 45,
+    spring: { dampingRatio: 1, duration: 420 },
+    /** Reduced motion: a fade in place. */
+    fadeMs: 200,
+  },
 } as const;
 
 /**
@@ -1769,6 +2693,15 @@ export const Viewer = {
   chromeGap: 10,
   /** Cross-fade used instead of travel under reduced motion. */
   fadeMs: 180,
+  /** Pinched smaller than this (of the fitted size) and let go: the viewer closes. */
+  pinchCloseScale: 0.8,
+  /** A zoomed photo this close to its top bound can be dragged away downwards. */
+  topSlack: 2,
+  /**
+   * The closing travel is over for the eye after this long; the viewer is
+   * taken away then, not when the spring's last fraction of a point settles.
+   */
+  closeMs: 300,
 } as const;
 
 /** One thumbnail in a photo grid — "Your shots" and the album. */
@@ -1778,7 +2711,8 @@ export const PhotoTile = {
   radius: 4,
   placeholder: '#141316',
   pressScale: 0.96,
-  fadeMs: 150,
+  /** Smudge -> photo: slow enough to read as developing, not as a pop. */
+  fadeMs: 320,
 } as const;
 
 /**
@@ -1788,6 +2722,11 @@ export const PhotoTile = {
  * Not in the prototype (17 was the clip player).
  */
 export const Album = {
+  /** A load quicker than this shows no spinner at all. */
+  spinnerAfterMs: 450,
+  /** Opened from the camera's tile: the first own photo lands this far under the status bar, after this wait. */
+  focusOffset: 64,
+  focusDelayMs: 350,
   /** Three prints per row (2026-11-21, the user; two from 2026-11-16). */
   columns: 3,
   gap: 4,
@@ -1906,34 +2845,6 @@ export const ScrollEdge = {
 } as const;
 
 /**
- * 05.1 · The Missions section under the roll (`missions-setup.tsx`).
- *
- * Not in the prototype. Built from 05.1's own parts — the divider, the
- * eyebrow label, the roll cards — and 20's switch, so it reads as one more
- * answer on the same page rather than a new kind of control.
- */
-export const MissionsSetup = {
-  /** Roll section (or its "No subscription." line) -> divider. */
-  dividerTop: 24,
-  /** Divider -> the "Missions" row. Matches `GroupRow.dividerGap`. */
-  dividerBottom: 24,
-  /** Title -> switch, the least they are kept apart when large text wraps the title. */
-  rowGap: 16,
-  /** Title row -> the explanatory line. */
-  explainerGap: 6,
-  /** Explanatory line -> "Missions per guest". */
-  countGap: 20,
-  /** Three cards across the full width, so they get more air than the roll's six. */
-  card: {
-    ...RollChoice,
-    gap: 8,
-    paddingX: 8,
-  },
-  /** The count row fading in and out when the switch flips; opacity only. */
-  fadeMs: 220,
-} as const;
-
-/**
  * 11 · Guest name — "Are you one of these?", the names a host listed for
  * personal missions (`NamePicker`). Not in the prototype. Since 2026-11-19
  * (the user) the names come first, one per row, and "Add your name" closes
@@ -2010,7 +2921,7 @@ export const MissionsEditor = {
     /** The one filled red in the app: a destructive action you dragged out yourself. */
     bg: 'rgb(204,72,62)',
     /** The row slides over the action, so it must be opaque: the card over `bg`. */
-    rowBg: '#151515',
+    rowBg: '#1a1a1a',
   },
 
   /** The column in front of every mission: a bullet, "+", or Select's check. */
@@ -2030,20 +2941,20 @@ export const MissionsEditor = {
 
   /** The bordered card a list of rows sits in — 20's settings card. */
   card: {
-    radius: 18,
-    border: 'rgba(255,255,255,0.08)',
-    bg: Colors.surfaceGhost,
+    radius: 20,
+    border: 'rgba(255,255,255,0.1)',
+    bg: 'rgba(255,255,255,0.04)',
     /** Lighter than the card's own edge, as on 20. */
-    divider: 'rgba(255,255,255,0.06)',
+    divider: 'rgba(255,255,255,0.08)',
   },
   /** Between person cards. */
   cardGap: 12,
 
   /** One mission, or the "Add a mission" row. */
   row: {
-    paddingY: 13,
+    paddingY: 15,
     paddingX: 16,
-    gap: 12,
+    gap: 14,
     /** The trailing delete button: a 44pt target around a small glyph. */
     actionSize: 44,
     /** The action's glyph, and the composer's plus. */
@@ -2085,7 +2996,6 @@ export const MissionsEditor = {
     /** Its caption -> the chips. */
     labelGap: 10,
     /** Chips -> whatever follows. */
-    bottomGap: 14,
   },
 
   /** "Locked — the missions were dealt when the event started." */
@@ -2126,6 +3036,11 @@ export const MissionsEditor = {
     radius: 18,
     iconSize: 16,
     chevronSize: 15,
+    /** The round badge the icon stands in. */
+    badge: 36,
+    badgeBg: 'rgba(240,237,232,0.08)',
+    /** Title -> the line under it. */
+    textGap: 2,
     /** Row -> the error line / the CTA. */
     marginBottom: 12,
   },
@@ -2226,4 +3141,271 @@ export const MissionsCamera = {
     /** The album's status capsule moves up by this while a mission caption is shown. */
     statusLift: 64,
   },
+} as const;
+
+/**
+ * The Missions screen while missions are off (2026-11-29): the top of an
+ * iPhone rising from below, and one mission popping out of it, wider than the
+ * phone (`components/ui/mission-phone.tsx`). Not seen on a device.
+ */
+export const MissionPhone = {
+  /** The stage's height as a share of the window's, and its floor. */
+  stageShare: 0.46,
+  stageMin: 300,
+  /** Copy and button -> the stage. */
+  stageGap: 30,
+  /** The phone's width as a share of the stage's, and its ceiling. */
+  width: 0.62,
+  maxWidth: 280,
+  /** Room above the phone: the note's tilt and shadow need none of the phone's. */
+  top: 10,
+  /** The rise: how far below it starts, as a share of the stage's height. */
+  travel: 0.7,
+  delayMs: 140,
+  spring: { dampingRatio: 0.9, duration: 1000 },
+  fadeInBy: 3,
+  /** Reduced motion: a fade in place. */
+  fadeMs: 380,
+  fade: {
+    share: 0.42,
+    colors: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.82)', '#101010'],
+    locations: [0, 0.6, 1],
+  },
+  /** "Next photo: the best dancer", out in front of the screen. */
+  note: {
+    /** Wider than the phone: a multiple of the phone's width. */
+    width: 1.42,
+    /** But never closer than this to the stage's side edges. */
+    edge: 0,
+    /** Its top edge, down the phone, as a share of the phone's width. */
+    at: 0.52,
+    tilt: -3,
+    /** It starts small and a little lower, inside the screen. */
+    fromScale: 0.55,
+    rise: 26,
+    fadeInBy: 2.5,
+    delayMs: 900,
+    /** The one bounce on this screen: it jumps out. */
+    spring: { dampingRatio: 0.58, duration: 620 },
+    paddingY: 12,
+    paddingLeft: 12,
+    paddingRight: 18,
+    gap: 12,
+    radius: 22,
+    /** Slightly see-through: the camera shows faintly behind it. */
+    bg: 'rgba(29,29,29,0.74)',
+    border: 'rgba(255,255,255,0.14)',
+    color: '#f0ede8',
+    fontFamily: 'Inter_500Medium',
+    fontSize: 16,
+    lineHeight: 22,
+    iconTile: 34,
+    iconSize: 16,
+    iconBg: '#f0ede8',
+    iconColor: '#101010',
+    shadow: Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOpacity: 0.55,
+        shadowRadius: 22,
+        shadowOffset: { width: 0, height: 14 },
+      },
+      default: { elevation: 12 },
+    }),
+  },
+} as const;
+
+/**
+ * The notifications standing out of the phone on the notification screen
+ * (2026-11-29, the user: "make them come out of the iPhone, bigger"): drawn at
+ * real size over the stage, wider than the phone. Not seen on a device.
+ */
+export const NotificationPop = {
+  /**
+   * They arrive on the phone's display, as wide as it, and then come out a
+   * little: wider than the phone by this much (2026-11-29, the user — at the
+   * stage's full width they were too big).
+   */
+  width: 1.12,
+  /** The display's width over the banners' final width: the size they arrive at. */
+  fromScale: 0.76,
+  /** After a banner has arrived, before it grows. */
+  growDelayMs: 420,
+  grow: { dampingRatio: 0.72, duration: 620 },
+  gap: 8,
+  padding: 11,
+  radius: 20,
+  /**
+   * Slightly see-through, and slim (2026-11-29, the user: "they look thick"):
+   * less padding, a smaller icon, a fainter edge and almost no shadow — a
+   * shadow shows through a see-through fill and made them heavy.
+   */
+  bg: 'rgba(44,44,46,0.7)',
+  border: 'rgba(255,255,255,0.08)',
+  icon: 34,
+  iconRadius: 8,
+  iconGap: 10,
+  titleSize: 14,
+  whenSize: 11.5,
+  bodySize: 13.5,
+  bodyLeading: 1.3,
+  /** Room at the stage's sides, for the shadow. */
+  inset: 2,
+  shadow: Platform.select({
+    ios: {
+      shadowColor: '#000',
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
+    },
+    default: {},
+  }),
+} as const;
+
+/** An empty guest book's wall with sample prints taped to it (`guestbook-wall.tsx`). */
+export const GuestbookWall = {
+  /** Height over width. */
+  aspect: 0.92,
+  radius: 22,
+  /** A white wall lit from above. */
+  colors: ['#f7f5f0', '#efece5', '#dedad1'],
+  locations: [0, 0.55, 1],
+  /** A little darker towards the sides, as a wall is away from the lamp. */
+  corner: { colors: ['rgba(60,52,40,0.10)', 'rgba(60,52,40,0)', 'rgba(60,52,40,0.08)'] },
+  /** Each print: left and top edge and width as shares of the wall, its tilt, the tape's own. */
+  spots: [
+    { x: 0.05, y: 0.08, width: 0.36, tilt: -5, tape: 3 },
+    { x: 0.44, y: 0.05, width: 0.26, tilt: 3, tape: -6 },
+    { x: 0.6, y: 0.4, width: 0.35, tilt: 5, tape: -2 },
+    { x: 0.27, y: 0.56, width: 0.27, tilt: -3, tape: 5 },
+  ],
+  tape: {
+    /** In print widths. */
+    width: 0.36,
+    height: 0.1,
+    /** How much of the strip stands above the print's top edge. */
+    over: 0.45,
+    color: 'rgba(222,208,170,0.82)',
+  },
+  /** Wall -> copy -> button. */
+  gap: 22,
+} as const;
+
+/** "That was your last photo" (rebuilt 2026-11-29, the user): the event's picture on top. */
+export const RollEmpty = {
+  /** The picture's height as a share of the screen's. */
+  coverShare: 0.5,
+  shade: {
+    colors: ['rgba(16,16,16,0.25)', 'rgba(16,16,16,0.1)', 'rgba(16,16,16,0.86)', '#101010'],
+    locations: [0, 0.3, 0.82, 1],
+  },
+  gap: 14,
+  /** Copy -> the reveal block -> the buttons. */
+  blockGap: 26,
+  revealGap: 8,
+  buttonGap: 12,
+  bottom: 8,
+  /** The countdown, larger than the camera's. */
+  countdown: { valueSize: 40, unitSize: 13, gap: 14, unitGap: 4 },
+} as const;
+
+/** The note in the album after the end, while a delayed reveal is still to come. */
+export const AlbumEndedNote = {
+  icon: 15,
+  gap: 10,
+  marginX: 16,
+  marginBottom: 18,
+  paddingX: 14,
+  paddingY: 12,
+  radius: 16,
+  bg: 'rgba(255,255,255,0.06)',
+  border: 'rgba(255,255,255,0.1)',
+} as const;
+
+/** The invitation's picture on its row in Event settings. */
+export const SettingsThumb = { size: 40, radius: 9 } as const;
+
+/**
+ * 05.1 while the event is being made (2026-11-29, third version): one print
+ * rises, develops, settles and drops away towards the invite sheet (`components/ui/creating-overlay.tsx`). Not seen on a
+ * device.
+ */
+export const Creating = {
+  /** Not quite solid: the onboarding glow stays faintly behind the print. */
+  scrim: 'rgba(16,16,16,0.86)',
+  fadeMs: 260,
+  wordsMs: 380,
+  /** The print coming up from below. */
+  rise: { dampingRatio: 0.82, duration: 900 },
+  /** Out of grey, as a print does. */
+  develop: { delayMs: 350, ms: 2200 },
+  /** The sway while it waits. */
+  float: { ms: 2400, travel: 7, turn: 1.6 },
+  /**
+   * The print turning a little in space while it waits, on a second, slower
+   * clock — an object, not a picture on the page.
+   */
+  turn: { ms: 3100, y: 14, x: 5 },
+  /** A band of light crossing the picture, again and again. */
+  sheen: {
+    ms: 1500,
+    pauseMs: 700,
+    /** The band's width over the picture's. */
+    width: 0.5,
+    angle: 18,
+    colors: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0)'],
+  },
+  /** The three dots after "Creating your event". */
+  dots: { size: 4, gap: 5, ms: 420, low: 0.25, left: 8 },
+  /** Coming to rest once the event exists: straight, still, a little closer. */
+  settle: { dampingRatio: 0.62, duration: 700 },
+  settleScale: 0.05,
+  perspective: 900,
+  /** Leaving downwards, where the sheet comes from. */
+  drop: { afterMs: 1300, ms: 420 },
+  /** From the turn to the next screen: the drop's wait and its travel. */
+  readyHoldMs: 1720,
+  /** The print is up at least this long, however fast the server was. */
+  minWorkingMs: 2000,
+  /** The print -> the words under it. */
+  wordsGap: 28,
+  wordsHeight: 64,
+  subGap: 8,
+  /** The mark in the top right corner. */
+  logo: { size: 26, top: 12, opacity: 0.9 },
+  print: {
+    /** Of the window's width, and its ceiling. */
+    width: 0.62,
+    maxWidth: 280,
+    border: 0.055,
+    foot: 0.2,
+    paper: '#f0ede8',
+    radius: 4,
+    tilt: -3,
+    /** How far below the middle it starts, as a share of the window's height. */
+    from: 0.7,
+    fog: '#8d8a84',
+    shadow: Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOpacity: 0.5,
+        shadowRadius: 24,
+        shadowOffset: { width: 0, height: 16 },
+      },
+      default: { elevation: 12 },
+    }),
+  },
+} as const;
+
+/**
+ * 20 · the stars in "Rate LEFT" (2026-11-29). A tap fills them up to that
+ * star and opens the App Store's review page a moment later.
+ */
+export const RateStars = {
+  size: 22,
+  gap: 6,
+  hitSlop: 6,
+  on: 'rgba(240,180,120,1)',
+  off: 'rgba(240,237,232,0.28)',
+  openAfterMs: 380,
 } as const;

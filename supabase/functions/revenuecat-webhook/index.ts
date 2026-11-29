@@ -13,7 +13,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-import { maxMembersFor } from '../_shared/revenuecat.ts';
+import { grantFor } from '../_shared/revenuecat.ts';
 import { isUserId } from '../_shared/tiers.ts';
 
 /** 200 with no work done. Used for anything we deliberately ignore. */
@@ -62,8 +62,9 @@ Deno.serve(async (req) => {
     escapes to the outer handler and returns non-200 so RevenueCat retries. Only a
     genuine null lands in the branch below.
   */
-  const maxMembers = await maxMembersFor(Deno.env.get('SUPABASE_URL')!, productId);
-  if (!maxMembers) {
+  // An event unlock (left_small … left_unlimited) or an upgrade (left_upgrade_*).
+  const grant = await grantFor(Deno.env.get('SUPABASE_URL')!, productId);
+  if (!grant) {
     // A config error, not a transient one — 200 so it is not retried five times.
     console.error('unknown product_id, dropping', productId);
     return ok();
@@ -95,7 +96,8 @@ Deno.serve(async (req) => {
     user_id: userId,
     product_id: productId,
     store_transaction_id: transactionId,
-    max_members: maxMembers,
+    max_members: grant.maxMembers,
+    ...(grant.upgradeSteps ? { upgrade_steps: grant.upgradeSteps } : {}),
     environment: event.environment === 'SANDBOX' ? 'SANDBOX' : 'PRODUCTION',
     store: typeof event.store === 'string' ? event.store : null,
     price_cents: typeof event.price === 'number' ? Math.round(event.price * 100) : null,

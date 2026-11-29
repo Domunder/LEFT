@@ -1,6 +1,18 @@
 /**
  * 15/16 · Moments
  *
+ * **Since 2026-11-29 the screen is a table** (the user, from a mock, replacing
+ * the full-bleed hero and the rows described below — do not go back to
+ * them): the logo and "LEFT" top left with Join, the plus and the profile
+ * button; every moment that is not developed yet as a wide camera card
+ * (`TableCard`: the event image drifting, the status pill, the roll's
+ * counter, a shutter) — side by side when there are several, and a card that
+ * starts a moment when there is none; under them the developed moments as
+ * piles of prints (`PrintPile`), two to a row, which can be flicked through.
+ * While there is no developed moment, **a sample wedding album** is one of
+ * the piles and opens `(library)/sample`. `MomentHero`, `MomentRow` and
+ * `NewMomentCard` are unused now. The older notes follow for history.
+ *
  * The app's home screen for a returning user: the root layout replaces onto it
  * when a session already exists, and a sign-in on Landing lands here whenever
  * the account already has an event. So a moment here is the way back into
@@ -45,69 +57,55 @@
  */
 
 import type { Session } from '@supabase/supabase-js';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CircleIconButton } from '@/components/ui/circle-back-button';
-import { NewMomentCard } from '@/components/ui/film-poster';
 import { GlassButton } from '@/components/ui/glass';
 import { KeepYourFilm } from '@/components/ui/keep-your-film';
-import { heroHeight, MomentHero } from '@/components/ui/moment-hero';
-import { MomentRow } from '@/components/ui/moment-row';
 import { PillButton } from '@/components/ui/pill-button';
+import { NewPile, PrintPile } from '@/components/ui/print-pile';
+import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
 import { ScrollEdge } from '@/components/ui/scroll-edge';
 import { Spinner } from '@/components/ui/spinner';
-import { Body, Display, Label } from '@/components/ui/typography';
-import { samplesFor } from '@/constants/samples';
-import { Colors, Films, Glass, ScrollEdge as Edge } from '@/constants/theme';
+import { TableCard } from '@/components/ui/table-card';
+import { Body, Label } from '@/components/ui/typography';
+import { SAMPLE_ALBUM } from '@/constants/sample-album';
+import { Colors, Films, Glass, ScrollEdge as Edge, Table } from '@/constants/theme';
+import { FontFamily } from '@/constants/typography';
+import { locale, t } from '@/i18n';
 import { getSession, isAnonymous } from '@/lib/auth';
-import { loadCovers, STACK_SIZE, type FilmCover } from '@/lib/covers';
-import { countdownParts } from '@/lib/event-end';
-import { isDeveloped, listMyEventSummaries, type EventSummary } from '@/lib/events';
-import {
-  destinationFor,
-  filmPhase,
-  statusLabel,
-  tickIntervalMs,
-  type FilmPhase,
-} from '@/lib/film-status';
-import { tintFor } from '@/lib/film-tint';
+import { prefetchAlbum } from '@/lib/album';
+import { loadCovers, type FilmCover } from '@/lib/covers';
+import { countdownParts, formatTimeUntil } from '@/lib/event-end';
+import { listMyEventSummaries, type EventSummary } from '@/lib/events';
+import { destinationFor, filmPhase, tickIntervalMs } from '@/lib/film-status';
+import { haptic } from '@/lib/haptics';
 import { hiddenMoments } from '@/lib/hidden-moments';
 import { useMomentActions } from '@/hooks/use-moment-actions';
 import { dismissPrompt, isPromptDismissed } from '@/lib/prompt-dismissal';
+
+const LOGO = require('@/assets/images/left-logo.png');
+/** Behind the card that starts a moment. */
+const START_PICTURE = require('@/assets/images/landing/mountains.jpg');
+/** The sample album's pile: its first three prints. */
+const SAMPLE_PILE = SAMPLE_ALBUM.slice(0, 3).map((photo) => photo.source);
 
 /** One shared identity for "no events", so a non-ready render is stable. */
 const EMPTY: EventSummary[] = [];
 const NO_COVERS = new Map<string, FilmCover>();
 const NO_PHOTOS: readonly string[] = [];
-/** The screen runs to the top edge itself: the hero is full-bleed, the header pads the inset. */
+/** The screen runs to the top edge itself; the header pads the inset. */
 const NO_EDGES = [] as const;
-
-/** What the list draws, in order: the hero, the guest's prompt, a section label, rows. */
-type ListItem =
-  | { kind: 'hero'; event: EventSummary }
-  | { kind: 'prompt' }
-  /** Room between the spotlight and the rest, which belong to the page below it. */
-  | { kind: 'space' }
-  | { kind: 'label'; text: string }
-  | { kind: 'row'; event: EventSummary; divided: boolean };
 
 /** "October", or "October 2025" for another year — when a developed moment was. */
 function monthOf(iso: string, now: Date): string {
   const date = new Date(iso);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(locale(), {
     month: 'long',
     year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
   });
@@ -119,8 +117,6 @@ function countdownOf(event: EventSummary, now: Date): string {
   return `${first.value}${first.unit} ${second.value}${second.unit}`;
 }
 
-/** Seeds the new-moment stack's samples and tint, the way an event id does. */
-const NEW_SEED = 'new-moment';
 
 type LoadState =
   { kind: 'loading' } | { kind: 'ready'; events: EventSummary[] } | { kind: 'error' };
@@ -206,6 +202,34 @@ export default function FilmsScreen() {
     return () => clearInterval(id);
   }, [interval]);
 
+  /*
+    A moment with a planned start begins by itself (the server's
+    `start-due-events` job, every minute). While one is waiting, keep its
+    "Starts in 2 h" current, and once the time has come re-read the list until
+    the card is live — nobody has to tap anything.
+  */
+  const planned = useMemo(
+    () =>
+      events
+        .filter((event) => event.status === 'setup' && event.starts_at)
+        .map((event) => new Date(event.starts_at as string).getTime()),
+    [events]
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (planned.length === 0) return;
+      let cancelled = false;
+      const id = setInterval(() => {
+        setNow(new Date());
+        if (planned.some((at) => at <= Date.now())) void load(() => cancelled);
+      }, Table.startPollMs);
+      return () => {
+        cancelled = true;
+        clearInterval(id);
+      };
+    }, [planned, load])
+  );
+
   const user = session?.user;
   const showsPrompt = Boolean(user && isAnonymous(user)) && !promptDismissed;
 
@@ -223,6 +247,18 @@ export default function FilmsScreen() {
       .then(setSession)
       .catch(() => setPromptDismissed(true));
   }, []);
+
+  /*
+    Switching to an existing account is a different user: everything on screen
+    belonged to the guest. Reload here, or go where that account belongs.
+  */
+  const handleSwitched = useCallback(
+    (href: Href) => {
+      if (href === '/(library)/films') void load(() => false);
+      else router.replace(href);
+    },
+    [load, router]
+  );
 
   /*
     Hosting needs a full account; joining, shooting and looking do not.
@@ -275,251 +311,139 @@ export default function FilmsScreen() {
     },
   });
 
-  // --- the list: the running moment's hero, then rows ---------------------
+  // --- the table: cameras on top, prints below ---------------------------
 
-  const ready = state.kind === 'ready';
-  const empty = ready && events.length === 0;
+  const { width: windowWidth } = useWindowDimensions();
 
-  const items = useMemo((): ListItem[] => {
-    const phases = new Map<string, FilmPhase>(
-      events.map((event) => [event.id, filmPhase(event, now)]),
-    );
-    // The spotlight (the user, 2026-11-21): a running moment; else one waiting to
-    // be started — the soonest to end; only when every moment is developed, the
-    // last one developed. A developed moment never takes it from an open one.
-    const live = events.find((event) => phases.get(event.id) === 'live');
-    const waiting = events
-      .filter((event) => phases.get(event.id) === 'setup')
-      .reduce<EventSummary | undefined>(
-        (soonest, event) => (!soonest || event.ends_at < soonest.ends_at ? event : soonest),
-        undefined,
-      );
-    const lastDeveloped = events
-      .filter((event) => phases.get(event.id) === 'developed')
-      .reduce<EventSummary | undefined>(
-        (latest, event) => (!latest || event.ends_at > latest.ends_at ? event : latest),
-        undefined,
-      );
-    const hero = live ?? waiting ?? lastDeveloped;
-    const rest = events.filter((event) => event !== hero);
-    // Whatever is still coming or running first, then the developed ones under their label.
-    const open = rest.filter((event) => phases.get(event.id) !== 'developed');
-    const developed = rest.filter((event) => phases.get(event.id) === 'developed');
+  const { open, developed } = useMemo(() => {
+    const phases = new Map(events.map((event) => [event.id, filmPhase(event, now)]));
+    const of = (phase: string) => events.filter((event) => phases.get(event.id) === phase);
+    return {
+      // Running ones first, then those waiting to be started, the soonest to end first.
+      open: [...of('live'), ...of('setup').sort((x, y) => x.ends_at.localeCompare(y.ends_at))],
+      // The latest developed first.
+      developed: of('developed').sort((x, y) => y.ends_at.localeCompare(x.ends_at)),
+    };
+  }, [events, now]);
 
-    const list: ListItem[] = [];
-    if (hero) list.push({ kind: 'hero', event: hero }, { kind: 'space' });
-    if (showsPrompt) list.push({ kind: 'prompt' });
-    open.forEach((event, i) => list.push({ kind: 'row', event, divided: i > 0 }));
-    if (developed.length > 0) {
-      list.push({ kind: 'label', text: 'Developed' });
-      developed.forEach((event, i) => list.push({ kind: 'row', event, divided: i > 0 }));
-    }
-    return list;
-  }, [events, now, showsPrompt]);
+  // The latest developed albums load while Moments is open, so a tap on a pile
+  // opens its album at once (2026-11-29).
+  const prefetchIds = developed.slice(0, Table.prefetchAlbums).map((event) => event.id).join(',');
+  useEffect(() => {
+    if (prefetchIds) prefetchIds.split(',').forEach(prefetchAlbum);
+  }, [prefetchIds]);
 
-  const hasHero = items[0]?.kind === 'hero';
+  const menuFor = (event: EventSummary) => () => {
+    haptic.press();
+    acting.current = event.id;
+    openMenu({
+      event,
+      isHost: event.host_id === user?.id,
+      photoCount: event.shotsTaken,
+      memberCount: event.memberCount,
+    });
+  };
 
-  const renderItem = useCallback(
-    ({ item }: { item: ListItem }) => {
-      if (item.kind === 'space') return <View style={styles.afterHero} />;
-      if (item.kind === 'prompt') {
-        return (
-          <View style={styles.promptList}>
-            <KeepYourFilm onLinked={handleLinked} onDismiss={handleDismiss} />
-          </View>
-        );
-      }
-      if (item.kind === 'label') {
-        return (
-          <Label small style={styles.section}>
-            {item.text}
-          </Label>
-        );
-      }
+  const albumOf = (event: EventSummary) =>
+    ({ pathname: '/(library)/album/[id]', params: { id: event.id } }) as const;
 
-      const event = item.event;
-      const cover = covers.get(event.id);
-      const developed = isDeveloped(event, now);
-      const phase = filmPhase(event, now);
+  /** One moment that is not developed yet, as a camera card. */
+  const card = (event: EventSummary, width: number) => {
+    const cover = covers.get(event.id);
 
-      // Before the reveal `photoCount` is the viewer's own frames (RLS), which
-      // is exactly what a used-up roll is measured in.
-      const own = developed ? 0 : (cover?.photoCount ?? 0);
-      const rollEmpty = phase === 'live' && event.roll_size !== null && own >= event.roll_size;
-
-      const album = {
-        pathname: '/(library)/album/[id]',
-        params: { id: event.id },
-      } as const;
-      // Nothing left to shoot: the camera would only say so. Go and wait.
-      const open = () => router.push(rollEmpty ? album : destinationFor(event, user?.id));
-      const menu = () => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-        acting.current = event.id;
-        openMenu({
-          event,
-          isHost: event.host_id === user?.id,
-          photoCount: event.shotsTaken,
-          memberCount: event.memberCount,
-        });
-      };
-
-      if (item.kind === 'hero') {
-        const photo = cover?.uris[0];
-        const common = {
-          title: event.name,
-          photo,
-          // Only once the covers are known, so a real photo never follows a mock.
-          sample: cover && !photo ? samplesFor(event.id, 1)[0] : undefined,
-          tint: tintFor(event.id)[0],
-          onLongPress: menu,
-          // The event image heads every moment (the user, 2026-11-21).
-          cover: event,
-        };
-
-        // Not started yet: the roll, who has joined, and the way to start it
-        // (the host's 10) or to wait (a guest's 12) — `destinationFor` decides.
-        if (phase === 'setup') {
-          return (
-            <MomentHero
-              {...common}
-              status="Not started"
-              live={false}
-              primary={{
-                value: event.roll_size === null ? '∞' : String(event.roll_size),
-                label: event.roll_size === null ? 'unlimited roll' : 'photos each',
-              }}
-              secondary={{
-                value: String(event.memberCount),
-                label: 'joined',
-              }}
-              actionLabel={event.host_id === user?.id ? 'Invite & start' : 'Open'}
-              onAction={open}
-            />
-          );
-        }
-
-        if (developed) {
-          const photos = cover?.photoCount ?? event.shotsTaken;
-          return (
-            <MomentHero
-              {...common}
-              status="Developed"
-              live={false}
-              primary={{ value: String(photos), label: photos === 1 ? 'photo' : 'photos' }}
-              secondary={{
-                value: String(event.memberCount),
-                label: event.memberCount === 1 ? 'person' : 'people',
-              }}
-              actionLabel="Open album"
-              onAction={() => router.push(album)}
-              quiet
-            />
-          );
-        }
-
-        return (
-          <MomentHero
-            {...common}
-            status="Live now"
-            live
-            primary={{
-              // Frames left on the viewer's roll, once their own count is known.
-              value:
-                cover === undefined
-                  ? undefined
-                  : event.roll_size === null
-                    ? '∞'
-                    : String(Math.max(0, event.roll_size - own)),
-              label: event.roll_size === null ? 'unlimited roll' : 'shots left',
-            }}
-            secondary={{
-              value: countdownOf(event, now),
-              label: 'until it develops',
-              // The way to the developing state and the host's "develop now".
-              onPress: () => router.push(album),
-              accessibilityLabel: `${countdownOf(event, now)} until it develops. See how the film is doing`,
-            }}
-            actionLabel={rollEmpty ? 'See your film' : 'Open camera'}
-            onAction={open}
-          />
-        );
-      }
-
+    // Not started: the roll, who has joined, and the way to start it (the
+    // host's 10) or to wait (a guest's 12) — `destinationFor` decides.
+    if (filmPhase(event, now) === 'setup') {
+      const go = () => router.push(destinationFor(event, user?.id));
+      // A planned start: "Starts in 2 h"; due and not flipped yet: "Starting…".
+      const starts = event.starts_at ? new Date(event.starts_at) : null;
+      const until = starts ? formatTimeUntil(starts, now) : null;
+      const status = until
+        ? t('library.cardStarts', { until })
+        : starts
+          ? t('host.starting')
+          : t('library.statusNotStarted');
       return (
-        <>
-          {item.divided ? <View style={styles.hairline} /> : null}
-          <MomentRow
-            title={event.name}
-            phase={phase}
-            when={developed ? monthOf(event.ends_at, now) : statusLabel(event, now)}
-            members={event.memberCount}
-            // Everyone's photos once they can be counted; until then the roster's
-            // counters, which is what the album's "developing" state shows too.
-            photoCount={developed ? (cover?.photoCount ?? event.shotsTaken) : event.shotsTaken}
-            photos={cover?.uris ?? NO_PHOTOS}
-            stackCount={cover?.photoCount ?? 0}
-            // Nothing to show yet — nobody has shot, or only others have, and
-            // theirs are hidden until the reveal: stand-ins, tagged as such.
-            // Only once the covers are known, so real photos never follow samples.
-            samples={
-              cover && cover.uris.length === 0 ? samplesFor(event.id, STACK_SIZE) : undefined
-            }
-            onPress={open}
-            onLongPress={menu}
-          />
-        </>
+        <TableCard
+          key={event.id}
+          width={width}
+          title={event.name}
+          accessibilityLabel={t('library.heroA11y', { title: event.name, status })}
+          cover={event}
+          status={{ label: status, live: false }}
+          corner={
+            event.roll_size === null
+              ? t('library.heroUnlimitedRoll')
+              : t('library.cardRoll', { count: event.roll_size })
+          }
+          meta={t('library.cardJoined', { count: event.memberCount })}
+          onPress={go}
+          onLongPress={menuFor(event)}
+        />
       );
-    },
-    [covers, handleDismiss, handleLinked, now, openMenu, router, user?.id],
-  );
+    }
 
-  /*
-    The top edge's fade is for rows passing under the header. Over the hero it
-    would only darken the photo, so it comes in as the hero leaves.
-  */
-  const { height: windowHeight } = useWindowDimensions();
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((event) => {
-    scrollY.value = event.contentOffset.y;
-  });
-  const fadeFrom = hasHero ? heroHeight(windowHeight) - headerHeight - Edge.top : -1;
-  const topEdge = useAnimatedStyle(() => ({
-    opacity:
-      fadeFrom < 0
-        ? 1
-        : interpolate(scrollY.value, [fadeFrom - Edge.top, fadeFrom], [0, 1], Extrapolation.CLAMP),
-  }));
+    // Before the reveal `photoCount` is the viewer's own frames (RLS), which
+    // is exactly what a used-up roll is measured in.
+    const own = cover?.photoCount ?? 0;
+    const rollEmpty = event.roll_size !== null && own >= event.roll_size;
+    const album = albumOf(event);
+    // Nothing left to shoot: the camera would only say so. Go and wait.
+    const go = () => router.push(rollEmpty ? album : destinationFor(event, user?.id));
+    const time = countdownOf(event, now);
+    const status = t('library.cardLive', { time });
+
+    return (
+      <TableCard
+        key={event.id}
+        width={width}
+        title={event.name}
+        accessibilityLabel={t('library.heroA11y', { title: event.name, status })}
+        cover={event}
+        status={{
+          label: status,
+          live: true,
+          // The way to the developing state and the host's "develop now".
+          onPress: () => router.push(album),
+          accessibilityLabel: t('library.heroUntilDevelopsA11y', { time }),
+        }}
+        // Only once the viewer's own count is known.
+        corner={
+          cover === undefined
+            ? undefined
+            : event.roll_size === null
+              ? t('library.heroUnlimitedRoll')
+              : t('library.cardLeft', { count: Math.max(0, event.roll_size - own) })
+        }
+        meta={t('library.cardPeople', { count: event.memberCount })}
+        onPress={go}
+        onLongPress={menuFor(event)}
+      />
+    );
+  };
+
+  const fullWidth = windowWidth - Table.paddingX * 2;
+  const pileWidth = Math.floor((fullWidth - Table.pile.columnGap) / 2);
+  // Several open moments stand side by side, the next one showing at the edge.
+  const deckWidth = fullWidth - Table.card.peek;
 
   return (
     <Screen transparent padded={false} edges={NO_EDGES}>
-      {/* Only the empty state has a picture to be lit by; the list sits on the page's glow. */}
-      {empty ? (
-        <View style={styles.backdrop} pointerEvents="none">
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: tintFor(NEW_SEED)[0] }]} />
-          <Image
-            source={samplesFor(NEW_SEED)[0]}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            blurRadius={Films.backdrop.blurRadius}
-            transition={Films.backdrop.transitionMs}
-          />
-          <View style={[StyleSheet.absoluteFill, styles.backdropScrim]} />
-        </View>
-      ) : null}
-
       <View
         style={[styles.header, { paddingTop: insets.top }]}
         onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>
-        <Display size="md">Moments</Display>
+        <View style={styles.brand} accessible accessibilityRole="header" accessibilityLabel="LEFT">
+          <Image source={LOGO} style={styles.logo} accessible={false} />
+          <Text style={styles.word}>LEFT</Text>
+        </View>
 
         <View style={styles.headerButtons}>
           <GlassButton
-            icon="settings"
-            accessibilityLabel="Settings"
-            onPress={() => router.push('/settings')}
+            icon="maximize"
+            label={t('library.join')}
+            accessibilityLabel={t('library.joinGroup')}
+            onPress={joinEvent}
           />
-          <GlassButton icon="users" accessibilityLabel="Join a group" onPress={joinEvent} />
           {/* Creating is the primary action here: the one light control. */}
           <CircleIconButton
             icon="plus"
@@ -527,15 +451,20 @@ export default function FilmsScreen() {
             size={Glass.buttonSize}
             iconSize={Films.header.plusIconSize}
             iconColor={Colors.onLight}
-            accessibilityLabel="Start a moment"
+            accessibilityLabel={t('library.startMoment')}
             onPress={startNewEvent}
+          />
+          <GlassButton
+            icon="user"
+            accessibilityLabel={t('library.settings')}
+            onPress={() => router.push('/settings')}
           />
         </View>
       </View>
 
       {/*
-        Loading, load-failed and genuinely-empty are three different sentences:
-        showing only the "start a moment" stack to someone who has ten reads as
+        Loading, load-failed and the table are three different sentences:
+        showing only the "start a moment" card to someone who has ten reads as
         data loss.
       */}
       {state.kind === 'loading' ? (
@@ -545,10 +474,10 @@ export default function FilmsScreen() {
       ) : state.kind === 'error' ? (
         <View style={styles.centered}>
           <Body small color={Colors.textDim} style={styles.errorCopy}>
-            Couldn&rsquo;t load your moments.{'\n'}Check your connection and try again.
+            {t('library.loadFailed')}
           </Body>
           <PillButton
-            label="Try again"
+            label={t('common.tryAgain')}
             variant="secondary"
             onPress={() => {
               setState({ kind: 'loading' });
@@ -557,50 +486,106 @@ export default function FilmsScreen() {
             style={styles.retry}
           />
         </View>
-      ) : empty ? (
-        <>
-          {showsPrompt ? (
-            <View style={styles.promptEmpty}>
-              <KeepYourFilm onLinked={handleLinked} onDismiss={handleDismiss} />
-            </View>
-          ) : null}
-          <View
-            style={[
-              styles.emptyStack,
-              { paddingBottom: Films.empty.paddingBottom + insets.bottom },
-            ]}>
-            <NewMomentCard
-              photos={samplesFor(NEW_SEED)}
-              tint={tintFor(NEW_SEED)}
-              onStart={startNewEvent}
-              onJoin={joinEvent}
-              style={styles.fill}
-            />
-          </View>
-        </>
       ) : (
-        // From the screen's top edge: the hero starts there, under the header;
-        // without one, the list's padding keeps the first row clear of it.
+        // From the screen's top edge: the table scrolls up under the header
+        // and dissolves there.
         <View style={[styles.listArea, { marginTop: -headerHeight }]}>
-          <Animated.FlatList
-            data={items}
-            keyExtractor={(item) =>
-              item.kind === 'hero' || item.kind === 'row'
-                ? item.event.id
-                : `${item.kind}:${item.kind === 'label' ? item.text : ''}`
-            }
-            renderItem={renderItem}
-            onScroll={onScroll}
-            scrollEventThrottle={16}
-            contentContainerStyle={{
-              paddingTop: hasHero ? 0 : headerHeight + Edge.top - Films.header.gap,
-              paddingBottom: Math.max(Films.list.paddingBottom, Edge.bottom) + insets.bottom,
-            }}
+          <ScrollView
             showsVerticalScrollIndicator={false}
-          />
-          <Animated.View style={[StyleSheet.absoluteFill, topEdge]} pointerEvents="none">
-            <ScrollEdge edge="top" inset={headerHeight} />
-          </Animated.View>
+            contentContainerStyle={{
+              paddingTop: headerHeight + Table.contentTop,
+              paddingBottom: Math.max(Films.list.paddingBottom, Edge.bottom) + insets.bottom,
+            }}>
+            {open.length > 0 ? (
+              <Label small style={styles.firstSection}>
+                {t('library.sectionActive')}
+              </Label>
+            ) : null}
+
+            {open.length === 0 ? (
+              // Nothing running: the same card, as the way to start one.
+              <View style={styles.single}>
+                <TableCard
+                  width={fullWidth}
+                  title={em(t('library.startHeadline'))}
+                  accessibilityLabel={t('library.startMoment')}
+                  image={START_PICTURE}
+                  meta={t('library.startShort')}
+                  onPress={startNewEvent}
+                />
+              </View>
+            ) : open.length === 1 ? (
+              <View style={styles.single}>{card(open[0], fullWidth)}</View>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                decelerationRate="fast"
+                snapToInterval={deckWidth + Table.card.gap}
+                contentContainerStyle={styles.deck}>
+                {open.map((event) => card(event, deckWidth))}
+              </ScrollView>
+            )}
+
+            {showsPrompt ? (
+              <View style={styles.prompt}>
+                <KeepYourFilm
+                  onLinked={handleLinked}
+                  onSwitched={handleSwitched}
+                  onDismiss={handleDismiss}
+                />
+              </View>
+            ) : null}
+
+            <Label small style={styles.section}>
+              {t('library.sectionDeveloped')}
+            </Label>
+
+            <View style={styles.piles}>
+              {developed.map((event, i) => {
+                const cover = covers.get(event.id);
+                const photos = cover?.photoCount ?? event.shotsTaken;
+                const meta = `${monthOf(event.ends_at, now)} · ${t('library.pilePhotos', { count: photos })}`;
+                return (
+                  <PrintPile
+                    key={event.id}
+                    index={i}
+                    width={pileWidth}
+                    photos={cover?.uris ?? NO_PHOTOS}
+                    title={event.name}
+                    meta={meta}
+                    accessibilityLabel={t('library.pileA11y', { title: event.name, meta })}
+                    onPress={() => router.push(albumOf(event))}
+                    onLongPress={menuFor(event)}
+                  />
+                );
+              })}
+              {developed.length === 0 ? (
+                // Until the first developed moment: a wedding, as a sample.
+                <PrintPile
+                  index={0}
+                  width={pileWidth}
+                  photos={SAMPLE_PILE}
+                  title={t('library.sampleName')}
+                  badge={t('library.sample')}
+                  meta={t('library.pilePhotos', { count: SAMPLE_ALBUM.length })}
+                  accessibilityLabel={t('library.pileA11y', {
+                    title: t('library.sampleName'),
+                    meta: t('library.sample'),
+                  })}
+                  onPress={() => router.push('/(library)/sample')}
+                />
+              ) : null}
+              {/* The empty place after the last pile starts the next moment. */}
+              <NewPile
+                width={pileWidth}
+                title={t('library.newPile')}
+                meta={t('library.newPileMeta')}
+                onPress={startNewEvent}
+              />
+            </View>
+          </ScrollView>
+          <ScrollEdge edge="top" inset={headerHeight} />
           <ScrollEdge edge="bottom" inset={insets.bottom} />
         </View>
       )}
@@ -609,62 +594,66 @@ export default function FilmsScreen() {
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    opacity: Films.backdrop.opacity,
-  },
-  backdropScrim: {
-    backgroundColor: Colors.backdropScrim,
-  },
-  // Above the list, which scrolls up under it.
+  // Above the table, which scrolls up under it.
   header: {
     zIndex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Films.header.paddingX,
+    paddingHorizontal: Table.paddingX,
     paddingBottom: Films.header.gap,
+  },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Table.header.logoGap,
+  },
+  logo: {
+    width: Table.header.logoSize,
+    height: Table.header.logoSize,
+  },
+  word: {
+    fontFamily: FontFamily.display,
+    fontSize: Table.header.wordSize,
+    letterSpacing: Table.header.wordTracking,
+    color: Colors.text,
   },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Films.header.buttonGap,
   },
-  // The guest's "Keep your films" panel: above the stack, or as the list's first row.
-  promptEmpty: {
-    paddingHorizontal: Films.prompt.paddingX,
-    paddingTop: Films.prompt.paddingTop,
-    paddingBottom: Films.prompt.paddingBottom,
-  },
-  promptList: {
-    paddingHorizontal: Films.prompt.paddingX,
-    paddingTop: Films.prompt.paddingTop,
-    paddingBottom: Films.prompt.paddingBottom,
-  },
-  emptyStack: {
-    flex: 1,
-    paddingHorizontal: Films.empty.sideInset,
-    paddingTop: Films.empty.paddingTop,
-  },
-  fill: {
-    flex: 1,
-  },
   listArea: {
     flex: 1,
   },
-  afterHero: {
-    height: Films.list.afterHero,
+  single: {
+    paddingHorizontal: Table.paddingX,
+  },
+  deck: {
+    paddingHorizontal: Table.paddingX,
+    gap: Table.card.gap,
+  },
+  // The guest's "Keep your films" panel, between the cameras and the prints.
+  prompt: {
+    paddingHorizontal: Films.prompt.paddingX,
+    paddingTop: Films.prompt.paddingTop,
+  },
+  firstSection: {
+    paddingHorizontal: Table.paddingX,
+    paddingTop: Table.firstSection.top,
+    paddingBottom: Table.firstSection.bottom,
   },
   section: {
-    paddingHorizontal: Films.row.paddingX,
-    paddingTop: Films.list.sectionPaddingTop,
-    paddingBottom: Films.list.sectionPaddingBottom,
+    paddingHorizontal: Table.paddingX,
+    paddingTop: Table.section.top,
+    paddingBottom: Table.section.bottom,
   },
-  // Between two rows, inset to the text: the only line on the screen.
-  hairline: {
-    height: StyleSheet.hairlineWidth,
-    marginHorizontal: Films.row.paddingX,
-    backgroundColor: Colors.hairline,
+  piles: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: Table.paddingX,
+    columnGap: Table.pile.columnGap,
+    rowGap: Table.pile.rowGap,
   },
   centered: {
     flex: 1,

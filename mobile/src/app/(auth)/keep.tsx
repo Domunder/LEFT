@@ -24,30 +24,31 @@
  */
 
 import type { User } from '@supabase/supabase-js';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthButton } from '@/components/ui/auth-button';
-import { BackgroundSlideshow } from '@/components/ui/background-slideshow';
+import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import { Body, Caption, Display, Em } from '@/components/ui/typography';
+import { Body, Caption, Display } from '@/components/ui/typography';
 import {
   AuthButton as AuthButtonToken,
   Colors,
   SignUp,
   Spacing,
-  VideoOverlay,
 } from '@/constants/theme';
+import { t } from '@/i18n';
 import {
   getSession,
+  isIdentityInUse,
   isSignInCancelled,
   linkIdentity,
   NATIVE_AUTH_UNAVAILABLE,
   SHOWS_APPLE,
 } from '@/lib/auth';
+import { offerAccountSwitch } from '@/lib/account-switch';
 import { dismissPrompt } from '@/lib/prompt-dismissal';
 
 type Provider = 'google' | 'apple';
@@ -86,14 +87,24 @@ export default function KeepScreen() {
       // the same rule destinationAfterSignIn() applies to a host.
       router.replace('/(library)/films');
     } catch (e) {
+      // The provider already has an account: offer it instead (lib/account-switch.ts).
+      if (isIdentityInUse(e)) {
+        try {
+          const href = await offerAccountSwitch(e);
+          if (href) {
+            router.replace(href);
+            return;
+          }
+        } catch (switchError) {
+          if (!isSignInCancelled(switchError)) setError(t('errors.signInFailed'));
+        }
+        setBusy(null);
+        return;
+      }
       // Backing out of a native sheet is not a failure; an error banner left
       // behind by a dismissed sheet reads as broken.
       if (!isSignInCancelled(e)) {
-        setError(
-          e instanceof Error && e.message.toLowerCase().includes('already')
-            ? 'That account is already in use. Try the other option.'
-            : "Couldn't sign in. Check your connection and try again."
-        );
+        setError(t('errors.signInFailed'));
       }
       setBusy(null);
     }
@@ -111,27 +122,16 @@ export default function KeepScreen() {
 
   return (
     <Screen padded={false} edges={[]}>
-      <BackgroundSlideshow opacity={VideoOverlay.signUpVideoOpacity} />
-
-      <LinearGradient
-        colors={[...VideoOverlay.signUpGradientColors]}
-        locations={[...VideoOverlay.signUpGradientLocations]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
-
       <View style={styles.content}>
         {/* Nothing behind it — 14 arrives here with `router.replace`. */}
-        <ScreenHeader glass back={false} />
+        <ScreenHeader back={false} />
 
         <View style={styles.center}>
           <Display size="xl" style={styles.headline}>
-            Your film is{'\n'}
-            <Em>ready.</Em>
+            {em(t('auth.keepHeadline'))}
           </Display>
           <Body color={Colors.textMuted} style={styles.subcopy}>
-            You shot as a guest, so it lives on this phone alone. Sign in and it
-            stays yours.
+            {t('auth.keepBody')}
           </Body>
         </View>
 
@@ -167,12 +167,12 @@ export default function KeepScreen() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Not now"
+            accessibilityLabel={t('common.notNow')}
             onPress={handleDecline}
             disabled={busy !== null}
             hitSlop={Spacing.md}
             style={({ pressed }) => [styles.decline, pressed && styles.pressed]}>
-            <Caption color={Colors.textFaint}>Not now</Caption>
+            <Caption color={Colors.textFaint}>{t('common.notNow')}</Caption>
           </Pressable>
         </View>
       </View>

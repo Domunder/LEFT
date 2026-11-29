@@ -67,7 +67,7 @@ export const TIERS = [
 
 export const LOOKS = [
   { id: 'golden', name: 'Golden', blurb: 'Warm and nostalgic. Soft, sunny colour.' },
-  { id: 'chrome', name: 'Chrome', blurb: 'Cool and calm. Muted greens and blues.' },
+  { id: 'original', name: 'Original', blurb: 'Your phone’s normal camera. No filter.' },
   { id: 'faded', name: 'Faded', blurb: 'Washed out and gentle, like an old print.' },
   { id: 'mono', name: 'Mono', blurb: 'Clean black and white. Timeless.' },
 ] as const;
@@ -85,7 +85,7 @@ export const HOME_FAQ: Faq[] = [
   },
   {
     q: 'When can we see the photos?',
-    a: 'When the event ends. The host picks the day and time the film is developed, and at that moment every photo appears for everyone in the group. Until then you can look at your own shots, but nobody else’s.',
+    a: 'The host decides. By default every photo appears for everyone the moment the event ends. The host can also reveal them later — the morning after, for example — or live, as they are taken. Until the reveal you can look at your own shots, but nobody else’s.',
   },
   {
     q: 'How many photos does each guest get?',
@@ -97,11 +97,15 @@ export const HOME_FAQ: Faq[] = [
   },
   {
     q: 'What are the film looks?',
-    a: 'The host picks one look for the whole event: Golden (warm), Chrome (cool), Faded (washed out) or Mono (black and white). The look is in the viewfinder while you shoot and in every photo, so the album feels like one roll of film.',
+    a: 'The host picks one look for the whole event: Golden (warm), Original (no filter at all), Faded (washed out) or Mono (black and white). The look is in the viewfinder while you shoot and in every photo, so the album feels like one roll of film.',
   },
   {
     q: 'What are missions?',
     a: 'Small photo dares, like “A photo with someone you have never met”. The host switches them on for free, and every guest gets one to three of them to shoot during the event. The host can write their own, even personal ones for a named guest. Nobody sees which photo answered which mission until the film is developed.',
+  },
+  {
+    q: 'Is there a guest book?',
+    a: 'Yes. Every guest can leave one polaroid and one short note in the event’s guest book. Unlike the photos, the guest book is visible to everyone right away, and it does not use up anyone’s roll. The host can switch it off.',
   },
   {
     q: 'Can I save and share the photos afterwards?',
@@ -113,6 +117,6 @@ export const HOME_FAQ: Faq[] = [
   },
   {
     q: 'Who can see our photos?',
-    a: 'Only the people who joined your event. Before the film is developed, each guest sees only their own shots. The host can remove any photo, and guests can remove their own.',
+    a: 'Only the people who joined your event. Before the reveal, each guest sees only their own shots. The host can also keep the album to themselves, so guests only ever see their own photos. The host can remove any photo, and guests can remove their own.',
   },
 ];

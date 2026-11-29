@@ -1,8 +1,15 @@
 /**
  * 01 · Landing
  *
- * App entry / marketing splash, and now the app's **only** way in. Full-bleed
- * photo slideshow under a darkening gradient, the logo header on top, and at
+ * App entry / marketing splash, and now the app's **only** way in.
+ *
+ * **Since 1.3.0 there is no photo slideshow here** (the user): on the dark
+ * page with the ambient glow, part of an iPhone rises from below — LEFT's
+ * camera over a winter landscape — and runs on behind the copy, with a
+ * viewfinder's marks in grey around it (`LandingPhone`). It does nothing
+ * else. The auth screens keep the slideshow. No start-up logo animation.
+ *
+ * The logo header on top, and at
  * the bottom the three things a new user can do: sign in with Google, sign in
  * with Apple, or join somebody else's group.
  *
@@ -24,37 +31,37 @@
  */
 
 import type { Session } from '@supabase/supabase-js';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AuthButton } from '@/components/ui/auth-button';
-import { BackgroundSlideshow } from '@/components/ui/background-slideshow';
+import { AmbientGlow } from '@/components/ui/ambient-glow';
+import { LandingPhone } from '@/components/ui/landing-phone';
 import { PillButton } from '@/components/ui/pill-button';
+import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
-import { Body, Caption, Display, Em } from '@/components/ui/typography';
+import { Body, Caption, Display } from '@/components/ui/typography';
 import {
   AuthButton as AuthButtonToken,
   Colors,
   LandingHeader,
   LandingPanel,
+  LandingPhone as PhoneTokens,
   Spacing,
-  VideoOverlay,
 } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
+import { t } from '@/i18n';
 import {
   NATIVE_AUTH_UNAVAILABLE,
   SHOWS_APPLE,
   isSignInCancelled,
-  resolveDisplayName,
   signInAnonymously,
   signInWithApple,
   signInWithGoogle,
 } from '@/lib/auth';
 import { messageFor } from '@/lib/auth-errors';
-import { destinationAfterSignIn } from '@/lib/entry';
-import { identify, PURCHASES_UNAVAILABLE } from '@/lib/purchases';
+import { hrefAfterSignIn } from '@/lib/entry';
 
 const LOGO = require('@/assets/images/left-logo.png');
 
@@ -71,29 +78,18 @@ export default function LandingScreen() {
 
   const busy = phase.kind === 'signingIn';
 
-  /**
-   * Everything that happens once a session exists, whichever way it was minted.
-   *
-   * The order is load-bearing. `identify()` binds purchases to the real user
-   * before any branch below, because the name detour returns early and those
-   * users still pay — an identify() placed after it would leave their receipt on
-   * an anonymous RevenueCat id, and a ledger row whose user_id matches nobody.
-   */
+  // Where the phone stands: from under the header to a little behind the copy.
+  const { width } = useWindowDimensions();
+  const [headerBottom, setHeaderBottom] = useState<number | null>(null);
+  const [panelTop, setPanelTop] = useState<number | null>(null);
+  const stageTop = headerBottom !== null ? headerBottom + PhoneTokens.marginY : 0;
+  const stageHeight = panelTop !== null ? panelTop + PhoneTokens.overlap - stageTop : 0;
+  const stage =
+    headerBottom !== null && stageHeight > 0 ? { top: stageTop, height: stageHeight } : null;
+
+  /** Everything after a session exists — `hrefAfterSignIn()` in lib/entry.ts. */
   async function routeOnward(session: Session) {
-    if (!PURCHASES_UNAVAILABLE) await identify(session.user.id);
-
-    /*
-      Apple hands over a name exactly once and sometimes not at all, and the
-      `add_host_as_member()` trigger reads it out of user metadata at insert
-      time. So a nameless account is sent to collect one before it can reach a
-      screen that creates or joins anything.
-    */
-    if (!resolveDisplayName(session.user)) {
-      router.replace('/(auth)/name');
-      return;
-    }
-
-    router.replace(await destinationAfterSignIn());
+    router.replace(await hrefAfterSignIn(session));
   }
 
   async function handleProvider(provider: Provider) {
@@ -146,14 +142,7 @@ export default function LandingScreen() {
 
   return (
     <Screen padded={false} edges={[]}>
-      <BackgroundSlideshow opacity={VideoOverlay.videoOpacity} />
-
-      <LinearGradient
-        colors={[...VideoOverlay.gradientColors]}
-        locations={[...VideoOverlay.gradientLocations]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
+      <AmbientGlow preset={PhoneTokens.glow} />
 
       {/*
         The design's grain overlay (feTurbulence at 3.5%) is deliberately not
@@ -166,21 +155,32 @@ export default function LandingScreen() {
         right; the providers are on the panel now, so a second route to the same
         place would only be a way to get lost.
       */}
-      <View style={styles.header}>
+      <View
+        style={styles.header}
+        onLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
         <View style={styles.brand}>
           <Image source={LOGO} style={styles.logo} accessible={false} />
           <Text style={styles.wordmark}>LEFT</Text>
         </View>
       </View>
 
-      <View style={styles.panel}>
+      {/*
+        Only part of the phone: it runs on behind the copy and dissolves there.
+        Placed once header and copy are measured, which is also when it rises.
+      */}
+      {stage ? (
+        <View style={[styles.stage, { top: stage.top }]} pointerEvents="none">
+          <LandingPhone width={width} height={stage.height} />
+        </View>
+      ) : null}
+
+      <View style={styles.panel} onLayout={(e) => setPanelTop(e.nativeEvent.layout.y)}>
         <Display size="lg" style={styles.headline}>
-          Only one{'\n'}
-          <Em>moment left?</Em>
+          {em(t('landing.headline'))}
         </Display>
 
         <Body style={styles.subcopy}>
-          Limited photos each. No peeking.{'\n'}Developed together when it ends.
+          {t('landing.subcopy')}
         </Body>
 
         <View style={styles.providers}>
@@ -207,7 +207,7 @@ export default function LandingScreen() {
           sent them a link can get in on a build where the providers cannot work.
         */}
         <PillButton
-          label="Join a Group"
+          label={t('landing.joinGroup')}
           icon="users"
           variant="glass"
           onPress={() => router.push('/(modals)/join')}
@@ -227,7 +227,7 @@ export default function LandingScreen() {
         {/* See handleDevSkip — this signs in anonymously *for real*. */}
         {__DEV__ && NATIVE_AUTH_UNAVAILABLE && (
           <PillButton
-            label={busy ? 'Working…' : 'Skip sign-in (dev)'}
+            label={busy ? t('auth.working') : 'Skip sign-in (dev)'}
             variant="secondary"
             disabled={busy}
             onPress={() => void handleDevSkip()}
@@ -236,14 +236,21 @@ export default function LandingScreen() {
         )}
 
         <Caption style={styles.finePrint}>
-          By continuing you agree to our{' '}
-          <Text style={styles.link} onPress={() => router.push('/(legal)/terms')}>
-            Terms
-          </Text>{' '}
-          and{' '}
-          <Text style={styles.link} onPress={() => router.push('/(legal)/privacy')}>
-            Privacy Policy
-          </Text>
+          {/* The first marked run is the Terms link, the second the Privacy Policy. */}
+          {t('landing.finePrint')
+            .split('*')
+            .map((part, index) =>
+              index % 2 === 1 ? (
+                <Text
+                  key={index}
+                  style={styles.link}
+                  onPress={() => router.push(index === 1 ? '/(legal)/terms' : '/(legal)/privacy')}>
+                  {part}
+                </Text>
+              ) : (
+                part
+              )
+            )}
         </Caption>
       </View>
     </Screen>
@@ -271,6 +278,11 @@ const styles = StyleSheet.create({
   wordmark: {
     ...Typography.wordmark,
     color: Colors.textSoft,
+  },
+  stage: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
   },
   panel: {
     position: 'absolute',

@@ -11,7 +11,9 @@
  * A blank film gets the same header.
  */
 
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
@@ -20,6 +22,7 @@ import { GlassButton } from './glass';
 import { Display } from './typography';
 import { Album, Colors } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
+import { locale, t } from '@/i18n';
 import type { Event } from '@/lib/events';
 
 const T = Album.hero;
@@ -28,13 +31,17 @@ type AlbumHeroProps = {
   title: string;
   photoCount: number;
   memberCount: number;
-  /** The moment: its event image is the picture. */
-  cover: Pick<Event, 'id' | 'cover' | 'look'>;
+  /** The moment: its event image is the picture … */
+  cover?: Pick<Event, 'id' | 'cover' | 'look'>;
+  /** … or a bundled picture, for the sample album. */
+  image?: number;
+  /** In place of "Save all" and "Share": the sample album's note. */
+  footer?: ReactNode;
   /** The list's scroll offset — negative while it is pulled down. */
   scrollY: SharedValue<number>;
-  onSaveAll: () => void;
+  onSaveAll?: () => void;
   /** Shares the moment's link (the album, for anyone in the group). */
-  onShare: () => void;
+  onShare?: () => void;
   saveDisabled?: boolean;
 };
 
@@ -43,6 +50,8 @@ export function AlbumHero({
   photoCount,
   memberCount,
   cover,
+  image,
+  footer,
   scrollY,
   onSaveAll,
   onShare,
@@ -63,7 +72,11 @@ export function AlbumHero({
   return (
     <View style={[styles.hero, { minHeight: height }]}>
       <Animated.View style={[StyleSheet.absoluteFill, stretch]}>
-        <EventCoverImage event={cover} />
+        {cover ? (
+          <EventCoverImage event={cover} />
+        ) : image !== undefined ? (
+          <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : null}
       </Animated.View>
 
       <LinearGradient
@@ -78,22 +91,35 @@ export function AlbumHero({
           {title}
         </Display>
 
-        <View style={styles.stats} accessible accessibilityLabel={`${photoCount} photos, ${memberCount} people`}>
-          <Stat value={photoCount} label={photoCount === 1 ? 'Photo' : 'Photos'} />
+        <View
+          style={styles.stats}
+          accessible
+          accessibilityLabel={t('album.statsA11y', {
+            photos: t('common.photos', { count: photoCount }),
+            people: t('common.people', { count: memberCount }),
+          })}>
+          <Stat value={photoCount} label={t('album.statPhotos', { count: photoCount })} />
           <View style={styles.divider} />
-          <Stat value={memberCount} label={memberCount === 1 ? 'Person' : 'People'} />
+          <Stat value={memberCount} label={t('album.statPeople', { count: memberCount })} />
         </View>
 
+        {footer ?? (
         <View style={styles.actions}>
           <GlassButton
             icon="download"
-            label="Save all"
-            accessibilityLabel={`Save all ${photoCount} photos`}
+            label={t('album.saveAll')}
+            accessibilityLabel={t('album.saveAllA11y', { count: photoCount })}
             disabled={saveDisabled}
             onPress={onSaveAll}
           />
-          <GlassButton icon="share" label="Share" accessibilityLabel="Share the album" onPress={onShare} />
+          <GlassButton
+            icon="share"
+            label={t('common.share')}
+            accessibilityLabel={t('album.shareAlbum')}
+            onPress={onShare}
+          />
         </View>
+        )}
       </View>
     </View>
   );
@@ -102,7 +128,7 @@ export function AlbumHero({
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <View style={styles.stat}>
-      <Text style={styles.statValue}>{value.toLocaleString('en-US')}</Text>
+      <Text style={styles.statValue}>{value.toLocaleString(locale())}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );

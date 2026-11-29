@@ -19,6 +19,9 @@ export const FontFamily = {
   displayItalic: 'Newsreader_300Light_Italic',
   displayMedium: 'Newsreader_400Regular',
   numeric: 'DMSerifDisplay_400Regular',
+  /** Handwriting, only on the guest book's polaroids. */
+  hand: 'Caveat_500Medium',
+  handSoft: 'Caveat_400Regular',
   light: 'Inter_300Light',
   regular: 'Inter_400Regular',
   medium: 'Inter_500Medium',
@@ -71,6 +74,10 @@ export const Typography = {
 
   /** Emphasis run inside a headline (`<em>` in the prototype). */
   displayItalic: { fontFamily: FontFamily.displayItalic } as TextStyle,
+
+  /** Written by hand on a polaroid; sizes come from the print's width. */
+  hand: { fontFamily: FontFamily.hand } as TextStyle,
+  handSoft: { fontFamily: FontFamily.handSoft } as TextStyle,
 
   /** Big numerals — group size counter, price, dial center readout. */
   numeric: {

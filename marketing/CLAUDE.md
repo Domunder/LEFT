@@ -50,12 +50,18 @@ event".
    the people pictured endorse LEFT — no quotes or opinions put in their mouths.
 4. **AI-generated images are labelled** with the platform's AI label, and
    flagged `ai_generated: true` in the post file. Prefer stock over AI.
-5. **No trend-jacking of tragedies, politics or real people's names.** No
-   copyrighted music added by us — sounds are picked in the app from the
-   platform's own library when the post is published.
-6. **The user posts everything by hand** (since 2026-11-21; see STRATEGY.md →
-   Weekly loop) — posting is the approval. No agent publishes to Instagram
-   or TikTok. **Exception (the user,
+5. **No trend-jacking of tragedies, politics or real people's names.** Music
+   is either picked in the app from the platform's own library, or (since
+   2026-11-23, the user: scheduled videos need music in the file) a
+   royalty-free track whose licence allows commercial use on social media,
+   logged in [`music/LICENSES.md`](music/LICENSES.md) before use. Never a
+   chart song or a track taken from another platform.
+6. **The user publishes everything** — by hand, or by scheduling it in TikTok
+   Studio / Meta Business Suite (since 2026-11-23), or by putting a finished
+   video into `autopost/inbox/` and running `autopost.mjs` (since 2026-11-24,
+   Postiz: TikTok gets a draft the user posts, Instagram is published at the
+   slot). Scheduling is the approval. No agent publishes on its own or runs
+   `autopost.mjs schedule` without the user's go. **Exception (the user,
    2026-11-21): the SEO blog publishes on its own**, behind the gate in
    `web/scripts/check-blog.mjs` — see [`seo/README.md`](seo/README.md).
 7. **No personal data** of the user or anyone else in posts, files or requests
@@ -98,10 +104,11 @@ marketing/
   results/           weekly performance notes, fed back into the next plan
   outreach/          founder outreach to hosts: guide, messages, prospects (gitignored)
   seo/               the blog: keyword backlog and rules (articles live in web/src/content/blog/)
+  autopost/          Postiz (self-hosted) + autopost.mjs: inbox/ videos → TikTok drafts, Instagram Reels
 ```
 
 Agents (in the repo's `.claude/agents/`): `trend-researcher`,
 `content-strategist`, `content-writer`, and `prospect-finder` for founder
 outreach to hosts (`outreach/README.md` — the first channel, before content).
 The renderer is `web/scripts/social-posts.mjs` (`cd web && npm run social`);
-there is no publisher — the user posts by hand (STRATEGY.md → Automation).
+the publisher is `autopost/` (Postiz on the user's laptop, `autopost/README.md`).

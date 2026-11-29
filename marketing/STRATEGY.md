@@ -240,7 +240,7 @@ platform's editor.
 | Trend research, planning, writing | agents ready | one scheduled Claude task on Sunday runs all three |
 | Rendering | built 2026-11-21 | `web/scripts/social-posts.mjs`: grades the photos with the app's look recipes (read from `looks.ts`), lays out the slides with an installed Chrome. Photos come from `stock/` or the website's `web/src/assets/photos/` |
 | Results | by hand (paste) | reading insights by API comes with publishing |
-| Publishing | by hand, **on purpose** | Meta Graph API and TikTok Content Posting API only once a format has clearly won — the setup (business accounts, developer apps, TikTok's audit) is not worth it for a test |
+| Publishing | `autopost/` since 2026-11-24 (the user) | Postiz self-hosted on the laptop: TikTok drafts (the user adds the sound and posts), Instagram Reels published from Creator accounts. Setup and limits: `autopost/README.md` |
 
 **Only the user can:** create the accounts, post, and decide on paid boosts.
 Claude does not create accounts or handle passwords.

@@ -44,6 +44,13 @@ export function useTileRegistry() {
 type PhotoTileProps = {
   id: string;
   uri: string;
+  /**
+   * The photo's blurhash (stored at upload): the tile opens as a soft smudge
+   * of its own colours and sharpens when the picture arrives, instead of a
+   * grey square that pops (2026-11-29, the user: on slow internet "you see
+   * how all the pictures come in").
+   */
+  blurhash?: string | null;
   accessibilityLabel: string;
   register: (id: string, view: ViewInstance | null) => void;
   /** Handed the tile's window rect, measured at the moment of the press. */
@@ -57,6 +64,7 @@ type PhotoTileProps = {
 export function PhotoTile({
   id,
   uri,
+  blurhash,
   accessibilityLabel,
   register,
   onPress,
@@ -94,6 +102,8 @@ export function PhotoTile({
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           recyclingKey={id}
+          placeholder={blurhash ? { blurhash } : undefined}
+          placeholderContentFit="cover"
           transition={T.fadeMs}
         />
         {children}

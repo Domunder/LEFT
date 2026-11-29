@@ -45,7 +45,8 @@ body {
   font-size: 16px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden makes body a scroll box and breaks position: sticky (the home page story). */
+  overflow-x: clip;
 }
 
 /* See the script at the top of <body> in Base.astro. */
@@ -231,6 +232,10 @@ section {
 }
 .look-chrome {
   filter: saturate(0.78) hue-rotate(-10deg) contrast(1.03) brightness(0.99);
+}
+/* Original: the phone's own picture, no recipe. */
+.look-original {
+  filter: none;
 }
 .look-faded {
   filter: saturate(0.6) contrast(0.86) brightness(1.08) sepia(0.14);

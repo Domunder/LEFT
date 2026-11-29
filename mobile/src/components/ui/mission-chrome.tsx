@@ -35,15 +35,18 @@ import Animated, {
 import { Glass } from './glass';
 import { Camera, Colors, Glass as GlassTokens, MissionsCamera as M, Springs } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
+import { t } from '@/i18n';
 
 type CapsuleProps = {
   done: number;
   total: number;
   onPress: () => void;
+  /** Only the mark and "1/3": the camera's top right corner (2026-11-29). */
+  compact?: boolean;
 };
 
 /** "Missions 1/3" — opens the list. Gives on touch-down like every glass control. */
-export function MissionCapsule({ done, total, onPress }: CapsuleProps) {
+export function MissionCapsule({ done, total, onPress, compact = false }: CapsuleProps) {
   const pressed = useSharedValue(0);
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - pressed.value * (1 - GlassTokens.pressScale) }],
@@ -53,11 +56,11 @@ export function MissionCapsule({ done, total, onPress }: CapsuleProps) {
   const color = all ? M.capsule.doneColor : Colors.text;
 
   return (
-    <Animated.View style={[styles.capsuleWrap, animated]}>
+    <Animated.View style={[compact ? null : styles.capsuleWrap, animated]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Missions, ${done} of ${total} done`}
-        accessibilityHint="Shows your missions"
+        accessibilityLabel={t('missions.capsuleA11y', { done, total })}
+        accessibilityHint={t('missions.capsuleHint')}
         hitSlop={M.capsule.hitSlop}
         onPressIn={() => {
           pressed.value = withSpring(1, Springs.press);
@@ -72,7 +75,7 @@ export function MissionCapsule({ done, total, onPress }: CapsuleProps) {
             maxFontSizeMultiplier={M.capsule.maxFontScale}
             numberOfLines={1}
             style={[styles.capsuleText, { color }]}>
-            Missions {done}/{total}
+            {compact ? `${done}/${total}` : t('missions.capsule', { done, total })}
           </Text>
         </Glass>
       </Pressable>
@@ -118,11 +121,11 @@ export function MissionArmedNote({ body, onDisarm }: ArmedNoteProps) {
       accessibilityLiveRegion="polite">
       <Feather name="target" size={M.armed.iconSize} color={Camera.note.color} />
       <Text style={styles.armedText} numberOfLines={M.armed.lines}>
-        Next photo: {body}
+        {t('missions.armed', { body })}
       </Text>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Don't use the next photo for this mission"
+        accessibilityLabel={t('missions.disarmA11y')}
         hitSlop={M.armed.closeHitSlop}
         onPress={onDisarm}
         style={({ pressed }) => [styles.close, pressed && styles.closePressed]}>

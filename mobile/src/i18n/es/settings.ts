@@ -1,0 +1,53 @@
+import type { settings as source } from '../en/settings';
+import type { Translation } from '../types';
+
+export const settings: Translation<typeof source> = {
+  title: 'Ajustes',
+  guestDetail: 'Sin iniciar sesión: tus momentos están ligados a este teléfono.',
+  notSignedIn: 'No has iniciado sesión.',
+  language: 'Idioma',
+  languageRow: 'Idioma de la app',
+  languageSystem: 'Como el teléfono',
+  notifications: 'Notificaciones',
+  notifyDeveloped: 'Fotos reveladas',
+  notifyDevelopedA11y: 'Avisarme cuando se revelen las fotos de un evento',
+  notifyReminder: 'Recordatorio antes del final',
+  notifyReminderA11y: 'Recordármelo una hora antes de que termine un evento',
+  notifyJoins: 'Nuevos invitados',
+  notifyJoinsA11y: 'Avisarme cuando alguien se una a uno de mis eventos',
+  pushOffTitle: 'Las notificaciones están desactivadas',
+  pushOffBody: 'Actívalas en Ajustes.',
+  privacy: 'Privacidad',
+  shareUsage: 'Compartir datos de uso',
+  shareUsageA11y: 'Compartir estadísticas de uso anónimas e informes de errores',
+  account: 'Cuenta',
+  terms: 'Términos del servicio',
+  privacyPolicy: 'Política de privacidad',
+  restore: 'Restaurar compras',
+  restoring: 'Restaurando…',
+  logOut: 'Cerrar sesión',
+  deleteAccount: 'Eliminar cuenta',
+  purchasesNeedApp: 'Las compras necesitan la app completa.',
+  purchasesNeedAppBody: 'Es una limitación de la versión de desarrollo, no un error.',
+  signInToRestore: 'Inicia sesión para restaurar tus compras.',
+  restored: { one: '{count} compra restaurada.', other: '{count} compras restauradas.' },
+  restoredBody: 'Están listas para tu próximo evento.',
+  nothingToRestore: 'No hay nada que restaurar.',
+  restoreFailed: 'No se pudieron restaurar las compras.',
+  logOutTitle: '¿Cerrar sesión?',
+  logOutGuestBody: 'Eres invitado, así que no hay cuenta. Perderás el acceso a tus momentos y fotos.',
+  logOutBody: 'Puedes volver a iniciar sesión cuando quieras.',
+  logOutFailed: 'No se pudo cerrar sesión',
+
+  // 1.3.0 · contact
+  contactSupport: 'Contactar con soporte',
+  /** The card with the stars and the support row. */
+  help: 'Ayuda y opiniones',
+  rate: 'Valorar LEFT',
+  rateStars: { one: '{count} estrella', other: '{count} estrellas' },
+  contactAddress: 'Escribe a {email}.',
+  // 1.3.0 · changing your name (name-sheet)
+  nameTitle: "Tu nombre",
+  nameHint: "Lo ven todos en tus momentos, también en los que ya estás.",
+  nameEditA11y: "Cambiar tu nombre, {name}",
+};

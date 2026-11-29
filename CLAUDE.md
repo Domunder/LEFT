@@ -83,6 +83,32 @@ It is being reframed. **Read `docs/MILESTONES.md` first** — it is the plan.
   desktop browser; the App Clip half (with its new album) **never compiled**,
   the app's `(guest)/demo` never run. **Not on the hosted project yet.** See
   "The demo" below.
+- **In progress (2026-11-28), branch `feature/1.3.0`: version 1.3.0** — the
+  plan is "Version 1.3.0" in `docs/MILESTONES.md` (from an analysis of
+  once.film; similar features in LEFT's own form, not a copy). Built, **never
+  run on a device**: step 1 (`lib/haptics.ts` is the only importer of
+  `expo-haptics`; onboarding cross-fades, headlines arrive through `Rise`)
+  step 2, the five languages — see "Languages" below — step 3, the
+  invitation (see "The invitation" below; its migration is local only),
+  step 4, the new 05.1 (same section), and step 5, the reveal modes (see
+  "Reveal modes" below; migration local only), and step 6, the new Landing
+  (see "The photo backdrop"), and step 7, the host's event settings sheet
+  (see "Event settings" below; migration local only), and step 8, three
+  camera details: `RollCounter` is a digit wheel (a strip per place behind a
+  one-line window; reduced motion keeps the cross-fade — the landing's and
+  05.1's mock cameras get it too), the photo just taken flies from the
+  viewfinder into the "Your shots" tile (`components/ui/shot-flight.tsx`;
+  the tile holds its old picture until the print lands), and "3 photos
+  uploading" stands in the shutter bar's bottom padding in place of the cloud
+  and number beside the invite tile. JS only. **The wheel's digits no longer
+  scale with large text** (the window is one fixed line high). Step 9, the
+  guest book, is built too (see "The guest book" below; migration local
+  only), with the "Original" look in place of Chrome and a "Contact support"
+  row on 20 (mailto `support@leftmoment.com`).
+  **All five 1.3.0 migrations are on staging since 2026-11-28** (pushed with
+  `npm run db:push:staging`, the new doors checked there over HTTP as a
+  guest; `types/database.ts` is generated from staging) — where a section
+  below says "local only", read "local and staging". **Not on production.**
 - **Next:** the user's items in `docs/LAUNCH.md`; in code: "Report photo"
   (Apple 1.2), a CAPTCHA token for anonymous sign-in, the first Android build.
 
@@ -133,6 +159,27 @@ Deviations already decided (do not re-litigate):
   scheme renders as dead text in WhatsApp/iMessage. No manual code entry anywhere.
 - **What RN cannot draw is approximated and documented in place** (radial/conic
   gradients, view blur).
+- **02 asks only for the event’s name** (2026-11-28, the user; the seven
+  event-type pills are gone). Four suggestion pills fill the field ("Anna’s
+  wedding", "Anna’s birthday", "Weekend trip", "Summer party", with the
+  host’s first name) and carry the type the server still needs (the mission
+  library is matched to it); a name typed freely is `other`. French does not
+  elide "de Anna". **Not seen on a device.**
+- **03 is a stack of prints over a row of look tiles** (2026-11-28, the user,
+  from a reference; the two-by-two `LookCard` grid is deleted). Three sample
+  prints at the top in the chosen look (`components/ui/look-stack.tsx`,
+  tokens `LookPicker`), four tiles with a swatch and the name, one line about
+  the look. Picking a look sends the front print to the back on a spring;
+  reduced motion changes only the look. **Not seen on a device.**
+- **Onboarding screens switch at once and their content slides in**
+  (2026-11-28, the user, after the cross-fade of 1.3.0 step 1 and then
+  `simple_push` both showed the old and the new screen blended): the Stack’s
+  `animation` is `none`, and `Rise` brings each block in from the right on a
+  spring (`Transitions.arrive`), driven by a shared value, not a layout
+  `entering`. Going back replays nothing. **03’s look pictures sometimes
+  stayed blank until the next render**, cause not found: `LookPreview` keys
+  its canvas on its size and repaints 120 and 600 ms after it first can draw.
+  **Not seen on a device; the blank pictures are unconfirmed as fixed.**
 - **Screens carry states the artboard does not draw** — loading, error, empty,
   permission-denied, roll empty, event ended.
 
@@ -424,6 +471,33 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   haptic and fires `reveal_seen` (`left:reveal-seen:{id}`). `RevealVeil` and
   `Album.reveal` are deleted. The "delight is the reveal" principle now lives
   in the developing state and the push, not in a choreography.
+- **A developed album's tiles open as their own blurhash** (2026-11-29, the
+  user: on slow internet the photos visibly popped in one by one):
+  `PhotoTile`'s `blurhash` (the row's, stored at upload) is expo-image's
+  placeholder, and the photo fades over it in `PhotoTile.fadeMs` (320).
+  Photos uploaded without a blurhash still start grey. **Not seen on a device.**
+- **An album opens at once** (2026-11-29, the user's recording: spinner,
+  then everything, then the guest book row pushing the photos down).
+  `lib/album.ts` keeps loaded albums and the thumbnails' signed URLs in
+  memory for the run (`cachedAlbum`; emptied on any sign-in or sign-out, so
+  no URL reaches the next person on the phone), dedupes loads, and reuses a
+  signed URL for 45 min, so a refresh is not a cache miss for every tile.
+  Moments prefetches the latest `Table.prefetchAlbums` developed albums and
+  their first thumbnails. The album starts from memory and refreshes behind
+  it; a first load shows a spinner only after `Album.spinnerAfterMs`.
+  `GuestbookTeaser` stands from the first frame (its line follows, the last
+  count is remembered). **Not seen on a device.**
+- **Tilted prints are drawn smooth: `components/ui/smooth-edges.tsx`**
+  (2026-11-29, the user saw the stair-steps of white paper on black). iOS
+  does not antialias a rotated view's edge; `SmoothEdges` rasterizes the
+  paper with a 1 pt transparent margin inside the rotated view, so the
+  rotation filters it. The rotated view keeps the transform and the shadow
+  and has no background; the paper goes inside. Used by `Polaroid` (off
+  while untilted or writable), `PrintPile`, `LookStack` and the creation
+  print. **Not seen on a device.**
+- **Event settings' list dissolves at both edges** (`ScrollEdged`, as on 20;
+  the user asked for a blur too — a real progressive blur needs a masked
+  native view, see `ScrollEdge`).
 - **The album grid is three to a row** (2026-11-21, the user), the
   photographer's name small on each print, a glass target badge on a mission
   photo. The hero's "Save all" and a new "Share" (the moment's invite link,
@@ -437,15 +511,26 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   not clear the "Scan QR Code" card could be tapped). "Scan the host's QR
   code." at the top, a glass note at the bottom that a link, tapped in
   messages, opens LEFT. No sheet, no slideshow behind it. Not seen on a device.
+- **08's scanner, redrawn (2026-11-29, the user: "more fancy"):** the picture
+  is dimmed around a clear rounded square (one view with a very wide border),
+  four corner brackets breathe around it, and a glass button under it
+  switches the torch (a travelling line of light and the "Got a link
+  instead?" note were removed the same day — the user). A read code closes the
+  brackets, shows a check with a success haptic, and the screen moves on
+  `found.holdMs` later. Tokens `JoinSheet.scanner`. **Not seen on a device.**
 - **Rename and delete (2026-11-21, the user):** a long press on a Moments
   card or the album's ••• opens one menu (`hooks/use-moment-actions.ts`).
-  The host renames in any state (iOS `Alert.prompt` — Android has no Rename
-  yet) and deletes for everyone after a system alert; the row goes by RLS
+  The host opens "Event settings" (1.3.0, see that section; it replaced
+  Rename and "Change image") and deletes for everyone after a system alert; the row goes by RLS
   ("host can delete"), cascades take the rest, a purchase stays consumed, and
   the files are left to the daily orphan sweep. A guest only gets "Remove
   from Moments", hidden on that phone (`lib/hidden-moments.ts`) until they
   join again. A deleted moment's album reads "This moment was deleted."
   (`EventGoneError`). **Not seen on a device.**
+  **Since 2026-11-29 (the user: "remove a step") the host has no menu:** the
+  long press and the album's top-right button (a settings icon for the host,
+  ••• for a guest) open Event settings, and "Delete event" is its last row
+  (`useConfirmDelete`; the counts are read from the roster on the tap).
 - **`(auth)/keep` is reached when an anonymous guest leaves a developed album**
   (once, unless declined) — after the photos, never in front of them.
 - **A member can report someone else's photo** (2026-11-16, required by both
@@ -476,6 +561,49 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   real progressive blur needs a masked view (native, new build). The list
   scrolls up under the "Moments" header and fades out behind it, still
   faintly visible. **Not seen on a device.**
+- **Moments is a table with a camera and prints on it** (2026-11-29, the
+  user, from mocks, after seeing ONCE's home screen — "not the same design",
+  "more playful"; it replaces the full-bleed hero and the rows of the next
+  bullet, which stays for history — do not go back to them). Tokens `Table`.
+  - **Header:** the logo and "LEFT" top left ("Moments" is gone as a title),
+    a glass "Join" capsule, the white plus, a profile button to 20.
+  - **Every moment that is not developed is a camera card** (`TableCard`):
+    the event image drifting slowly, a glass pill ("Live · 01d 23h", a
+    button to the developing state; "Not started"), a second pill of the
+    same size top right ("17 left", "24 photos each" — the large rolling
+    counter was tried and dropped the same day), the name and "18 people". **No button on the card** (the user, the same day,
+    after seeing a shutter bottom right): the whole card opens the camera.
+    Several open moments stand side by side and snap. With none, the same
+    card starts a moment ("Start your moment"). The cards stand under an
+    "Active" label, the piles under "Developed".
+  - **Developed moments are piles of prints** (`PrintPile`), two to a row:
+    three prints askew, with an off-white border (against "without a white
+    frame" for the old rows — the mock the user picked has it). A flick
+    sideways sends the top print under the others, a tap opens the album, a
+    long press the menu; for a short while after the screen appears a pile
+    deals its top print to the back by itself (three times, then it lies
+    still — the user: it must not move forever). The sample pile carries a
+    glass "Sample" badge. Prints arrive from below
+    on a spring. **After the last pile, a dashed empty print with a plus**
+    (`NewPile`, "New moment") starts a new moment.
+  - **A sample wedding album** (`constants/sample-album.ts`, nine bundled
+    photos of one wedding, about 600 KB, credits in the folder) is a pile
+    while there is no developed moment — also with nothing at all or only a
+    running one — and opens `(library)/sample`, which looks like a real
+    developed album: `AlbumHero` with one of the photos as the header
+    picture (it takes `image` and a `footer` for this), the prints three to
+    a row with names, the shared `PhotoViewer`; a glass note stands where "Save all" and "Share" are, and a
+    "Sample" badge top right opposite the back button.
+  - **A card with a planned start reads "Starts in 2 h"** (2026-11-29, the
+    user), "Starting…" once the time has come, and Moments then re-reads
+    every `Table.startPollMs` until the server's job has started it.
+  - Reduced motion: nothing drifts, pulses, deals or arrives.
+  - **Not built from the mock:** a pile opening "from where it lies" (a
+    plain push), a freshly developed moment sliding into the piles.
+    `MomentHero`, `MomentRow` and `NewMomentCard` are unused, kept.
+  - **Not seen on a device** — the pile's gestures inside the vertical
+    scroll, glass over the Skia cover, bundled pictures in the viewer of a
+    release build in particular.
 - **The library: the running moment full-bleed, then rows** (2026-11-21,
   the user, from mockups, replacing the compact cards of 2026-11-16, which
   replaced the full-screen carousel of 2026-11-15 — do not go back to
@@ -508,7 +636,26 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   `NewMomentCard` stack of sample prints ("Start your moment", join
   capsule) — the only place the stock pictures (`constants/samples.ts`) and
   `PhotoStack` are still used. **Not seen on a device.**
-- **04 Event End is one screen, no popovers** (decided 2026-11-15): the
+- **04 picks the start and the end on a month calendar** (2026-11-28, the
+  user, from a reference — it replaces the screen described in the next
+  bullet; `DayStrip` is deleted).
+  `MonthCalendar` (one month, "Nov 2026", arrows, a year ahead) pages
+  sideways under the finger. Nothing chosen at first: the first tap is a
+  one-day event (from now if that day is today, else noon, to 23:59), a second tap on another day makes the range,
+  a third starts over. Only the weeks the month has a day in are drawn. Under
+  it two small tiles, start left and end right; a tap opens the time sheet,
+  **a native iOS sheet** (root route `time-sheet`, `presentation: 'formSheet'`,
+  `fitToContents`, grabber; swipe down or tap outside closes it — the user,
+  replacing the app's own locked `Sheet` in a `Modal`) with the hour and
+  minute wheels (`TimeWheel`; a slider was built and dropped the same day).
+  The request and its callbacks travel through `lib/time-request.ts`. The
+  line under the tiles reads "The event ends in 5 days." Its Done is off for a time in the past,
+  or an end not after the start. The headline names the event.
+  Tokens `EndCalendar`. **The start lives on the draft only (`startsAt`):
+  the server has no `starts_at`, nothing starts an event on its own, and the
+  host still taps "Start the Event".** The automatic start (column, setter,
+  cron job, 12 and 10 saying when) is not built. **Not seen on a device.**
+- **Superseded 2026-11-28.** 04 Event End is one screen, no popovers (decided 2026-11-15): the
   question, then the answer written large (day, time, "developed in 5 days"),
   and two wheels straight on the screen, no card — `DayStrip` (days sideways, the centred
   day is the choice, days fade and shrink towards the edges) and `TimeWheel`.
@@ -662,6 +809,21 @@ cannot UPDATE a photo row or DELETE a roster row — `create_event()`,
   so it is a small native SwiftUI target — "The App Clip" below. On an iPhone
   the clip's card appears over `/j/` (the `apple-itunes-app` meta tag,
   `Base.astro`'s `appClip`); the web camera stays for everyone else.
+- **1.3.0 on the web (2026-11-29):** reveal modes (`isOver` / `isRevealed` /
+  `isLiveReveal` in `api.ts`; a live reveal shows everyone's photos in the
+  gallery while the event runs, a delayed one keeps the smudges after the end
+  and no longer falls back to the camera); the invitation on the join form
+  through `invite_preview` (cover, host, when, reveal, roll — the old form
+  if the call fails) and "Starts …" while waiting; the guest book (teaser
+  row in gallery and album, the book, a note or a photo from the phone, edit
+  and delete; Caveat via `@fontsource/caveat`; **the web polaroid has no
+  look** and no report button); the camera's top right is the missions
+  capsule, the countdown pill is gone, and the tile left of the shutter opens
+  the gallery at the guest's own photos ("Your shots" as a screen is gone);
+  the viewer's delete / report stand top right. Walked in a desktop browser
+  against staging on a developed moment (invitation, album, guest book add /
+  edit / delete). **Not walked: a running event (camera header, live and
+  delayed reveal), a photo polaroid. Never on a phone.**
 - **Not seen on a phone:** real camera resolution in Safari/Chrome, the torch
   (only Chrome on Android exposes it), the white front flash, save via the
   share sheet, in-app browsers.
@@ -749,6 +911,47 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
   takes its place with a gap under the counter; tapping the note opens the
   list. Your photos' single frame pages sideways through all frames
   (`TabView` page style).
+- **1.3.0 in the clip (2026-11-29), written on Windows, never compiled:**
+  reveal modes (`EventInfo.isRevealed()` / `waitsFor()`; the album while a
+  live reveal runs, the smudge gallery after the end of a delayed one), the
+  invitation on 11 through `invite_preview` and "Starts …" on 12, the guest
+  book (`Guestbook.swift`: teaser row, book, a photo from the phone
+  (`PhotosPicker`) or a note, edit, delete — **no selfie camera, no report,
+  system serif italic instead of Caveat**), the compact missions capsule top
+  right. **The countdown left the camera's header and stands in Your photos'
+  top right**, which leads to the developing state and the host's "Develop
+  now". `getEvent` asks for the four new columns and falls back to the old
+  list on a 4xx (code 42703 is remembered for the run), so the clip still
+  works against a server without the migrations — that fallback was only
+  checked against an unknown column, not a real old server. Request shapes
+  checked over HTTP against the local stack. Likeliest compile errors: the
+  larger view builders in `Screens.swift` (`NameScreen`, `AlbumView`) and
+  `Guestbook.swift`'s picker and composer.
+- **The app’s look, buttons and gestures in the clip (2026-11-29, the user),
+  never compiled:** one set of buttons in `Theme.swift` (`PillButtonStyle`,
+  `CircleIconButton`, `GlassButton`, `PressScaleStyle` — scale on
+  touch-down); the gallery and album have the app’s hero header and tiles;
+  polaroids are written in Caveat (`Fonts/Caveat_500Medium.ttf`,
+  `Caveat_400Regular.ttf`, in `UIAppFonts`, about 515 KB, system serif as
+  the fallback); `Theme.gutter` is 28. The guest book’s entry viewer is an
+  overlay with sideways paging, **drag down to close** (a simultaneous
+  `DragGesture` that picks its axis once per touch) and the left-edge swipe;
+  sheets are native `.sheet`s on the app’s surface; `EdgeSwipeBack` is on
+  the guest book, the composer and the developing screen too — **its 24 pt
+  strip takes the taps on the left 16 pt of the left tile column**. Photos
+  already shared one `PhotoViewer`. Likeliest compile errors:
+  `GuestbookViewer.pullGesture`, `HeroActions`, `PillButtonStyle`.
+- **The app's guest book and album changes of 2026-11-29, in the clip
+  (the user), written on Windows, never compiled:** the entry viewer has ✕
+  top left, "2 / 7" between, the bin top right in `Theme.destructive`, the
+  pencil alone at the bottom; the composer has no text field — the print's
+  bottom edge is one (`PolaroidView`'s `writing` / `focus`, "Tap to
+  write…"), a tap on the print focuses it, the counter is centred; the
+  developed album's tiles start as their blurhash (`AlbumPhoto.blurhash`,
+  selected from `photos` — the column is on staging and production) and the
+  thumbnail fades in over it (`GalleryTokens.thumbFade`). Likeliest compile
+  errors: `PolaroidView.handField`'s conditional `.focused`, the
+  `GalleryThumb` condition list.
 - **Swift sources must be saved as UTF-8.** `LEFTClipActivity.swift` was once
   saved through a Windows codepage and showed "itâ€™s" on the Lock Screen.
 - **Live Activity (2026-11-18, the user: "stay in the notifications so I can
@@ -980,6 +1183,562 @@ Decided by the user — do not re-litigate:
   it, the purchase ledger could not be written at all).
 - **Real delivery is untested**: it needs APNs/FCM credentials and a device.
 
+## The invitation (1.3.0, 2026-11-28)
+
+- **Creation is event → look → ending → invitation → group** (the user;
+  replaces 03.1's picker and its row of six stock pictures). `(onboarding)/cover`
+  and the host's "Change image" (`(host)/cover`) both show `InviteDesigner`:
+  the invitation inside an iPhone, "Change image" (the host's own photo),
+  "Preview" (full screen) and "Use default image". One default picture
+  (`DEFAULT_COVER`); a moment created earlier with another stock picture
+  keeps it. The roll is chosen after this step, so the card omits it there.
+- **Redesigned 2026-11-28 (the user, from a reference):** the phone stands
+  in a panel with "Change cover" and "Preview" side by side under it
+  ("Use default image" is gone — the user). **On 11 and in its mock the picture is the whole
+  screen's background** (`InviteBackdrop`, fade `InviteCard.fullFade`): clear
+  at the top, dark only behind the text (`InviteText`), the name field and
+  Continue, which stand at its foot. With a host's list of names 11 keeps the
+  picture in a box above the list (`InviteHeader`). The card is centred and lists what a guest needs, one fact per
+  line: when it runs (start – end during creation; "Until …" for a guest,
+  the server keeps no start), when the photos show, the roll. 11 drops its
+  "What's your name" headline under the invitation unless the host listed
+  names. **The default cover is the landing's mountains, `sample-7`**
+  (`covers/cover-7.jpg`, also `web/public/shoot/` and the clip's `Samples/`):
+  only ever chosen, never seeded — seeding stays over the first six in all
+  three clients. A released 1.2.0 app or clip shows a seeded picture for a
+  `sample-7` event. **Not seen on a device; the clip change never compiled.**
+- **`PhoneFrame` is the website's frame** (Mockify's iPhone 17 Pro, MIT,
+  `assets/images/device/iphone-frame.png`, geometry in `PhoneFrame` tokens):
+  children are laid out on a 402 pt canvas and scaled, so the mock shows the
+  real layout. Meant for reuse (05.1's mock camera, the new landing).
+- **One drawing, two places:** `InviteHeader` (`invite-card.tsx`) is the
+  picture in the look with "Invited by …", the name, "Develops in …" and the
+  roll. 11 draws it full-bleed above the name (not when changing a name); the
+  designer draws 11 as a still (`InviteCardPreview`).
+- **A non-member reads the invitation through `invite_preview(code)`**
+  (migration `20261128000000_invite_preview.sql`, security definer,
+  signed-in callers only): event id, name, host's name, look, cover, end,
+  roll, status — nothing else. A second storage policy lets any signed-in
+  user read `{event}/cover.jpg`. **So whoever holds an invite link sees name,
+  host and image before joining** (flagged to the user). If the call fails
+  (an older server) 11 is the old screen. Verified locally with SQL; **not on
+  staging or production, never seen on a device.** The web camera and the
+  App Clip do not show the card.
+
+- **05.1, rebuilt (step 4, 2026-11-28):** the group is `GroupSegments` (one
+  bar, a thumb sliding on `Springs.settle`; the growing circles and
+  `group-size-row.tsx` are gone) with "Free" or the tier's price beside "Up
+  to N people" — **the price is now in two places**, against "on the button
+  only" of 2026-11-15 (the 1.3.0 plan; flagged). The roll cards stand three
+  to a row beside `PhoneFrame` + `CameraMock`, whose counter is 13's own
+  `RollCounter` and rolls to the picked number. After the create,
+  `FilmReadySheet` (a `Sheet` in a transparent `Modal` with its own
+  gesture root) shows the invitation and goes on to 09 — on its button, a
+  drag or a tap on the scrim. `reset()` still runs before it; the screen
+  holds what it draws in state. **Not seen on a device.**
+- **05.1's roll, again (2026-11-28, the user, from a reference):** a
+  close-up of the top of the iPhone instead of the small phone beside the
+  cards — a large `PhoneFrame` + `CameraMock` cut off below the counter and
+  fading into the page (`RollSetup.phoneMaxWidth`, `windowShare`, `fade`),
+  over the event's picture; the six rolls are one row under it and the
+  counter rolls to the pick. The reference's "visibility" section was left
+  out on purpose (the user). **Not seen on a device.**
+- **05.1 no longer asks about missions** (2026-11-28, the user): the switch
+  and `missions-setup.tsx` are gone, every event is created with missions
+  off, and the host switches them on from 10's Missions row
+  (`(host)/missions`) before the start. While they are off and the event is
+  in `setup`, that row is an invitation: "Add photo missions", an example
+  mission under it and a plus; otherwise "Missions" over its status. **Not
+  seen on a device.**
+
+## Reveal modes (1.3.0, 2026-11-28)
+
+The host decides when everyone's photos show (the user: all three modes,
+against my advice to leave "live" out). Migration
+`20261128010000_reveal_modes.sql`; verified locally with SQL as guest and
+host. **Local only, never seen on a device.**
+
+- **`events.reveal_mode`**: `end` (default, the original rule), `delayed`
+  (`reveal_delay_hours` after the end; the app offers 12 h, 1 day, 3 days, a
+  week) or `live` (members see each other's photos as they are taken).
+- **Two predicates now — do not mix them up.** `is_event_developed()` is
+  "the event is over" (unchanged; missions lock on it). `is_event_revealed()`
+  is "members may read everyone's photos" and is what every read policy asks:
+  photos, the bucket, mission cards, `report_photo()`. For `end` they turn
+  true together, so existing events behave as before. In the app:
+  `isDeveloped()` / `isRevealed()` / `revealAt()` in `lib/events.ts`.
+- **Set once, before the start**: `set_event_reveal()` (host, `setup` only —
+  guests shoot knowing who sees what). Clients cannot write the columns.
+  Creation asks on a new step, `(onboarding)/reveal` (**six steps**: event,
+  look, end, reveal, invitation, group), and 05.1 writes it right after the
+  create, best effort — a failure leaves the default, which never shows more
+  than chosen.
+- **The step's screen, rebuilt 2026-11-28 (the user, from a reference):**
+  three sample prints side by side (bride with friends, dance floor, toast —
+  `assets/images/reveal/`, crops of the website's pictures) with a guest's
+  name, sharp for a live reveal, blurred with a lock and the date they show
+  otherwise; under them the three choices as tiles in a row, in the order
+  they happen (during · at the end · later), and the delay pills under the
+  tiles. The radio list is gone; tokens `RevealStep`. No scroll view on it
+  any more. **Not seen on a device.**
+- **"Develop now" means now in every mode**: `end_event()` ends the event and
+  sets a delayed reveal's delay to 0; it also works after the end while a
+  delay still runs.
+- **The push "Your photos are developed." is sent when they can be seen**: the
+  status trigger skips a delayed event, and `enqueue_reveal_notifications()`
+  (in the `notifications-tick` cron job) queues it when the delay is over.
+- **The album** (`Album.developed` = revealed, `running`, `waitsFor`): a live
+  reveal shows the whole album under `DevelopingHero` (camera, "The event
+  ends in") while the event runs; a delayed one keeps the smudge gallery
+  after the end, counting down to the reveal, without the camera button. 11's
+  invitation, the guest intro and 12 say when the photos show.
+- **Not adapted:** the Moments list treats a delayed film as developed from
+  the end (its album then shows the countdown). The web camera and the App
+  Clip know all three modes since 2026-11-29 (see their sections; the clip
+  never compiled). A released 1.2.0 clip knows neither: after the end of a
+  delayed film its album shows only the guest's own photos until the reveal.
+- A new route needs the typed-routes file regenerated (`expo start`); I
+  patched the local, gitignored `.expo/types/router.d.ts` by hand.
+
+## The guest book (1.3.0, 2026-11-28)
+
+Decided with the user: polaroids, notes, or a photo from the phone; visible
+to every member right away; three per guest, roll untouched; a host switch,
+on by default; the web wall comes later. Migration
+`20261128030000_guestbook.sql`, verified locally with SQL as guest, second
+guest, outsider and host. **Local only, never seen on a device.**
+
+- **Not part of the reveal.** `guestbook_entries` is readable by every
+  member as soon as an entry is `ready`; only the roll's photos wait.
+- **The roll's shape of doors:** `add_guestbook_entry(event, entry_id, note,
+  has_photo)` (id minted on the device, so a retry is the same entry; limit
+  `guestbook_limit()` = 3, note ≤ 150; hints `guestbook_full`,
+  `guestbook_off`, `note_too_long`, `empty`) → upload to
+  `{event}/guestbook/{entry_id}.jpg` (the bucket accepts exactly a pending
+  entry's own path) → `mark_guestbook_uploaded()`. Clients never write the
+  table. `delete_guestbook_entry()` for the author or the host,
+  `report_guestbook_entry()` → `guestbook_reports` (no client reads it;
+  **add it to the operator's daily query**, `docs/LAUNCH.md` §11),
+  `set_event_guestbook()` for the host's switch (Event settings).
+- **The picture lives under the event's folder**, so the purge and the orphan
+  sweep take it. A deleted account's entry rows cascade; its guest book files
+  in other people's events stay until that event is purged.
+- **App:** `lib/guestbook.ts`; the book is `(library)/guestbook/[id]`
+  (`Polaroid` prints two to a row, slightly askew; a tap opens one large
+  with delete or report), reached from a book button in the album's top bar
+  — **a button, not the plan's "tab in the album"** (the album is one route
+  with two states; flagged). The plus offers the square selfie camera
+  (`(capture)/polaroid`, `FilmCamera` in a square, `'use no memo'`), a photo
+  from the phone, or a note; all end in `guestbook/compose`, where the print
+  comes out of a slot (timed, 1.3 s) and the note is typed onto it. One file
+  per entry, 1080 px, square for portrait sources, in the moment's look for
+  a camera shot.
+- **A failed upload takes the entry back**, so it does not use up one of the
+  three. Re-read on focus and every 20 s; no realtime.
+- **Redrawn 2026-11-29 (the user: "the polaroids look shit", picked from
+  mocks):** `Polaroid` is instant film — warm paper with a fine edge, the
+  picture seated in it, and a wide bottom edge written on **by hand**
+  (`Caveat`, `@expo-google-fonts/caveat`, loaded at run time with the other
+  fonts: JS only), the note centred and "— Lea" under it. In the composer the
+  print is pushed out of the slot on a spring, lands askew, and its picture
+  develops out of grey (`fog`) while the note is written.
+- **Advertised** (same day): `GuestbookTeaser` — a book on a small sheet of
+  paper (the fan of tiny polaroids could not be seen), the count and a
+  chevron — stands under the album's header (both
+  states). A glass book button in the camera's
+  top right was built and removed the same day (the user): the countdown
+  there leads to the album, which has the row. The album's bar keeps its
+  button. **Not seen on a device.**
+- **One polaroid and one note per guest** (2026-11-29, the user, replacing
+  "any three"): migration `20261129010000_guestbook_one_each.sql` — the
+  judge is a per-kind check in `add_guestbook_entry()` (a polaroid is an
+  entry with a picture), `guestbook_limit()` is 2. Verified locally with SQL,
+  on staging. `loadGuestbook()` returns `canPhoto` / `canNote`.
+- **The chooser is the app's own sheet** (`GuestbookAddSheet`, three rows on
+  `Sheet` in a transparent `Modal`; a used kind is dimmed), not the system's
+  action sheet. In the composer "Add" is a glass capsule in the header (at
+  the bottom it sat on the keyboard over the text) and the print is signed
+  with the guest's name. An opened entry is `GuestbookViewer`: sideways
+  pages through the book, a drag down closes (a `Modal` with its own gesture
+  root; not `PhotoViewer`, which is for photos). The book's list bleeds `Guestbook.grid.bleed` past
+  the column so tilted prints are not cut. **Not seen on a device.**
+- **An author can change their words** (2026-11-29, the user):
+  `edit_guestbook_entry(entry, note)` (migration
+  `20261129020000_guestbook_edit.sql`; author only, not the host; hints
+  `not_found`, `guestbook_off`, `empty`, `note_too_long`), verified locally
+  with SQL, on staging. Only the note — another picture is delete and add
+  again. A pencil in `GuestbookViewer` opens the composer with `entryId`.
+  **Entries are added and edited before, during and after the event**: no
+  door ever asked for the event's state (checked with SQL on an ended event).
+  **Not seen on a device.**
+- **Close top left, write on the print** (2026-11-29, the user):
+  `GuestbookViewer`'s ✕ and "2 / 7" stand at the top (`topInset`,
+  `topSide`), edit / delete / report stay at the bottom. The composer has no
+  separate text field any more: `Polaroid`'s `writable` makes the print's
+  bottom edge a `TextInput` in Caveat ("Tap to write…"), a tap anywhere on
+  the print focuses it, a note-only print focuses it once it has landed.
+  **Not seen on a device** — the keyboard over the print in particular.
+- **The viewer's delete (red, `Colors.destructive`) or report stands top
+  right**, as on a photo; edit stays at the bottom (2026-11-29, the user).
+- **A picker is opened only after the chooser's `Modal` is gone**
+  (`GuestbookAddSheet`'s `onDismissed`, iOS): opened in the same tap, Apple's
+  photo picker never appeared — "photo from the phone" did nothing
+  (2026-11-29). Any system controller opened from a `Modal` needs the same.
+- **Not built:** the live wall on the website. The web camera has the guest
+  book since 2026-11-29 (see "The web camera"); the App Clip's is written,
+  never compiled (see "The App Clip").
+
+## The "Original" look (1.3.0, 2026-11-28)
+
+The user: "drop chrome and add original". `film_look` has a fifth value
+(migration `20261128040000_look_original.sql`, local only). 03 offers Golden,
+Original, Faded, Mono (`OFFERED_LOOKS`); `LOOKS` and `LOOK_RECIPES` keep
+Chrome because events created with it keep it. Original's recipe is neutral,
+which is all a viewfinder needs; **the app's print skips the shader**
+(`developPhoto`), so no grain, vignette or fringing. The web camera and the
+clip run the neutral recipe through their shaders (a trace of lens fringing
+remains); both generated copies are regenerated. **The website still lists
+Chrome** (`web/src/site.ts`, guides, FAQ) — change it when 1.3.0 ships.
+
+## Event settings (1.3.0, 2026-11-28)
+
+- **One sheet for the host, `(modals)/event-settings`**, opened from the
+  moment's menu ("Event settings" + Delete; "Rename" and "Change image" are
+  gone, and with them the iOS-only `Alert.prompt`). Name (saved on blur),
+  the end (1 hour earlier / later, 1 day later — each tap is saved), the
+  reveal (pills before the start, text after it) and a row to the invitation
+  designer, and the guest book's switch. The look is not there: it is baked
+  into the JPEGs.
+- **`set_event_end(event, ends_at)`** (migration
+  `20261128020000_set_event_end.sql`): host only, while the event is not
+  over; the new end must be in the future and at most `max_event_days()`
+  ahead (hints `event_closed`, `past`, `too_far`). It drops a queued
+  `ending_soon` reminder when the end moves beyond `reminder_lead()`.
+  Verified locally with SQL. **Local only, never seen on a device.**
+- **Steps instead of the wheels** (my call, flagged): 04's wheels in a sheet
+  would be a second full screen; say so if a free date is wanted.
+- Moments and the album re-read the event on focus, so they follow a change.
+  **An open camera on another phone keeps its old countdown** until its next
+  re-read. The web camera and the clip poll every 15 s.
+
+## Automatic start, invite sheet, plan changes (1.3.0, 2026-11-28)
+
+Decided with the user. Migrations `20261128050000_event_start.sql` and
+`20261128060000_event_plan.sql`, edge function `upgrade-event`: verified
+locally with SQL and HTTP, **on staging since 2026-11-28, not on production**.
+The screens are **not seen on a device**; a real purchase never ran.
+
+- **The invite is a native sheet, `invite-sheet`** (root route, formSheet,
+  fit to contents): QR, the link, "Share link" (filled) and "Save QR". It
+  replaces the full-screen 09 everywhere — `(host)/invite` is deleted, and so
+  is "Your film is ready" (`FilmReadySheet`). Creating goes **05.1 → 10 with
+  the sheet open** (`invite=1`); 10's QR button, the camera's invite tile and
+  12's QR button open the same sheet. A Moments card in `setup` opens 10.
+  This supersedes every "09" route mentioned above.
+- **`events.starts_at`**: `set_event_start()` (host, `setup` only, null
+  clears; hints `event_closed`, `past`, `after_end`), written by 05.1 right
+  after the create from the draft's start, best effort. The cron job
+  `start-due-events` (every minute) starts a due event exactly as the host's
+  tap does (`open_event()`; the trigger deals the missions) — **without the
+  "Start the Event asks first" alert**. Once live, `starts_at` is when it
+  really started. `set_event_end()` refuses an end before the start
+  (`before_start`); `invite_preview()` returns `starts_at`.
+- **10** shows "Starts automatically in 2 h" with the date under it, its button
+  reads "Start now", and while a start is planned it re-reads the event every
+  15 s and follows it into the camera. **12** lists "Starts Sat, 28 Nov, 18:00".
+  11's invitation still says "Until …" (not adapted), and so do the web camera
+  and the clip.
+- **Event settings is a list, `(host)/event-settings`** (the user, the same
+  day, after a sheet of pills and steps: "just make a list where you then can
+  go to a screen"; `(modals)/event-settings` and the sheet are gone), from
+  10's settings button and the moment's menu. The name is typed there, the
+  guest book is a switch, and every other row opens **the creation step that
+  set it, in edit mode** (`lib/event-edit.ts`): the event goes into the
+  onboarding draft with `draft.edit`, and 03, 04, 04.2 and 05.1 then save
+  through the setters and go back instead of going on ("Save", no step dots).
+  The list clears the draft on every return. Look, reveal and the automatic
+  start are dimmed once the event runs. A full screen, not a sheet: a screen
+  pushed from a native sheet opens inside it (my call).
+- **10, redesigned (the same day, the user):** no "Your group" heading. A
+  viewfinder frame (the landing's corner marks, `Group.finder`) holds the
+  event's name beside a breathing light and **the people who joined as
+  bubbles** (`components/ui/member-bubbles.tsx`, tokens `MemberBubbles`): the
+  host in the middle of a honeycomb, everyone else on a random free cell of
+  the innermost ring with room (dense, never clockwise; a seat never moves),
+  sized so all rings fit the frame; a new one plops in on a bouncy spring.
+  The field moves a little under the finger and pinches up to
+  `MemberBubbles.maxZoom`, bubbles shrink towards the edge, and a tap shows a
+  name for a moment. Alone, rings pulse out of the host's bubble and
+  "Waiting for members" has three running dots. A "3/25 joined" badge stands
+  at the frame's foot; "47 spots left" and the chips are gone
+  (`member-chip.tsx` is unused now). Then the start line, the Missions row
+  and the button.
+- **The Missions screen explains itself once:** while missions are off, the
+  header's switch and intro line are hidden and the empty state's text and
+  "Switch on" are the only ones.
+- **"Add photo missions" opens without a loading line** (2026-11-29, the
+  user): 10 hands its event over (`handMissionsEvent` / `takeMissionsEvent`
+  in `lib/missions.ts`) while missions are off, so the off screen and its
+  mock draw on the first frame and the list is read behind them; the mock's
+  width starts from the window. With missions on the screen still waits
+  for the list. **Not seen on a device.**
+- **Missions off shows a mock** (2026-11-29, the user):
+  `components/ui/mission-phone.tsx` under the copy and "Switch on" — the top
+  of an iPhone rising from the bottom edge like Landing's, the event's own
+  name, look and roll in `CameraMock` over a dance floor, and one mission
+  ("Next photo: the best dancer", `missions.mockMission`) popping out on a
+  bouncy spring, wider than the phone and a little askew. Tokens
+  `MissionPhone`; the icon tile is gone. **Not seen on a device.**
+- **Eight changes of 2026-11-29 (the user), none seen on a device:**
+  the notification screen’s headline is "Don’t miss *the reveal.*" and its
+  banners stand **outside the phone**, at real size and wider than it
+  (`NotificationBanners`, `PermissionPrimer`’s `overlay`, tokens
+  `NotificationPop`); Event settings’ "Invitation image" row shows the
+  picture as a small thumbnail; an empty guest book shows a **white wall with
+  four sample prints taped to it** (`guestbook-wall.tsx`,
+  `constants/sample-guestbook.ts`, tokens `GuestbookWall`); the roll
+  counter is **red at 1 left** (`lastColor`; orange from 3 — the clip still
+  only warms); "That was your last photo" is rebuilt with the event’s picture
+  on top, a larger countdown under "Reveal in" (to `revealAt()`; a live
+  reveal counts to the end) and "Back to your events" (`backToMoments`’s
+  text in all five languages; tokens `RollEmpty`); after the end of a delayed
+  film the album says so in a note above the photos (`album.endedWaiting`);
+  **the book button left the album’s top bar** — the "Guest book" row is the
+  way in; the sample album has a sample guest book (the guest book route
+  with id `sample`: bundled entries, `GuestbookViewer`’s `readOnly`,
+  `GuestbookTeaser`’s `sampleCount`).
+- **A push to the host when a guest joins** (2026-11-28, the user: only
+  outside the app). Migration `20261128070000_join_notifications.sql`: an
+  outbox of its own, `join_notices`, written by a trigger on `event_members`
+  (not hosts, demos or ended events). The first join goes out at once ("Anna
+  joined Summer Trip"), further ones within `join_notice_window()` (5 min) as
+  one "3 more people joined …". A third switch on 20 (`notify_joins`,
+  default on); a tap opens 10 in `setup`, else the camera. Verified locally
+  with SQL and a stand-in for Expo; **on staging, real delivery untested.**
+- **A screen in front of each system permission dialog** (2026-11-29, the
+  user, from a reference): `components/ui/permission-primer.tsx` — headline,
+  one line, an iPhone with a mock, one button that raises the dialog.
+  **Notifications** is the root route `notify` (`LockScreenMock`: the two
+  pushes the server really sends, arriving on springs; host and guest get
+  different copy), shown once per install by `claimPushExplainer()` — for the
+  host between 05.1 and the invite sheet on 10, for a guest on 12. "Not now"
+  leaves the dialog unused; that run asks nothing more, a later one may ask
+  in context (`askForPushOnce()`). **Camera** is a state of 13 (`CameraMock`
+  with the event's name, look and roll): the dialog no longer comes up by
+  itself. The polaroid camera and 08's scanner still ask directly. **Not
+  seen on a device.**
+- **The app steps back behind a native sheet** (2026-11-29, the user, after
+  ONCE): `SheetRecede` wraps the root Stack and, while `invite-sheet`,
+  `language-sheet`, `name-sheet` or `time-sheet` is on top, scales the app
+  to 0.93 with rounded corners and a dim (tokens `SheetRecede`). A new sheet
+  route must be added to its list. **Not seen on a device** — that the
+  system's sheet stays out of the transform in particular.
+- **"Your shots" is merged into the album** (2026-11-29, the user;
+  `(capture)/roll` is deleted — every mention of it above is history). The
+  camera's tile opens `(library)/album/[id]` with `focus=mine`, which scrolls
+  to the guest's first own photo; the countdown opens the same screen at the
+  top. Both pass `from=camera`, and the album's "Camera" then goes back
+  instead of opening a second camera. Marking an own photo for a mission
+  moved with it: `hooks/use-shot-missions.ts`, a "Mission" capsule in the
+  album's viewer before the reveal, a target badge on the tile. Frames still
+  on the phone were already in the album (`loadMyShots`). `Shots` tokens
+  and the `camera.yourPhotos…` strings are partly unused now. **Not seen on
+  a device.**
+- **The camera's top right is the missions, not the countdown** (2026-11-29,
+  the user): a compact glass capsule (target and "1/3") opens the list; with
+  no missions the corner is empty. The time left and the host's "develop
+  now" are in the album's header, reached from the tile. This supersedes the
+  countdown button of 2026-11-16 and "Missions 1/3 under the roll counter".
+  **Not seen on a device.**
+- **Five viewer and mission fixes (2026-11-29, the user), not seen on a
+  device:** an own photo can be marked for a mission, or unmarked, while the
+  event runs in *every* album state — `useShotMissions(id, waiting)`, and a
+  "Mission" capsule in the developed branch too (a live reveal is "developed"
+  while it runs). The queue's `mission` event carries the tag the server took
+  (`tag`), emitted *before* the entry stops owing it, and both mission hooks
+  lay it over their copy — the capsule no longer drops back to open between
+  the queue and the re-read. `PhotoViewer` has `renderCorner` (top right):
+  delete or report stand there, not beside save and share. It closes on a
+  clock (`Viewer.closeMs`) instead of on the spring's finish callback, which
+  kept the viewer over the grid; a photo pinched small
+  (`pinchCloseScale`) or a zoomed one pulled down from its top edge closes
+  too. The armed "Next photo: …" note sits higher (`armedOffset` 70).
+- **The flight is the whole viewfinder shrinking into the tile** (2026-11-29,
+  the user, replacing the small square print mid-frame): `ShotFlight`
+  animates its real size and position, not a scale.
+- **The shot flies at once** (2026-11-29, the user: it was late and "doesn’t
+  really move"): the flight used to carry `latestShotThumb()`, which is the
+  *previous* photo until the new one is developed. It now carries the capture
+  itself (`rawShotUri()`), starts when its picture is decoded, and the queue
+  waits `Camera.flight.drainDelayMs` before developing takes the JS thread.
+  Mono waits for the developed print (its capture is in colour). The view the
+  flight measures must hug the tile (`tileBox`): stretched across the left
+  third, the print landed at twice the tile's size. The tile
+  shows the capture until the developed thumbnail replaces it. **Not seen on
+  a device.**
+- **A signed-in user changes their name on 20** (2026-11-29, the user): a
+  tap on the profile card opens `name-sheet` (root route, formSheet).
+  `changeDisplayName()` writes the account and then
+  `set_my_display_name()` (migration `20261129000000_…`, verified locally
+  with SQL, on staging), which rewrites the caller's own roster rows in every
+  event — a name used to be fixed per event at joining. A guest's card is not
+  editable (their name is asked on 11). **Not seen on a device**, the
+  keyboard inside the fit-to-contents sheet in particular.
+- **20's rows have icons** (`SettingsListRow`'s `icon`), and **the language
+  is picked on a wheel in a native sheet, `language-sheet`** (root route,
+  formSheet), each language with its flag (`LANGUAGE_FLAGS` in `i18n`); the
+  system's action sheet is gone. **Not seen on a device.**
+- **A plan change is `set_event_plan()`** (host; anything valid in `setup`,
+  only upwards once live; hints `below_members`, `shrink`,
+  `payment_required`, `demo`, …). A plan the event has not paid for costs
+  **the difference**: `changeEventPlan()` in `lib/purchases.ts` asks
+  `event_plan_quote()`, buys the tier's own product from free or
+  `left_upgrade_5` / `_10` / `_15` (one, two, three tiers) from a paid one,
+  and `upgrade-event` spends it. The ledger: `purchases.upgrade_steps`,
+  `max_members` nullable, one *unlock* per event. **The three upgrade products
+  do not exist in the stores yet**, and their prices in `UPGRADES`
+  (`lib/tiers.ts`) are placeholders.
+- A new root route needs the typed-routes file regenerated (`expo start`);
+  the local `.expo/types/router.d.ts` was patched by hand.
+
+## Photo privacy, creation animation, viewer close (2026-11-29)
+
+The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
+
+- **Photo privacy: `events.photo_access`, `everyone` (default) or `host`**
+  (migration `20261129030000_photo_access.sql`, verified locally with SQL as
+  host and guest, on staging, **not on production**). Decided: the host
+  changes it **at any time, both ways** (against my advice — opening up shows
+  photos guests took while it was closed); a guest in a host-only event sees
+  only their own photos and a note; it is set in Event settings only, not at
+  creation. **Enforced inside `is_event_revealed()`**, which now reads "the
+  *caller* may see everyone's photos" (the reveal has come and the event is
+  open or the caller is the host) — so every policy that asks it follows.
+  `event_gallery()` hands a guest only their own rows in a host-only event.
+  `set_event_photo_access()` is the door; `setEventPhotoAccess()` /
+  `photoAccessOf()` in `lib/events.ts`. Event settings has a switch "Guests
+  see all photos" with a line under the list; the album shows a lock note for
+  guest and host. The guest book is not part of it. **Not adapted:** the
+  invitation, 12 and the guest intro do not say it; the web camera and the
+  clip follow the server (own photos only) but show no note; the "developed"
+  push still goes to guests.
+- **05.1 while the event is made: `CreatingOverlay`** (tokens `Creating`).
+  The choices go dark in place, a warm light rises from the bottom edge and
+  breathes, "Creating your event…" stands in the middle; when the event and
+  its settings are written the light swells once, "{name} is ready." stands
+  for `readyHoldMs` with a success haptic, then 10 with the invite sheet as
+  before. LEFT's own form of ONCE's sequence — no "film ready" sheet (deleted
+  earlier at the user's wish). Shown from `settling` / `creating`, not while
+  the store sheet is up; an error takes it away.
+- **The viewer cuts the photo to its tile as it closes** (`crop`, `cropW`,
+  `cropH` in `PhotoViewer`, a window around the page's image): the photo
+  used to arrive on its tile uncropped and lie over its neighbours until the
+  viewer left — the "short moment at full format" in the user's recording.
+  It opens out of the same cut.
+
+- **Later the same day (the user), not seen on a device:** the Missions
+  screen while off has a centred title, no "Missions are off." line, and
+  "Activate missions" pinned at the bottom over the mock's foot; the mock's
+  note is slightly see-through (`MissionPhone.note.bg`). The notification
+  screen's banners arrive at the mock display's size and then grow to
+  `NotificationPop.width` (1.12) of the phone — at the stage's full width
+  they were too big. **After creating, 10 opens the QR sheet first and asks
+  about notifications when the sheet is put away** (`notifyAfterInvite` in
+  `(host)/group.tsx`; the notification screen came first before).
+
+- **The creation animation, second pass (the user: "something should fly
+  through the screen", and a film flicker):** while the server works, three
+  prints of the event's picture are thrown across the screen on arcs
+  (`Creating.prints`), and `Film` lays an old projector over everything —
+  Skia `FractalNoise` grain reseeded every `frameMs`, jumping scratches, a
+  dipping light (`Creating.film`). The words stay at least `minWorkingMs`
+  (2.2 s) so a print gets across. Reduced motion: neither. **Not seen on a
+  device — the grain's strength and the noise's colour matrix are guesses.**
+
+- **Third pass, the same day (the user), not seen on a device:** switching
+  missions on stays on the off screen ("Switching on…") until the list is
+  read, so it stands there at once (`missionsOn` also asks the server's
+  value); the Missions title is centred in both states with the switch
+  beside it, and its cards use Event settings' card numbers
+  (`MissionsEditor.card`, `row`). The creation overlay has more grain, **no
+  scratches** (removed — "strings that move from left to right") and the
+  logo top right. Event settings' privacy row says under its label what on
+  and off mean; a label beside the thumbnail is centred. **20 has a
+  "Testing" group in dev builds only** (`__DEV__`): the notification screen
+  (`notify` with `test=1`, which asks nothing) and `camera-primer`, a root
+  route showing the camera's permission screen on its own.
+
+- **The creation animation, third version (the user: the light, the flying
+  prints and the grain were "cheap", "static", "all over the screen" — all
+  deleted, do not bring them back):** one print with the event's picture
+  rises to the middle of the dark page, develops out of grey and sways while
+  the server works; when the event exists it turns over to **the invite's QR
+  code** and drops away downwards, and 10 opens with the invite sheet
+  (`CreatingOverlay`, tokens `Creating`; the logo top right stays). What the
+  earlier bullets say about a rising light, `Creating.prints` and `Film` is
+  history. 20's "Testing" group and the `camera-primer` route are removed
+  again; the privacy row's lines no longer start with "On:" / "Off:". The
+  camera permission mock takes three photos by itself (`CameraMock`'s
+  `clicks`); the notification banners are 70% opaque and slimmer. **Not seen
+  on a device.**
+
+- **No flip any more** (the user: a QR code that is gone before anyone could
+  scan it makes no sense): the print develops while turning slightly in
+  space with a light sweeping across it and "Creating your event" with
+  running dots under it; once the event exists it settles (straight, still,
+  a small lift on a spring, `Creating.settle`) and slides down as the invite
+  sheet comes up with the QR code. The QR code appears only in the sheet.
+- **Every "camera is off" state is the allow-camera screen**
+  (`components/ui/camera-permission.tsx`, the user): 13, the polaroid camera
+  and 08's scanner. Never asked: its button raises the dialog. Refused: the
+  same screen says the camera is off and the button opens Settings. The
+  polaroid camera no longer raises the system dialog by itself.
+- **20 has a "Help & feedback" card** (the user): "Rate LEFT" with five
+  stars (iOS only) and "Contact support" (moved out of Account). A tap fills
+  the stars and opens the App Store's review page
+  (`APP_STORE_REVIEW_URL`, `constants/store.ts`, id from `web/src/site.ts`).
+  **Apple lets no app submit a rating itself** — the stars only lead there;
+  the review is given in the App Store. Not seen on a device.
+
+- **Apple's rating sheet after the reveal** (`lib/review.ts`, the user):
+  when someone closes the viewer of a developed album after opening at least
+  three of its photos, `expo-store-review` asks for a rating — five stars in
+  the app, sent to the App Store without leaving. Once per phone in 120
+  days, never after the stars in Settings were used, never in a demo; Apple
+  adds its own limits and may not show it. No own "do you like LEFT?" screen
+  in front of it (App Store guideline 5.6.1). **`expo-store-review` is
+  native: needs a new build**; an older build never asks. In development and
+  TestFlight the sheet always shows and sends nothing.
+
+## Languages (1.3.0, 2026-11-28)
+
+- **English, German, French, Spanish, Italian — the app only.** The web
+  camera, the App Clip, push copy, the server's mission library and the legal
+  texts are English. Translated by Claude, **read by no native speaker**.
+- **`mobile/src/i18n/`**: `en/<namespace>.ts` is the source; the other four
+  are typed against it (`Translation<typeof source>`), so a missing key does
+  not compile. `t('camera.openAlbum', { count })`: `{name}` placeholders,
+  `{ one, other }` plurals chosen by `count`. Headlines mark their italic
+  run with `*asterisks*` and are drawn with `em()` (`components/ui/rich.tsx`).
+- **Every new user-visible string goes through `t()`, in all five files.**
+  Whole sentences, never glued fragments.
+- **Never call `t()` at module scope.** Changing the language remounts the
+  root Stack (keyed on `useLanguage()` in the root layout) so that plain
+  `t()` calls suffice; a constant built at import time would keep the old
+  language. Constants store keys (`labelKey`) instead.
+  `constants/looks.ts` types its `blurbKey` as a literal union because the
+  file is copied to the website and the clip and must not import `@/i18n`.
+- **The language follows the phone** (read through `Intl`, no native module)
+  unless picked on 20 ("App language", kept in AsyncStorage). Dates and
+  numbers use `locale()`, never `undefined` or `'en-US'`; cached
+  formatters in `lib/event-end.ts` are keyed by it.
+- Informal address (du / tu / tú / tu), standard German with ß, European
+  Spanish. Look names and "LEFT" are not translated. Dev-only messages stay
+  English.
+- **Not seen on a device:** whether the user stays on Settings after
+  switching, and whether longer words fit (German "Hinzufügen", French
+  "Appareil photo", 09's two buttons, 10's Missions row).
+
 ## Analytics and legal texts
 
 - **`lib/analytics.ts`: PostHog (EU), JavaScript only, off without
@@ -1053,6 +1812,15 @@ attaches Google or Apple to the *same* user id. It lives in `(auth)/keep` with
 (`lib/prompt-dismissal.ts`). The album routes to `(auth)/keep` when a guest
 leaves it after the reveal.
 
+**A provider that already has an account cannot be linked** (2026-11-28, the
+user hit it: signed in on the app, joined through the App Clip, the app adopted
+the clip's guest, linking Apple said "already in use"). `linkIdentity()` throws
+`IdentityInUseError`; the three link screens then ask "sign in to it instead?"
+(`lib/account-switch.ts`) and sign in with the same token
+(`signInToExistingAccount()`, the sheet again if refused). The guest's moments
+stay with the guest — moving them is a server change not built. **Not run on a
+device.**
+
 **A guest cannot host.** `create_event()` reads `auth.users.is_anonymous` and
 refuses with `hint = 'anonymous'`; the library's plus routes an anonymous session
 to `(auth)/create`. `INSERT` on `public.events` is revoked — `create_event()` is
@@ -1072,7 +1840,22 @@ A large soft light that **travels and dims through onboarding**.
 
 ## The photo backdrop
 
-Landing (01) and the three auth screens sit on
+**Since 1.3.0 (2026-11-28) Landing no longer uses it:** 01 stands on the dark
+page with `AmbientGlow`, and **only part of an iPhone** shows
+(`components/ui/landing-phone.tsx`, tokens `LandingPhone`; the user, the same
+day, replacing a tilted phone that looped camera → developing → reveal — do
+not bring the loop back): the phone rises from below on a spring when the
+screen opens, 70% of the screen wide, and runs on behind the copy, where a
+gradient takes it into the page. In it the real `CameraMock`, "24 left", over
+a snowy mountain photo (`assets/images/landing/`, Unsplash, credited there) in
+the Original look. Around it a viewfinder's marks in grey: four corner
+brackets and two crosses, fading in after the phone. It does nothing after
+that. Reduced motion: it fades in where it stands. No start-up logo animation.
+**Not seen on a device.** **The three auth screens are on the plain dark page too** (the user, same
+day): nothing uses `BackgroundSlideshow` any more. The component and its
+photos are kept; what follows describes it.
+
+Landing (01, until 1.3.0) and the three auth screens sit on
 `components/ui/background-slideshow.tsx` (2026-11-16, replacing the looping
 video and its 8 MB file — the user's call: "fancy, but not a video"). Four
 photos since 2026-11-21 (`assets/images/backdrop/`, 9:16: two wedding pictures,
@@ -1135,6 +1918,16 @@ The launch list lives in `docs/MILESTONES.md`. Things that bite during developme
 - **`.env` is optional, but data screens look broken without it.** Copy
   `mobile/.env.example` to `.env`. **On a device use the machine's LAN IP, not
   127.0.0.1.**
+
+## Environments (2026-11-24)
+
+**Production (`ervrxomceqactmrqmkeq`) holds real users only.** Test against
+the local stack or **LEFT staging** (`nxnrqqwstiydznkriidk`). `npm run
+use:local|use:staging|use:prod` rewrites the Supabase pair in `mobile/.env`
+and `web/.env`; migrations go local → `db:push:staging` → `db:push:prod`
+(typed confirm). EAS `development`/`preview`/`staging` profiles use staging,
+`production` uses prod. Never seed or create test events in production.
+Details: `docs/ENVIRONMENTS.md`.
 
 ## Three failures that look like code bugs
 

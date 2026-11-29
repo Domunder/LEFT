@@ -60,16 +60,24 @@
 
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import { Image } from 'expo-image';
 import { useNetworkState } from 'expo-network';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
+  FadeIn,
+  FadeOut,
   ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
@@ -86,8 +94,10 @@ import {
   type DeviceFilter,
 } from 'react-native-vision-camera';
 
+import { CameraPermission } from '@/components/ui/camera-permission';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
 import { EventCountdown } from '@/components/ui/event-countdown';
+import { EventCoverImage } from '@/components/ui/event-cover-image';
 import { FilmCamera, type FilmCameraRef } from '@/components/ui/film-camera';
 import { Glass, GlassButton } from '@/components/ui/glass';
 import { MissionArmedNote, MissionCapsule } from '@/components/ui/mission-chrome';
@@ -96,19 +106,29 @@ import { PillButton } from '@/components/ui/pill-button';
 import { PressScale } from '@/components/ui/press-scale';
 import { RollCounter } from '@/components/ui/roll-counter';
 import { Screen } from '@/components/ui/screen';
+import { ShotFlight, type FlightRect } from '@/components/ui/shot-flight';
 import { ShutterButton } from '@/components/ui/shutter-button';
 import { Spinner } from '@/components/ui/spinner';
-import { Body, Display, Em, Label } from '@/components/ui/typography';
+import { em } from '@/components/ui/rich';
+import { Body, Display, Label } from '@/components/ui/typography';
 import { ZoomSelector } from '@/components/ui/zoom-selector';
-import { Camera as T, Colors, Glass as GlassTokens } from '@/constants/theme';
+import { Camera as T, Colors, Glass as GlassTokens, RollEmpty } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { useCameraSession } from '@/hooks/use-camera-session';
-import type { FilmLook } from '@/lib/events';
+import { t } from '@/i18n';
+import { revealAt, type FilmLook } from '@/lib/events';
 import type { Mission } from '@/lib/missions';
 import { latestShotThumb } from '@/lib/my-shots';
 import { at } from '@/lib/pair';
 import { askForPushOnce } from '@/lib/push';
-import { enqueueShot, subscribeToQueue } from '@/lib/upload-queue';
+import type { RollSize } from '@/lib/roll';
+import {
+  enqueueShot,
+  hasUndeveloped,
+  rawShotUri,
+  subscribeToQueue,
+  whenDeveloped,
+} from '@/lib/upload-queue';
 import { pinchZoom, stopAt, stopsForDevice, wideZoom, zoomLabel } from '@/lib/zoom';
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -126,24 +146,17 @@ const BACK_LENSES: DeviceFilter = {
   physicalDevices: ['ultra-wide-angle', 'wide-angle', 'telephoto'],
 };
 
+
 export default function CameraScreen() {
   const router = useRouter();
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
+  const { height: windowHeight } = useWindowDimensions();
   const session = useCameraSession(eventId);
   const permission = useCameraPermission();
   const { requestPermission } = permission;
 
   const leave = useCallback(() => router.replace('/(library)/films'), [router]);
 
-  // Ask once, as soon as there is a camera to show. A second ask is the user's to make.
-  const asked = useRef(false);
-  const canAsk = !permission.hasPermission && permission.canRequestPermission;
-  useEffect(() => {
-    if (canAsk && session.status === 'ready' && !asked.current) {
-      asked.current = true;
-      void requestPermission();
-    }
-  }, [canAsk, session.status, requestPermission]);
 
   // A guest who opened the link before the host started belongs on 12.
   const notStarted = session.status === 'ready' && session.event.status === 'setup';
@@ -163,16 +176,11 @@ export default function CameraScreen() {
 
   if (session.status === 'error') {
     return (
-      <StateScreen onClose={leave} eyebrow="No connection">
-        <Display size="md">
-          Can&apos;t reach <Em>your event.</Em>
-        </Display>
-        <Body small>
-          This phone hasn&apos;t opened the event yet, so it needs a connection once. After that the
-          camera works offline.
-        </Body>
+      <StateScreen onClose={leave} eyebrow={t('camera.noConnection')}>
+        <Display size="md">{em(t('camera.cantReachHeadline'))}</Display>
+        <Body small>{t('camera.cantReachBody')}</Body>
         <View style={styles.stateActions}>
-          <PillButton label="Try again" onPress={session.reload} />
+          <PillButton label={t('common.tryAgain')} onPress={session.reload} />
         </View>
       </StateScreen>
     );
@@ -183,16 +191,15 @@ export default function CameraScreen() {
   if (session.developed) {
     return (
       <StateScreen onClose={leave} eyebrow={event.name}>
-        <Display size="md">
-          The film is <Em>developed.</Em>
-        </Display>
+        <Display size="md">{em(t('camera.developedHeadline'))}</Display>
         <Body small>
-          The cameras are closed.
-          {session.pending > 0 ? ` ${uploadingLine(session.pending)} Keep the app open.` : ''}
+          {session.pending > 0
+            ? t('camera.developedBodyUploading', { count: session.pending })
+            : t('camera.developedBody')}
         </Body>
         <View style={styles.stateActions}>
           <PillButton
-            label="Open the album"
+            label={t('camera.openAlbum')}
             icon="arrow-right"
             onPress={() =>
               router.replace({
@@ -207,58 +214,79 @@ export default function CameraScreen() {
   }
 
   if (session.shotsLeft === 0) {
+    // Rebuilt 2026-11-29 (the user): the event's picture heads the screen, and
+    // what is counted down to is called the reveal. A live reveal has none to
+    // wait for — it counts to the end instead.
+    const reveal = revealAt(event);
     return (
-      <StateScreen onClose={leave} eyebrow={event.name}>
-        <Display size="md">
-          That was your <Em>last photo.</Em>
-        </Display>
-        <Body small>
-          Your roll is used up. Everyone&apos;s photos appear together when the film is developed.
-          {session.pending > 0 ? ` ${uploadingLine(session.pending)}` : ''}
-        </Body>
-        <View style={styles.stateCountdown}>
-          <Label small>Developed in</Label>
-          <EventCountdown endsAt={event.ends_at} />
-        </View>
-        <View style={styles.stateActions}>
-          {/* The album's "developing" state: the count so far, and the host's "develop now". */}
-          <PillButton
-            label="See how the film is doing"
-            icon="arrow-right"
-            onPress={() =>
-              router.replace({
-                pathname: '/(library)/album/[id]',
-                params: { id: event.id },
-              })
-            }
+      <View style={styles.emptyRoot}>
+        <View style={[styles.emptyCover, { height: windowHeight * RollEmpty.coverShare }]}>
+          <EventCoverImage event={event} />
+          <LinearGradient
+            colors={RollEmpty.shade.colors}
+            locations={RollEmpty.shade.locations}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
           />
-          <PillButton label="Back to your moments" variant="secondary" onPress={leave} />
         </View>
-      </StateScreen>
+        <Screen transparent>
+          <View style={styles.stateHeader}>
+            <CircleIconButton
+              glass
+              icon="x"
+              accessibilityLabel={t('camera.backToMoments')}
+              onPress={leave}
+            />
+          </View>
+          <View style={styles.emptyBody}>
+            <Label>{event.name}</Label>
+            <Display size="md">{em(t('camera.lastPhotoHeadline'))}</Display>
+            <Body small>
+              {session.pending > 0
+                ? t('camera.rollEmptyBodyUploading', { count: session.pending })
+                : t('camera.rollEmptyBody')}
+            </Body>
+            <View style={styles.emptyReveal}>
+              <Label small>{reveal ? t('camera.developedIn') : t('album.endsIn')}</Label>
+              <EventCountdown endsAt={(reveal ?? new Date(event.ends_at)).toISOString()} large />
+            </View>
+          </View>
+          <View style={styles.emptyActions}>
+            {/* The album's gallery: the count so far, and the host's "develop now". */}
+            <PillButton
+              label={t('camera.seeFilm')}
+              icon="arrow-right"
+              onPress={() =>
+                router.replace({
+                  pathname: '/(library)/album/[id]',
+                  params: { id: event.id },
+                })
+              }
+            />
+            <PillButton label={t('camera.backToMoments')} variant="secondary" onPress={leave} />
+          </View>
+        </Screen>
+      </View>
     );
   }
 
+  /*
+    Never asked yet: the screen that says what the camera is for, with the
+    system's dialog behind its button (1.3.0, the user; it used to come up by
+    itself as soon as the camera opened). Refused before: the state below,
+    with the way into Settings.
+  */
   if (!permission.hasPermission) {
+    // Never asked: the dialog behind the button. Refused: the same screen,
+    // with the way into Settings (2026-11-29; a plain text state before).
     return (
-      <StateScreen onClose={leave} eyebrow={event.name}>
-        <Display size="md">
-          LEFT needs <Em>your camera.</Em>
-        </Display>
-        <Body small>
-          It is only used to take photos for this event. Nothing is recorded, and there is no
-          microphone.
-        </Body>
-        <View style={styles.stateActions}>
-          <PillButton
-            label={permission.canRequestPermission ? 'Allow camera' : 'Open Settings'}
-            onPress={() =>
-              permission.canRequestPermission
-                ? void requestPermission()
-                : void Linking.openSettings()
-            }
-          />
-        </View>
-      </StateScreen>
+      <CameraPermission
+        canAsk={permission.canRequestPermission}
+        onAsk={() => void requestPermission()}
+        closeLabel={t('camera.backToMoments')}
+        onClose={leave}
+        event={{ name: event.name, look: event.look, rollSize: event.roll_size as RollSize }}
+      />
     );
   }
 
@@ -266,29 +294,23 @@ export default function CameraScreen() {
     <Viewfinder
       eventId={event.id}
       eventName={event.name}
-      endsAt={event.ends_at}
       look={event.look}
       userId={session.userId}
       shotsLeft={session.shotsLeft}
       pending={session.pending}
       missions={session.missions}
       onClose={leave}
-      onOpenFilm={() =>
+      onOpenShots={() =>
+        // "Your shots" is the album now (2026-11-29): it opens at the guest's own photos.
         router.push({
           pathname: '/(library)/album/[id]',
-          params: { id: event.id },
-        })
-      }
-      onOpenShots={() =>
-        router.push({
-          pathname: '/(capture)/roll',
-          params: { eventId: event.id },
+          params: { id: event.id, focus: 'mine', from: 'camera' },
         })
       }
       onOpenInvite={() =>
         router.push({
-          pathname: '/(host)/invite',
-          params: { eventId: event.id, from: 'camera' },
+          pathname: '/invite-sheet',
+          params: { eventId: event.id },
         })
       }
     />
@@ -328,9 +350,7 @@ async function lightTorch(controller: CameraController, device: CameraDevice): P
 }
 
 function uploadingLine(pending: number): string {
-  return pending === 1
-    ? '1 photo is still on its way.'
-    : `${pending} photos are still on their way.`;
+  return t('camera.uploading', { count: pending });
 }
 
 /** The frame every non-camera state shares: a way out, and a block of copy. */
@@ -346,7 +366,7 @@ function StateScreen({
   return (
     <Screen>
       <View style={styles.stateHeader}>
-        <CircleIconButton glass icon="x" accessibilityLabel="Back to your moments" onPress={onClose} />
+        <CircleIconButton glass icon="x" accessibilityLabel={t('camera.backToMoments')} onPress={onClose} />
       </View>
       <View style={styles.stateBody}>
         {eyebrow ? <Label>{eyebrow}</Label> : null}
@@ -359,7 +379,6 @@ function StateScreen({
 type ViewfinderProps = {
   eventId: string;
   eventName: string;
-  endsAt: string;
   look: FilmLook;
   userId: string;
   shotsLeft: number | null;
@@ -367,8 +386,6 @@ type ViewfinderProps = {
   /** The guest's missions, queued tags applied. Empty: no capsule, no intro. */
   missions: Mission[];
   onClose: () => void;
-  /** The album's "developing" state: the count so far, and the host's "develop now". */
-  onOpenFilm: () => void;
   onOpenShots: () => void;
   onOpenInvite: () => void;
 };
@@ -376,14 +393,12 @@ type ViewfinderProps = {
 function Viewfinder({
   eventId,
   eventName,
-  endsAt,
   look,
   userId,
   shotsLeft,
   pending,
   missions,
   onClose,
-  onOpenFilm,
   onOpenShots,
   onOpenInvite,
 }: ViewfinderProps) {
@@ -458,11 +473,22 @@ function Viewfinder({
     The old picture stays up until the new one has resolved.
   */
   const [lastShot, setLastShot] = useState<string | null>(null);
+  /*
+    1.3.0: a new shot flies into the tile (`ShotFlight`). While it is on its
+    way the tile keeps its old picture — `holdTile` — and takes the new one
+    when the print lands. Not under reduced motion: the tile cross-fades.
+  */
+  const tile = useRef<ViewInstance>(null);
+  const holdTile = useRef(false);
+  const flightKey = useRef(0);
+  const [flight, setFlight] = useState<{ key: number; uri: string; to: FlightRect } | null>(null);
   useEffect(() => {
     let cancelled = false;
     const read = () =>
       void latestShotThumb(eventId).then((uri) => {
-        if (!cancelled && uri) setLastShot(uri);
+        if (cancelled || !uri || holdTile.current) return;
+        // The tile already shows a newer frame that is still being developed.
+        setLastShot((shown) => (shown && hasUndeveloped(eventId) ? shown : uri));
       });
     read();
     const unsubscribe = subscribeToQueue((change) => {
@@ -603,7 +629,7 @@ function Viewfinder({
 
     // The last frame of a roll is the one moment that earns more than a tick.
     if (shotsLeft === 1) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic.success();
     }
 
     /*
@@ -676,7 +702,16 @@ function Viewfinder({
         if (lit) lightsOut();
       }
 
-      await enqueueShot({
+      holdTile.current = !reducedMotion && frame.width > 0;
+      /*
+        The print flies at once, with the capture itself: the developed
+        thumbnail does not exist for another few hundred ms, and the flight
+        used to carry the previous photo, late (the user, 2026-11-29). Mono is
+        the exception — its capture is in colour — and waits for the print.
+        Not awaited: the shutter is free again while it flies.
+      */
+      const mono = look === 'mono';
+      const shotId = await enqueueShot({
         eventId,
         userId,
         look,
@@ -686,7 +721,29 @@ function Viewfinder({
         height: picture.height,
         missionId,
         cropAspect,
+        drainDelayMs: holdTile.current && !mono ? T.flight.drainDelayMs : 0,
       });
+      if (holdTile.current) {
+        void (async () => {
+          const uri = mono
+            ? await whenDeveloped(eventId, shotId, T.flight.developWaitMs)
+            : rawShotUri(shotId);
+          const land = (to: FlightRect | null) => {
+            if (uri && to && to.width > 0) {
+              flightKey.current += 1;
+              setFlight({ key: flightKey.current, uri, to });
+            } else {
+              holdTile.current = false;
+              if (uri) setLastShot(uri);
+            }
+          };
+          if (tile.current) {
+            tile.current.measureInWindow((x, y, width, height) => land({ x, y, width, height }));
+          } else {
+            land(null);
+          }
+        })();
+      }
       // Shot for it: the mission reads as done (the queue owes its tag) and lets go.
       if (missionId) setArmedId((current) => (current === missionId ? null : current));
 
@@ -696,8 +753,9 @@ function Viewfinder({
     } catch (e) {
       // Nothing was queued, so nothing was spent. Say so; the next press is a new frame.
       if (DEV) console.warn(`[camera] shot not taken: ${e}`);
+      holdTile.current = false;
       setMissed(true);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      haptic.error();
     } finally {
       // Again, for a shot that failed before its exposure.
       if (lit) lightsOut();
@@ -717,22 +775,39 @@ function Viewfinder({
     flash,
     armedFor,
     cropAspect,
+    frame,
   ]);
+
+  /** The flight starts as the whole viewfinder, which begins at the screen's top edge. */
+  const flightFrom = useMemo<FlightRect>(
+    () => ({ x: 0, y: 0, width: frame.width, height: frame.height }),
+    [frame.width, frame.height]
+  );
+
+  /** The print reached the tile: the tile takes the picture, then the print goes. */
+  const flightLanded = useCallback((key: number, uri: string) => {
+    if (key !== flightKey.current) return;
+    holdTile.current = false;
+    setLastShot(uri);
+    setTimeout(() => {
+      setFlight((current) => (current?.key === key ? null : current));
+    }, T.flight.lingerMs);
+  }, []);
 
   // --- status -------------------------------------------------------------
 
   const note = failed
     ? {
         icon: 'alert-circle' as const,
-        text: "The camera didn't start. Switch cameras to retry.",
+        text: t('camera.noteFailed'),
       }
     : missed
       ? {
           icon: 'alert-circle' as const,
-          text: "That one didn't save. Try again.",
+          text: t('camera.noteMissed'),
         }
       : offline
-        ? { icon: 'wifi-off' as const, text: 'Offline. Your photos are saved.' }
+        ? { icon: 'wifi-off' as const, text: t('camera.noteOffline') }
         : null;
 
   return (
@@ -786,7 +861,7 @@ function Viewfinder({
               <CircleIconButton
                 glass
                 icon="x"
-                accessibilityLabel="Back to your moments"
+                accessibilityLabel={t('camera.backToMoments')}
                 onPress={onClose}
               />
             </View>
@@ -796,31 +871,23 @@ function Viewfinder({
                 {eventName}
               </Label>
               <RollCounter shotsLeft={shotsLeft} />
+            </View>
+
+            {/*
+              The missions, top right (2026-11-29, the user), where the
+              countdown stood: the tile bottom left now opens the same album
+              the countdown did, with the time left and the host's "develop
+              now" in its header. Nothing here without missions.
+            */}
+            <View style={[styles.headerSide, styles.headerRight]}>
               {dealt ? (
                 <MissionCapsule
+                  compact
                   done={missionsDone}
                   total={missions.length}
                   onPress={() => setMissionSheet('list')}
                 />
               ) : null}
-            </View>
-
-            {/*
-              The countdown is the way to the film's "developing" state, as the
-              status capsule is on a moment's card. On an unlimited roll the
-              roll-empty screen never comes, and this is the only way from here to
-              the host's "develop now" (2026-11-16).
-            */}
-            <View style={[styles.headerSide, styles.headerRight]}>
-              <PressScale
-                accessibilityRole="button"
-                accessibilityLabel="See how the film is doing"
-                hitSlop={T.header.countdownHitSlop}
-                onPress={onOpenFilm}
-                style={styles.headerCountdown}>
-                <EventCountdown endsAt={endsAt} />
-                <Feather name="chevron-right" size={T.header.chevronSize} color={Colors.textMuted} />
-              </PressScale>
             </View>
           </View>
 
@@ -846,7 +913,7 @@ function Viewfinder({
             <GlassButton
               icon={flash ? 'zap' : 'zap-off'}
               color={at(T.controls.flashColor, flash)}
-              accessibilityLabel={flash ? 'Flash on' : 'Flash off'}
+              accessibilityLabel={flash ? t('camera.flashOn') : t('camera.flashOff')}
               onPress={() => setFlash((on) => !on)}
             />
             {stops.length > 0 || (selected === '' && liveLabel !== '') ? (
@@ -867,7 +934,7 @@ function Viewfinder({
                 }}
               />
             ) : null}
-            <GlassButton icon="refresh-cw" accessibilityLabel="Switch camera" onPress={flip} />
+            <GlassButton icon="refresh-cw" accessibilityLabel={t('camera.switchCamera')} onPress={flip} />
           </View>
         </View>
       </GestureDetector>
@@ -876,11 +943,13 @@ function Viewfinder({
         <View style={styles.bottomSide}>
           <PressScale
             accessibilityRole="button"
-            accessibilityLabel="Your photos"
-            accessibilityHint="Shows the photos you have taken"
+            accessibilityLabel={t('camera.yourPhotos')}
+            accessibilityHint={t('camera.yourPhotosHint')}
             hitSlop={8}
             scale={GlassTokens.pressScale}
             onPress={onOpenShots}>
+            {/* Hugs the tile: stretched, the flight measured the whole left third and landed too large. */}
+            <View ref={tile} collapsable={false} style={styles.tileBox}>
             <Glass radius={T.shots.radius} interactive style={styles.tile}>
               {lastShot ? (
                 <Image
@@ -893,26 +962,17 @@ function Viewfinder({
                 <Feather name="image" size={T.shots.iconSize} color={T.shots.iconColor} />
               )}
             </Glass>
+            </View>
           </PressScale>
         </View>
 
         <ShutterButton onFire={fire} disabled={!ready} />
 
         <View style={[styles.bottomSide, styles.bottomRight]}>
-          {pending > 0 ? (
-            <View
-              style={styles.queue}
-              accessible
-              accessibilityRole="text"
-              accessibilityLabel={uploadingLine(pending)}>
-              <Feather name="upload-cloud" size={T.queue.iconSize} color={T.queue.color} />
-              <Text style={styles.queueText}>{pending}</Text>
-            </View>
-          ) : null}
           <PressScale
             accessibilityRole="button"
-            accessibilityLabel="Invite"
-            accessibilityHint="Shows the QR code and the link to this event"
+            accessibilityLabel={t('camera.invite')}
+            accessibilityHint={t('camera.inviteHint')}
             hitSlop={8}
             scale={GlassTokens.pressScale}
             onPress={onOpenInvite}>
@@ -925,7 +985,35 @@ function Viewfinder({
             </Glass>
           </PressScale>
         </View>
+
+        {/* 1.3.0: said in words, where it was a cloud and a number beside the invite tile. */}
+        {pending > 0 ? (
+          <Animated.View
+            entering={FadeIn.duration(T.queue.fadeMs)}
+            exiting={FadeOut.duration(T.queue.fadeMs)}
+            style={styles.queue}
+            pointerEvents="none"
+            accessible
+            accessibilityRole="text"
+            accessibilityLabel={uploadingLine(pending)}>
+            <Feather name="upload-cloud" size={T.queue.iconSize} color={T.queue.color} />
+            <Text style={styles.queueText} numberOfLines={1}>
+              {t('camera.uploadingHint', { count: pending })}
+            </Text>
+          </Animated.View>
+        ) : null}
       </View>
+
+      {flight ? (
+        <ShotFlight
+          key={flight.key}
+          uri={flight.uri}
+          from={flightFrom}
+          to={flight.to}
+          radius={T.shots.radius}
+          onLanded={() => flightLanded(flight.key, flight.uri)}
+        />
+      ) : null}
 
       {/* Over the whole screen: an absolute child ignores the safe area's padding. */}
       {missionSheet !== 'closed' && dealt ? (
@@ -950,6 +1038,31 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     gap: T.state.gap,
+  },
+  emptyRoot: {
+    flex: 1,
+    backgroundColor: Colors.bg,
+  },
+  emptyCover: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  // The copy stands low, where the picture has gone into the page.
+  emptyBody: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    gap: RollEmpty.gap,
+  },
+  emptyReveal: {
+    marginTop: RollEmpty.blockGap - RollEmpty.gap,
+    gap: RollEmpty.revealGap,
+  },
+  emptyActions: {
+    marginTop: RollEmpty.blockGap,
+    marginBottom: RollEmpty.bottom,
+    gap: RollEmpty.buttonGap,
   },
   stateCountdown: {
     marginTop: T.state.blockGap - T.state.gap,
@@ -1000,10 +1113,8 @@ const styles = StyleSheet.create({
     // Level with the close button's centre.
     paddingTop: T.header.countdownTop,
   },
-  headerCountdown: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: T.header.chevronGap,
+  tileBox: {
+    alignSelf: 'flex-start',
   },
   headerCenter: {
     flex: 1,
@@ -1076,9 +1187,15 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: T.invite.queueGap,
   },
+  // In the bar's bottom padding, so the viewfinder never changes size with it.
   queue: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: T.queue.hintBottom,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: T.queue.gap,
   },
   queueText: {

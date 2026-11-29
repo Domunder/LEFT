@@ -33,7 +33,7 @@
  */
 
 import { Feather } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -45,16 +45,27 @@ import { AlbumHero } from '@/components/ui/album-hero';
 import { DevelopingHero } from '@/components/ui/developing-hero';
 import { HiddenPhotoTile } from '@/components/ui/hidden-photo-tile';
 import { Glass, GlassButton } from '@/components/ui/glass';
+import { GuestbookTeaser } from '@/components/ui/guestbook-teaser';
+import { MissionPickerSheet } from '@/components/ui/mission-sheet';
 import { PhotoTile, useTileRegistry } from '@/components/ui/photo-tile';
 import { PhotoViewer, type Rect, type ViewerPhoto } from '@/components/ui/photo-viewer';
 import { PillButton } from '@/components/ui/pill-button';
 import { Screen } from '@/components/ui/screen';
 import { Spinner } from '@/components/ui/spinner';
 import { Body } from '@/components/ui/typography';
-import { Album as T, Colors, Glass as GlassTokens, MissionsCamera } from '@/constants/theme';
+import {
+  Album as T,
+  AlbumEndedNote,
+  Colors,
+  Glass as GlassTokens,
+  MissionsCamera,
+  Guestbook,
+} from '@/constants/theme';
 import { Typography } from '@/constants/typography';
+import { t } from '@/i18n';
 import {
   ensureCanSave,
+  cachedAlbum,
   hasSeenReveal,
   loadAlbum,
   markRevealSeen,
@@ -69,7 +80,9 @@ import {
 import { getSession, isAnonymous } from '@/lib/auth';
 import { messageFor } from '@/lib/auth-errors';
 import { useMomentActions } from '@/hooks/use-moment-actions';
-import { countdownParts } from '@/lib/event-end';
+import { useShotMissions } from '@/hooks/use-shot-missions';
+import { missionOf } from '@/lib/my-shots';
+import { countdownParts, formatEndDate, formatEndTime } from '@/lib/event-end';
 import { endEvent, EventGoneError, subscribeToEventStatus } from '@/lib/events';
 import { canImport, importAllowance, importPhotos } from '@/lib/import-photos';
 import { inviteUrl } from '@/lib/invite';
@@ -77,6 +90,7 @@ import { pendingCount, subscribeToQueue } from '@/lib/upload-queue';
 import { listPhotoMissions } from '@/lib/missions';
 import { deletePhoto, reportPhoto } from '@/lib/photos';
 import { isPromptDismissed } from '@/lib/prompt-dismissal';
+import { askForReviewAfterAlbum } from '@/lib/review';
 import { signedUrls } from '@/lib/storage';
 
 type LoadState =
@@ -89,14 +103,23 @@ type LoadState =
 type GridItem = AlbumPhoto | HiddenPhoto;
 const isHiddenPhoto = (item: GridItem): item is HiddenPhoto => 'kind' in item;
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
-
 export default function AlbumScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // `focus=mine`: from the camera's tile — open at the viewer's own photos.
+  // `from=camera`: the camera is the screen underneath, so "Camera" goes back to it.
+  const { id, focus, from } = useLocalSearchParams<{
+    id?: string;
+    focus?: string;
+    from?: string;
+  }>();
 
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  // An album loaded before (or prefetched by Moments) is drawn at once and
+  // refreshed behind it (2026-11-29).
+  const [state, setState] = useState<LoadState>(() => {
+    const known = cachedAlbum(id);
+    return known ? { kind: 'ready', album: known } : { kind: 'loading' };
+  });
   const [open, setOpen] = useState<{
     index: number;
     origin: Rect | null;
@@ -140,6 +163,16 @@ export default function AlbumScreen() {
     }, [load]),
   );
 
+  // The spinner only for a slow load: a quick one goes from the dark page
+  // straight to the album, without a spinner flashing in between.
+  const [slow, setSlow] = useState(false);
+  const isLoading = state.kind === 'loading';
+  useEffect(() => {
+    if (!isLoading) return;
+    const timer = setTimeout(() => setSlow(true), T.spinnerAfterMs);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
+
   // The host developing early, or the scheduled job catching up with the clock.
   useEffect(() => {
     if (!id) return;
@@ -167,8 +200,12 @@ export default function AlbumScreen() {
 
   // --- before the reveal: the countdown and fresh photos ----------------------
 
-  const waiting = album !== null && !developed;
-  const endsAt = album?.event.ends_at;
+  // Reveal modes (1.3.0): "developed" is "everyone's photos are readable". A
+  // live reveal is that while the event still runs (`running`), and a delayed
+  // one is over before it is. The countdown runs to whichever comes next.
+  const running = album?.running ?? false;
+  const waiting = album !== null && (!developed || running);
+  const endsAt = album?.waitsFor ?? undefined;
   const [now, setNow] = useState(() => new Date());
   const remaining = endsAt ? new Date(endsAt).getTime() - now.getTime() : 0;
   // Seconds are on screen in the last hour; before that a slow tick is enough.
@@ -185,7 +222,7 @@ export default function AlbumScreen() {
   const countdownLabel = `${countdown[0].value}${countdown[0].unit} ${countdown[1].value}${countdown[1].unit}`;
 
   // The clock passing the end develops the film (RLS reads the clock).
-  const ended = waiting && remaining <= 0;
+  const ended = waiting && endsAt !== undefined && remaining <= 0;
   useEffect(() => {
     if (ended) void load();
   }, [ended, load]);
@@ -210,6 +247,34 @@ export default function AlbumScreen() {
       hidden.filter((item): item is Extract<HiddenPhoto, { kind: 'mine' }> => item.kind === 'mine'),
     [hidden],
   );
+
+  /*
+    While the event runs, one's own photos can be marked for a mission — what
+    "Your shots" did until it was merged into this screen (2026-11-29). Also
+    in a live reveal, where the album is "developed" while the event runs.
+  */
+  const tags = useShotMissions(id, waiting);
+
+  /*
+    From the camera's tile the album opens at the viewer's own photos: the
+    header is tall, and the question there is "where did my picture go".
+  */
+  const focused = useRef(false);
+  const firstMine = hidden.findIndex((item) => item.kind === 'mine');
+  useEffect(() => {
+    if (focus !== 'mine' || focused.current || developed || firstMine < 0) return;
+    focused.current = true;
+    // After the list has laid its rows out.
+    const timer = setTimeout(() => {
+      list.current?.scrollToIndex({
+        index: Math.floor(firstMine / T.columns),
+        viewPosition: 0,
+        viewOffset: insets.top + T.focusOffset,
+        animated: true,
+      });
+    }, T.focusDelayMs);
+    return () => clearTimeout(timer);
+  }, [focus, developed, firstMine, insets.top]);
 
   /*
     Which mission each photo was for, for the viewer's caption. Asked once the
@@ -244,7 +309,7 @@ export default function AlbumScreen() {
     let cancelled = false;
     void hasSeenReveal(id).then((seen) => {
       if (seen || cancelled) return;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic.success();
       void markRevealSeen(id, photos.length);
     });
     return () => {
@@ -270,27 +335,27 @@ export default function AlbumScreen() {
   // --- actions --------------------------------------------------------------
 
   const leave = useCallback(() => {
-    if (developed && offerKeep) {
+    if (developed && !running && offerKeep) {
       router.replace('/(auth)/keep');
     } else if (router.canGoBack()) {
       router.back();
     } else {
       router.replace('/(library)/films');
     }
-  }, [developed, offerKeep, router]);
+  }, [developed, running, offerKeep, router]);
 
   const develop = useCallback(() => {
     if (!id) return;
-    Alert.alert('Develop the film now?', 'Closes every camera and shows the photos to everyone.', [
-      { text: 'Not yet', style: 'cancel' },
+    Alert.alert(t('album.developTitle'), t('album.developBody'), [
+      { text: t('album.developNotYet'), style: 'cancel' },
       {
-        text: 'Develop',
+        text: t('album.develop'),
         style: 'destructive',
         onPress: () => {
           setDeveloping(true);
           endEvent(id)
             .then(load)
-            .catch((e) => Alert.alert("Couldn't develop the film", messageFor(e)))
+            .catch((e) => Alert.alert(t('album.developFailed'), messageFor(e)))
             .finally(() => setDeveloping(false));
         },
       },
@@ -316,8 +381,9 @@ export default function AlbumScreen() {
   });
   const menu = album ? (
     <GlassButton
-      icon="more-horizontal"
-      accessibilityLabel="More"
+      // The host goes straight to Event settings (2026-11-29, the user).
+      icon={album.isHost ? 'settings' : 'more-horizontal'}
+      accessibilityLabel={album.isHost ? t('host.settingsTitle') : t('album.more')}
       onPress={() =>
         openMenu({
           event: album.event,
@@ -367,12 +433,12 @@ export default function AlbumScreen() {
     try {
       const added = await importPhotos(albumEvent, allowance);
       if (added > 0) {
-        say(`Adding ${plural(added, 'photo', 'photos')}…`);
+        say(t('album.adding', { count: added }));
         lastQueued.current = id ? pendingCount(id) : 0;
         setQueued(lastQueued.current);
       }
     } catch {
-      say("Couldn't add the photos.");
+      say(t('album.addFailed'));
     } finally {
       setImporting(false);
     }
@@ -386,7 +452,7 @@ export default function AlbumScreen() {
         await work();
       } catch (e) {
         say(
-          e instanceof PhotoAccessDeniedError ? 'Allow photo access in Settings to save.' : failure,
+          e instanceof PhotoAccessDeniedError ? t('album.allowPhotoAccess') : failure,
         );
       } finally {
         setBusy(false);
@@ -399,36 +465,36 @@ export default function AlbumScreen() {
     (photo: AlbumPhoto) =>
       guarded(async () => {
         await ensureCanSave();
-        say('Saving…', true);
+        say(t('album.saving'), true);
         await savePhoto(photo);
-        say('Saved to your photos.');
-      }, "Couldn't save the photo."),
+        say(t('album.saved'));
+      }, t('album.saveFailed')),
     [guarded, say],
   );
 
   const shareOne = useCallback(
     (photo: AlbumPhoto) =>
       guarded(async () => {
-        say('Preparing…', true);
+        say(t('album.preparing'), true);
         await sharePhoto(photo);
         setStatus(null);
-      }, "Couldn't share the photo."),
+      }, t('album.shareFailed')),
     [guarded, say],
   );
 
   const saveAll = useCallback(() => {
     const total = photos.length;
     if (total === 0) return;
-    Alert.alert(`Save all ${plural(total, 'photo', 'photos')}?`, 'They go to your photo library.', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('album.saveAllTitle', { count: total }), t('album.saveAllBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Save all',
+        text: t('album.saveAll'),
         onPress: () =>
           void guarded(async () => {
             await ensureCanSave();
             let failed = 0;
             for (let i = 0; i < total; i += 1) {
-              say(`Saving ${i + 1} / ${total}`, true);
+              say(t('album.savingProgress', { index: i + 1, count: total }), true);
               try {
                 await savePhoto(photos[i]);
               } catch {
@@ -437,10 +503,10 @@ export default function AlbumScreen() {
             }
             say(
               failed === 0
-                ? `Saved ${plural(total, 'photo', 'photos')}.`
-                : `Saved ${total - failed} of ${total}. Try again for the rest.`,
+                ? t('album.savedAll', { count: total })
+                : t('album.savedSome', { saved: total - failed, count: total }),
             );
-          }, "Couldn't save the photos."),
+          }, t('album.saveAllFailed')),
       },
     ]);
   }, [photos, guarded, say]);
@@ -448,14 +514,16 @@ export default function AlbumScreen() {
   const remove = useCallback(
     (photo: AlbumPhoto) => {
       Alert.alert(
-        'Delete this photo?',
+        t('album.deleteTitle'),
         photo.mine
-          ? 'It is removed from the album for everyone.'
-          : `${photo.author ?? 'Its photographer'} and everyone else lose it too.`,
+          ? t('album.deleteMineBody')
+          : photo.author
+            ? t('album.deleteOthersBody', { author: photo.author })
+            : t('album.deleteUnknownBody'),
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: t('common.cancel'), style: 'cancel' },
           {
-            text: 'Delete',
+            text: t('common.delete'),
             style: 'destructive',
             onPress: () =>
               void guarded(async () => {
@@ -471,8 +539,8 @@ export default function AlbumScreen() {
                       }
                     : current,
                 );
-                say('Photo deleted.');
-              }, "Couldn't delete the photo."),
+                say(t('album.photoDeleted'));
+              }, t('album.deleteFailed')),
           },
         ],
       );
@@ -490,18 +558,18 @@ export default function AlbumScreen() {
   const report = useCallback(
     (photo: AlbumPhoto) => {
       Alert.alert(
-        'Report this photo?',
-        'We check reports within 24 hours. The host can also delete it.',
+        t('album.reportTitle'),
+        t('album.reportBody'),
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: t('common.cancel'), style: 'cancel' },
           {
-            text: 'Report',
+            text: t('album.report'),
             style: 'destructive',
             onPress: () =>
               void guarded(async () => {
                 await reportPhoto(photo.id);
-                say('Reported. Thank you.');
-              }, "Couldn't send the report."),
+                say(t('album.reported'));
+              }, t('album.reportFailed')),
           },
         ],
       );
@@ -525,6 +593,7 @@ export default function AlbumScreen() {
             width: null,
             height: null,
             caption: item.author,
+            mission: missionOf(tags.missions, item.id)?.body,
           }))
         : photos.map((photo) => ({
             id: photo.id,
@@ -533,17 +602,26 @@ export default function AlbumScreen() {
             width: photo.width,
             height: photo.height,
             caption: photo.author,
-            mission: missionByPhoto.get(photo.id),
+            // An own photo while tags can still change: the live list, not the
+            // album's copy from when it was opened.
+            mission:
+              photo.mine && tags.taggable
+                ? missionOf(tags.missions, photo.id)?.body
+                : missionByPhoto.get(photo.id),
           })),
-    [developed, mineBefore, photos, missionByPhoto],
+    [developed, mineBefore, photos, missionByPhoto, tags.missions, tags.taggable],
   );
 
   /** The viewer's photo — the status capsule steps above its mission caption. */
   const [viewerIndex, setViewerIndex] = useState(0);
+  /** The photos opened in the viewer of the developed album: the rating's moment. */
+  const viewed = useRef(new Set<string>());
 
   const follow = useCallback(
     (index: number) => {
       setViewerIndex(index);
+      const seen = viewerPhotos[index]?.id;
+      if (developed && seen) viewed.current.add(seen);
       // Before the reveal the viewer pages the own frames, which sit among the others.
       const at = developed ? index : hidden.findIndex((item) => item.id === mineBefore[index]?.id);
       if (at < 0) return;
@@ -553,7 +631,7 @@ export default function AlbumScreen() {
         animated: false,
       });
     },
-    [developed, hidden, mineBefore],
+    [developed, hidden, mineBefore, viewerPhotos],
   );
 
   const originFor = useCallback(
@@ -570,22 +648,22 @@ export default function AlbumScreen() {
     return (
       <Screen transparent>
         <View style={styles.plainHeader}>
-          <GlassButton icon="chevron-left" accessibilityLabel="Back" onPress={leave} />
+          <GlassButton icon="chevron-left" accessibilityLabel={t('common.back')} onPress={leave} />
         </View>
         <View style={styles.center}>
           {state.kind === 'loading' ? (
-            <Spinner />
+            slow ? <Spinner /> : null
           ) : state.kind === 'gone' ? (
             <Body small style={styles.centerCopy}>
-              This moment was deleted.
+              {t('album.gone')}
             </Body>
           ) : (
             <>
               <Body small style={styles.centerCopy}>
-                Couldn&rsquo;t load the album.{'\n'}Check your connection and try again.
+                {t('album.loadFailed')}
               </Body>
               <PillButton
-                label="Try again"
+                label={t('common.tryAgain')}
                 variant="secondary"
                 onPress={() => {
                   setState({ kind: 'loading' });
@@ -604,8 +682,11 @@ export default function AlbumScreen() {
     // The invite link opens the album for every member (app, App Clip or
     // browser) and lets a newcomer join and see it.
     void Share.share({
-      message: `Our photos from ${album.event.name}: ${inviteUrl(album.event.invite_code)}`,
-    }).catch(() => say("Couldn't share the album."));
+      message: t('album.shareMessage', {
+        name: album.event.name,
+        url: inviteUrl(album.event.invite_code),
+      }),
+    }).catch(() => say(t('album.shareAlbumFailed')));
   };
 
   return (
@@ -627,21 +708,37 @@ export default function AlbumScreen() {
           // The row is not laid out yet; the viewer then closes with a fade.
         }}
         ListHeaderComponent={
-          !developed ? (
+          <>
+          {waiting ? (
             <DevelopingHero
               title={album.event.name}
               cover={album.event}
               countdown={countdown}
+              note={
+                running
+                  ? developed
+                    ? t('album.endsIn')
+                    : undefined
+                  : t('album.showsIn')
+              }
               shotsTaken={album.shotsTaken}
               memberCount={album.memberCount}
               scrollY={scrollY}
-              onOpenCamera={() =>
-                router.replace({
-                  pathname: '/(capture)/camera',
-                  params: { eventId: album.event.id },
-                })
+              onOpenCamera={
+                running
+                  ? () =>
+                      from === 'camera' && router.canGoBack()
+                        ? router.back()
+                        : router.replace({
+                            pathname: '/(capture)/camera',
+                            params: { eventId: album.event.id },
+                          })
+                  : undefined
               }
-              onDevelop={album.isHost && album.event.status === 'live' ? develop : undefined}
+              // Also after the end, while a delayed reveal is still to come.
+              onDevelop={
+                album.isHost && (album.event.status === 'live' || !developed) ? develop : undefined
+              }
               developing={developing}
             />
           ) : (
@@ -657,14 +754,39 @@ export default function AlbumScreen() {
               onShare={shareAlbum}
               saveDisabled={busy}
             />
-          )
+          )}
+          {/* 2026-11-29: the guest book advertised, not only a button in the bar. */}
+          {album.event.guestbook ? (
+            <GuestbookTeaser eventId={album.event.id} style={styles.guestbook} />
+          ) : null}
+          {/* Over, but a delayed reveal is still to come: said where the guest's
+              own photos are (the user, 2026-11-29). */}
+          {album.event.photo_access === 'host' ? (
+            <View style={styles.endedNote} accessibilityRole="text">
+              <Feather name="lock" size={AlbumEndedNote.icon} color={Colors.textMuted} />
+              <Body small color={Colors.textDim} style={styles.endedNoteText}>
+                {album.isHost ? t('album.hostOnlyHost') : t('album.hostOnlyGuest')}
+              </Body>
+            </View>
+          ) : waiting && !running && endsAt ? (
+            <View style={styles.endedNote} accessibilityRole="text">
+              <Feather name="lock" size={AlbumEndedNote.icon} color={Colors.textMuted} />
+              <Body small color={Colors.textDim} style={styles.endedNoteText}>
+                {t('album.endedWaiting', {
+                  date: formatEndDate(new Date(endsAt)),
+                  time: formatEndTime(new Date(endsAt)),
+                })}
+              </Body>
+            </View>
+          ) : null}
+          </>
         }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Body small style={styles.centerCopy}>
               {developed
-                ? 'Nobody took a photo.\nThe film came back blank.'
-                : 'No photos yet.\nThey show up here as they are taken.'}
+                ? t('album.emptyDeveloped')
+                : t('album.emptyWaiting')}
             </Body>
           </View>
         }
@@ -686,7 +808,10 @@ export default function AlbumScreen() {
               <PhotoTile
                 id={item.id}
                 uri={item.shot.thumbUri}
-                accessibilityLabel={`Your photo ${own + 1} of ${mineBefore.length}`}
+                accessibilityLabel={t('album.yourPhotoOf', {
+                  index: own + 1,
+                  count: mineBefore.length,
+                })}
                 register={register}
                 onPress={(origin) => setOpen({ index: own, origin })}
                 style={styles.tile}>
@@ -702,6 +827,11 @@ export default function AlbumScreen() {
                     </Text>
                   </>
                 ) : null}
+                {missionOf(tags.missions, item.id) ? (
+                  <Glass radius={T.tile.missionBadge / 2} style={styles.missionBadge}>
+                    <Feather name="target" size={T.tile.missionIcon} color={Colors.text} />
+                  </Glass>
+                ) : null}
               </PhotoTile>
             );
           }
@@ -709,7 +839,17 @@ export default function AlbumScreen() {
             <PhotoTile
               id={item.id}
               uri={item.thumbUri}
-              accessibilityLabel={`Photo ${index + 1} of ${photos.length}${item.author ? `, by ${item.author}` : ''}${missionByPhoto.has(item.id) ? ', a mission' : ''}`}
+              blurhash={item.row.blurhash}
+              accessibilityLabel={t(
+                item.author
+                  ? missionByPhoto.has(item.id)
+                    ? 'album.photoOfByMission'
+                    : 'album.photoOfBy'
+                  : missionByPhoto.has(item.id)
+                    ? 'album.photoOfMission'
+                    : 'album.photoOf',
+                { index: index + 1, count: photos.length, author: item.author ?? '' }
+              )}
               register={register}
               onPress={(origin) => setOpen({ index, origin })}
               style={styles.tile}>
@@ -725,7 +865,11 @@ export default function AlbumScreen() {
                   </Text>
                 </>
               ) : null}
-              {missionByPhoto.has(item.id) ? (
+              {(
+                item.mine && tags.taggable
+                  ? missionOf(tags.missions, item.id) !== undefined
+                  : missionByPhoto.has(item.id)
+              ) ? (
                 // Glass over the print, never over other glass.
                 <Glass radius={T.tile.missionBadge / 2} style={styles.missionBadge}>
                   <Feather name="target" size={T.tile.missionIcon} color={Colors.text} />
@@ -744,17 +888,19 @@ export default function AlbumScreen() {
       />
 
       <View style={[styles.chrome, { top: insets.top + T.chromeInset }]} pointerEvents="box-none">
-        <GlassButton icon="chevron-left" accessibilityLabel="Back" onPress={leave} />
+        <GlassButton icon="chevron-left" accessibilityLabel={t('common.back')} onPress={leave} />
         <View style={styles.chromeRight}>
           {allowance > 0 ? (
             <GlassButton
               icon="plus"
-              label="Add"
-              accessibilityLabel={`Add photos from your library, ${allowance} left`}
+              label={t('album.add')}
+              accessibilityLabel={t('album.addA11y', { count: allowance })}
               disabled={importing}
               onPress={() => void addPhotos()}
             />
           ) : null}
+          {/* No book button here (the user, 2026-11-29): the "Guest book" row
+              under the header is the way in. */}
           {menu}
         </View>
       </View>
@@ -772,46 +918,99 @@ export default function AlbumScreen() {
           origin={open.origin}
           originFor={originFor}
           onIndexChange={follow}
-          onClose={() => setOpen(null)}
-          renderActions={(_, index) => {
-            if (!developed) return null;
+          onClose={() => {
+            setOpen(null);
+            tags.closePicker();
+            // Looked through the developed album: Apple's rating sheet, once
+            // in a while (`lib/review.ts`; the user, 2026-11-29).
+            if (developed && !album?.event.demo) askForReviewAfterAlbum(viewed.current.size);
+          }}
+          renderActions={(viewed, index) => {
+            if (!developed) {
+              // One's own photo, before the reveal: mark it for a mission.
+              return tags.taggable ? (
+                <GlassButton
+                  icon="target"
+                  label={t('camera.mission')}
+                  accessibilityLabel={
+                    viewed.mission
+                      ? t('camera.missionChangeA11y', { mission: viewed.mission })
+                      : t('camera.missionMarkA11y')
+                  }
+                  onPress={() => tags.openPicker(viewed.id)}
+                />
+              ) : null;
+            }
             const photo = photos[index];
             if (!photo) return null;
             return (
               <>
                 <GlassButton
                   icon="download"
-                  label="Save"
-                  accessibilityLabel="Save this photo"
+                  label={t('common.save')}
+                  accessibilityLabel={t('album.saveThis')}
                   disabled={busy}
                   onPress={() => void saveOne(photo)}
                 />
                 <GlassButton
                   icon="share"
-                  label="Share"
-                  accessibilityLabel="Share this photo"
+                  label={t('common.share')}
+                  accessibilityLabel={t('album.shareThis')}
                   disabled={busy}
                   onPress={() => void shareOne(photo)}
                 />
-                {album.isHost || photo.mine ? (
+                {/* A live reveal: an own photo can still be marked, or unmarked. */}
+                {photo.mine && tags.taggable ? (
                   <GlassButton
-                    icon="trash-2"
-                    accessibilityLabel="Delete this photo"
-                    color={Colors.destructive}
-                    disabled={busy}
-                    onPress={() => remove(photo)}
+                    icon="target"
+                    label={t('camera.mission')}
+                    accessibilityLabel={
+                      viewed.mission
+                        ? t('camera.missionChangeA11y', { mission: viewed.mission })
+                        : t('camera.missionMarkA11y')
+                    }
+                    onPress={() => tags.openPicker(viewed.id)}
                   />
-                ) : (
-                  <GlassButton
-                    icon="flag"
-                    accessibilityLabel="Report this photo"
-                    disabled={busy}
-                    onPress={() => report(photo)}
-                  />
-                )}
+                ) : null}
               </>
             );
           }}
+          // Delete or report stand top right, away from save and share (the user, 2026-11-29).
+          renderCorner={(_, index) => {
+            if (!developed) return null;
+            const photo = photos[index];
+            if (!photo) return null;
+            return album.isHost || photo.mine ? (
+              <GlassButton
+                icon="trash-2"
+                accessibilityLabel={t('album.deleteThis')}
+                color={Colors.destructive}
+                disabled={busy}
+                onPress={() => remove(photo)}
+              />
+            ) : (
+              <GlassButton
+                icon="flag"
+                accessibilityLabel={t('album.reportThis')}
+                disabled={busy}
+                onPress={() => report(photo)}
+              />
+            );
+          }}
+        />
+      ) : null}
+
+      {tags.picker && open ? (
+        <MissionPickerSheet
+          missions={tags.missions}
+          photoId={tags.picker.photoId}
+          busy={tags.busy}
+          error={tags.error}
+          onPick={(missionId) => {
+            const photoId = tags.picker?.photoId;
+            if (photoId) void tags.pick(photoId, missionId);
+          }}
+          onClose={tags.closePicker}
         />
       ) : null}
 
@@ -868,6 +1067,27 @@ const styles = StyleSheet.create({
   },
   grid: {
     gap: T.gap,
+  },
+  endedNote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: AlbumEndedNote.gap,
+    marginHorizontal: AlbumEndedNote.marginX,
+    marginBottom: AlbumEndedNote.marginBottom,
+    paddingHorizontal: AlbumEndedNote.paddingX,
+    paddingVertical: AlbumEndedNote.paddingY,
+    borderRadius: AlbumEndedNote.radius,
+    borderWidth: 1,
+    borderColor: AlbumEndedNote.border,
+    backgroundColor: AlbumEndedNote.bg,
+  },
+  endedNoteText: {
+    flex: 1,
+  },
+  guestbook: {
+    marginHorizontal: Guestbook.teaser.albumMarginX,
+    marginTop: Guestbook.teaser.albumMarginTop,
+    marginBottom: Guestbook.teaser.albumMarginBottom,
   },
   row: {
     gap: T.gap,

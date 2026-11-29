@@ -45,6 +45,8 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -53,6 +55,8 @@ import {
 
 import { AmbientGlow } from '@/components/ui/ambient-glow';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
+import { Feather, FontAwesome } from '@expo/vector-icons';
+import { PressScale } from '@/components/ui/press-scale';
 import { Screen } from '@/components/ui/screen';
 import { SettingsGroup, SettingsListRow } from '@/components/ui/settings-group';
 import { useToast } from '@/components/ui/toast-host';
@@ -60,8 +64,16 @@ import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { Body, Display } from '@/components/ui/typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollEdged } from '@/components/ui/scroll-edge';
-import { Colors, ScrollEdge as Edge, Settings as S } from '@/constants/theme';
+import { EMAIL as SUPPORT_EMAIL } from '@/constants/legal';
+import { APP_STORE_REVIEW_URL } from '@/constants/store';
+import { Colors, Press, RateStars, ScrollEdge as Edge, Settings as S } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
+import {
+  getLanguageChoice,
+  LANGUAGE_FLAGS,
+  LANGUAGE_NAMES,
+  t,
+} from '@/i18n';
 import { ANALYTICS_CONFIGURED, isAnalyticsEnabled, setAnalyticsEnabled } from '@/lib/analytics';
 import { getSession, isAnonymous, resolveDisplayName, signOut } from '@/lib/auth';
 import { initialsFor, restorePurchases } from '@/lib/events';
@@ -72,7 +84,9 @@ import {
   writePref,
   type NotificationPrefs,
 } from '@/lib/notification-prefs';
+import { haptic } from '@/lib/haptics';
 import { pushPermission, syncPush } from '@/lib/push';
+import { markRatedInSettings } from '@/lib/review';
 
 /** What the profile card shows, once the session has been read. */
 type Profile = {
@@ -97,14 +111,14 @@ function profileFrom(session: Session | null): Profile | null {
 
   if (isAnonymous(user)) {
     return {
-      name: 'Guest',
+      name: t('common.guest'),
       initials: '?',
-      detail: 'Not signed in — your moments are tied to this phone.',
+      detail: t('settings.guestDetail'),
       guest: true,
     };
   }
 
-  const name = resolveDisplayName(user) ?? 'You';
+  const name = resolveDisplayName(user) ?? t('common.you');
 
   return {
     name,
@@ -118,6 +132,22 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
+
+  /*
+    Rate LEFT (2026-11-29, the user): the stars fill up to the one tapped, and
+    the App Store's own review page opens with the stars already there to
+    give. Apple does not let an app hand its rating over — the review is
+    written and sent in the App Store.
+  */
+  const [stars, setStars] = useState(0);
+  const rate = (n: number) => {
+    haptic.select();
+    setStars(n);
+    void markRatedInSettings();
+    setTimeout(() => {
+      void Linking.openURL(APP_STORE_REVIEW_URL).catch(() => undefined);
+    }, RateStars.openAfterMs);
+  };
 
   const [session, setSession] = useState<Session | null>(null);
   const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_PREFS);
@@ -158,6 +188,13 @@ export default function SettingsScreen() {
     }, [])
   );
 
+  const languageChoice = getLanguageChoice();
+
+  /** A wheel in a native sheet (`language-sheet`), each language with its flag. */
+  function pickLanguage() {
+    router.push('/language-sheet');
+  }
+
   const profile = profileFrom(session);
   const userId = session?.user?.id;
 
@@ -190,11 +227,11 @@ export default function SettingsScreen() {
 
         if (value && refusedEarlier && status === 'denied') {
           Alert.alert(
-            'Notifications are off',
-            'Notifications are off. Turn them on in Settings.',
+            t('settings.pushOffTitle'),
+            t('settings.pushOffBody'),
             [
-              { text: 'Not now', style: 'cancel' },
-              { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+              { text: t('common.notNow'), style: 'cancel' },
+              { text: t('common.openSettings'), onPress: () => void Linking.openSettings() },
             ]
           );
         }
@@ -224,14 +261,14 @@ export default function SettingsScreen() {
     if (PURCHASES_UNAVAILABLE) {
       toast.show({
         initials: '!',
-        title: 'Purchases need the full app.',
-        message: 'This is a development build limitation, not an error.',
+        title: t('settings.purchasesNeedApp'),
+        message: t('settings.purchasesNeedAppBody'),
       });
       return;
     }
 
     if (!userId) {
-      toast.show({ initials: '!', title: 'Sign in to restore purchases.' });
+      toast.show({ initials: '!', title: t('settings.signInToRestore') });
       return;
     }
 
@@ -243,17 +280,14 @@ export default function SettingsScreen() {
 
       toast.show({
         initials: '✓',
-        title:
-          count > 0
-            ? `${count} ${count === 1 ? 'purchase' : 'purchases'} restored.`
-            : 'Nothing to restore.',
-        message: count > 0 ? 'They are ready to use on your next event.' : undefined,
+        title: count > 0 ? t('settings.restored', { count }) : t('settings.nothingToRestore'),
+        message: count > 0 ? t('settings.restoredBody') : undefined,
       });
     } catch {
       toast.show({
         initials: '!',
-        title: "Couldn't restore purchases.",
-        message: 'Check your connection and try again.',
+        title: t('settings.restoreFailed'),
+        message: t('common.checkConnection'),
       });
     } finally {
       setRestoring(false);
@@ -264,14 +298,12 @@ export default function SettingsScreen() {
     const guest = profile?.guest ?? false;
 
     Alert.alert(
-      'Log out?',
-      guest
-        ? 'You’re a guest, so there’s no account. You’ll lose access to your moments and photos.'
-        : 'You can sign back in at any time.',
+      t('settings.logOutTitle'),
+      guest ? t('settings.logOutGuestBody') : t('settings.logOutBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Log Out',
+          text: t('settings.logOut'),
           style: 'destructive',
           onPress: () => {
             void signOut()
@@ -279,7 +311,7 @@ export default function SettingsScreen() {
               // signed-out settings screen holding the previous user's card.
               .then(() => router.replace('/'))
               .catch(() => {
-                Alert.alert('Could not log out', 'Check your connection and try again.');
+                Alert.alert(t('settings.logOutFailed'), t('common.checkConnection'));
               });
           },
         },
@@ -292,25 +324,33 @@ export default function SettingsScreen() {
       <AmbientGlow preset="settings" />
 
       <Screen transparent style={styles.screen}>
+        {/* Outside the list: inside it, the top edge's fade lay over the button. */}
+        <View style={styles.header}>
+          <CircleIconButton
+            icon="chevron-left"
+            variant="flat"
+            accessibilityLabel={t('common.back')}
+            onPress={() => router.back()}
+          />
+        </View>
         <ScrollEdged bottomInset={insets.bottom}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}>
-          <View style={styles.header}>
-            <CircleIconButton
-              icon="chevron-left"
-              variant="flat"
-              accessibilityLabel="Back"
-              onPress={() => router.back()}
-            />
-          </View>
-
           <Display size="md" style={styles.headline}>
-            Settings
+            {t('settings.title')}
           </Display>
 
           {profile ? (
-            <View style={styles.profile}>
+            // A signed-in account's name can be changed here (`name-sheet`);
+            // a guest's is asked per moment on 11.
+            <PressScale
+              accessibilityRole="button"
+              accessibilityLabel={t('settings.nameEditA11y', { name: profile.name })}
+              disabled={profile.guest}
+              scale={Press.cardScale}
+              onPress={() => router.push('/name-sheet')}
+              style={styles.profile}>
               <View style={styles.avatar}>
                 <Text style={styles.initials}>{profile.initials}</Text>
               </View>
@@ -323,28 +363,56 @@ export default function SettingsScreen() {
                   </Text>
                 ) : null}
               </View>
-            </View>
+              {profile.guest ? null : (
+                <Feather name="edit-2" size={S.profile.editIcon} color={Colors.textFaint} />
+              )}
+            </PressScale>
           ) : null}
 
-          <SettingsGroup title="Notifications">
+          <SettingsGroup title={t('settings.language')}>
             {/*
-              Both are honoured by the server, per device: the choice travels
-              with the push token (lib/push.ts) and `notification_recipients()`
-              leaves this phone out of a kind that is switched off.
+              1.3.0. A wheel in a native sheet (2026-11-28, the user; it was
+              the system's action sheet). Picking one remounts the app's tree
+              (root layout), which is how every screen behind this one changes.
             */}
-            <SettingsListRow label="Photos are developed">
+            <SettingsListRow icon="globe" label={t('settings.languageRow')} onPress={pickLanguage}>
+              <Text style={styles.value}>
+                {languageChoice
+                  ? `${LANGUAGE_FLAGS[languageChoice]}  ${LANGUAGE_NAMES[languageChoice]}`
+                  : t('settings.languageSystem')}
+              </Text>
+            </SettingsListRow>
+          </SettingsGroup>
+
+          <SettingsGroup title={t('settings.notifications')}>
+            {/*
+              All are honoured by the server, per device: the choice travels
+              with the push token (lib/push.ts) and `notification_recipients()`
+              (`join_notice_recipients()` for the third) leaves this phone out
+              of a kind that is switched off.
+            */}
+            <SettingsListRow icon="image" label={t('settings.notifyDeveloped')}>
               <ToggleSwitch
                 value={prefs.developed}
                 onValueChange={(next) => setPref('developed', next)}
-                accessibilityLabel="Notify me when an event's photos are developed"
+                accessibilityLabel={t('settings.notifyDevelopedA11y')}
               />
             </SettingsListRow>
 
-            <SettingsListRow label="Reminder before it ends">
+            <SettingsListRow icon="clock" label={t('settings.notifyReminder')}>
               <ToggleSwitch
                 value={prefs.reminder}
                 onValueChange={(next) => setPref('reminder', next)}
-                accessibilityLabel="Remind me about an hour before an event ends"
+                accessibilityLabel={t('settings.notifyReminderA11y')}
+              />
+            </SettingsListRow>
+
+            {/* Only a host ever gets this one; the server batches it. */}
+            <SettingsListRow icon="user-plus" label={t('settings.notifyJoins')}>
+              <ToggleSwitch
+                value={prefs.joins}
+                onValueChange={(next) => setPref('joins', next)}
+                accessibilityLabel={t('settings.notifyJoinsA11y')}
               />
             </SettingsListRow>
           </SettingsGroup>
@@ -356,27 +424,62 @@ export default function SettingsScreen() {
             switch would be decoration.
           */}
           {ANALYTICS_CONFIGURED ? (
-            <SettingsGroup title="Privacy">
-              <SettingsListRow label="Share usage data">
+            <SettingsGroup title={t('settings.privacy')}>
+              <SettingsListRow icon="bar-chart-2" label={t('settings.shareUsage')}>
                 <ToggleSwitch
                   value={usageData}
                   onValueChange={(next) => {
                     setUsageData(next);
                     void setAnalyticsEnabled(next);
                   }}
-                  accessibilityLabel="Share anonymous usage statistics and error reports"
+                  accessibilityLabel={t('settings.shareUsageA11y')}
                 />
               </SettingsListRow>
             </SettingsGroup>
           ) : null}
 
-          <SettingsGroup title="Account">
+          <SettingsGroup title={t('settings.help')}>
+            {Platform.OS === 'ios' ? (
+              <SettingsListRow icon="star" label={t('settings.rate')}>
+                <View style={styles.stars} accessibilityRole="adjustable">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Pressable
+                      key={n}
+                      hitSlop={RateStars.hitSlop}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('settings.rateStars', { count: n })}
+                      onPress={() => rate(n)}>
+                      <FontAwesome
+                        name={n <= stars ? 'star' : 'star-o'}
+                        size={RateStars.size}
+                        color={n <= stars ? RateStars.on : RateStars.off}
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              </SettingsListRow>
+            ) : null}
+            {/* 1.3.0: opens the mail app; a phone without one is told the address. */}
             <SettingsListRow
-              label="Terms of Service"
+              icon="mail" label={t('settings.contactSupport')}
+              onPress={() => {
+                Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() =>
+                  Alert.alert(
+                    t('settings.contactSupport'),
+                    t('settings.contactAddress', { email: SUPPORT_EMAIL })
+                  )
+                );
+              }}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title={t('settings.account')}>
+            <SettingsListRow
+              icon="file-text" label={t('settings.terms')}
               onPress={() => router.push('/(legal)/terms')}
             />
             <SettingsListRow
-              label="Privacy Policy"
+              icon="shield" label={t('settings.privacyPolicy')}
               onPress={() => router.push('/(legal)/privacy')}
             />
             {/*
@@ -385,19 +488,19 @@ export default function SettingsScreen() {
               control slot a toggle would occupy.
             */}
             <SettingsListRow
-              label={restoring ? 'Restoring…' : 'Restore Purchases'}
+              icon="refresh-cw" label={restoring ? t('settings.restoring') : t('settings.restore')}
               disabled={restoring}
               onPress={() => void handleRestore()}>
               {restoring ? <ActivityIndicator size="small" color={Colors.textMuted} /> : null}
             </SettingsListRow>
-            <SettingsListRow label="Log Out" destructive onPress={handleLogOut} />
+            <SettingsListRow icon="log-out" label={t('settings.logOut')} destructive onPress={handleLogOut} />
             {/*
               Apple 5.1.1(v). A sheet rather than 20's own Alert pattern: the
               consequences take three lines to state honestly, which is more than
               an alert gets read for.
             */}
             <SettingsListRow
-              label="Delete Account"
+              icon="trash-2" label={t('settings.deleteAccount')}
               destructive
               onPress={() => router.push('/(modals)/delete-account')}
             />
@@ -405,7 +508,7 @@ export default function SettingsScreen() {
 
           {!profile ? (
             <Body small color={Colors.textDim}>
-              You are not signed in.
+              {t('settings.notSignedIn')}
             </Body>
           ) : null}
         </ScrollView>
@@ -416,6 +519,10 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  stars: {
+    flexDirection: 'row',
+    gap: RateStars.gap,
+  },
   root: {
     flex: 1,
     backgroundColor: Colors.bg,
@@ -426,11 +533,13 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+    // Room for the top edge's fade, now that the header stands above the list.
+    paddingTop: S.backGap,
     paddingBottom: Math.max(S.paddingBottom, Edge.bottom),
   },
+  // Fixed above the list, in front of its fading top edge.
   header: {
     flexDirection: 'row',
-    marginBottom: S.backGap,
   },
   headline: {
     marginBottom: S.headlineGap,
@@ -472,6 +581,11 @@ const styles = StyleSheet.create({
     color: Colors.text,
   },
   detail: {
+    ...Typography.metaMd,
+    color: Colors.textFaint,
+  },
+  /** The current choice at the end of a row (Language). */
+  value: {
     ...Typography.metaMd,
     color: Colors.textFaint,
   },

@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
   graphql_public: {
     Tables: {
       [_ in never]: never
@@ -119,6 +124,7 @@ export type Database = {
           developed_at: string | null
           ends_at: string
           event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
           host_id: string
           id: string
           invite_code: string
@@ -126,7 +132,11 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
           roll_size: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["event_status"]
         }
         Insert: {
@@ -136,6 +146,7 @@ export type Database = {
           developed_at?: string | null
           ends_at: string
           event_type?: Database["public"]["Enums"]["event_type"]
+          guestbook?: boolean
           host_id: string
           id?: string
           invite_code?: string
@@ -143,7 +154,11 @@ export type Database = {
           max_members: number
           missions_per_guest?: number | null
           name: string
+          photo_access?: string
+          reveal_delay_hours?: number | null
+          reveal_mode?: string
           roll_size?: number | null
+          starts_at?: string | null
           status?: Database["public"]["Enums"]["event_status"]
         }
         Update: {
@@ -153,6 +168,7 @@ export type Database = {
           developed_at?: string | null
           ends_at?: string
           event_type?: Database["public"]["Enums"]["event_type"]
+          guestbook?: boolean
           host_id?: string
           id?: string
           invite_code?: string
@@ -160,10 +176,165 @@ export type Database = {
           max_members?: number
           missions_per_guest?: number | null
           name?: string
+          photo_access?: string
+          reveal_delay_hours?: number | null
+          reveal_mode?: string
           roll_size?: number | null
+          starts_at?: string | null
           status?: Database["public"]["Enums"]["event_status"]
         }
         Relationships: []
+      }
+      guestbook_entries: {
+        Row: {
+          created_at: string
+          event_id: string
+          has_photo: boolean
+          height: number | null
+          id: string
+          note: string | null
+          status: string
+          user_id: string
+          width: number | null
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          has_photo?: boolean
+          height?: number | null
+          id: string
+          note?: string | null
+          status?: string
+          user_id: string
+          width?: number | null
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          has_photo?: boolean
+          height?: number | null
+          id?: string
+          note?: string | null
+          status?: string
+          user_id?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guestbook_entries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guestbook_reports: {
+        Row: {
+          author_id: string | null
+          created_at: string
+          entry_id: string | null
+          event_id: string | null
+          id: string
+          note: string | null
+          reason: string
+          reporter_id: string | null
+          resolution: string | null
+          resolved_at: string | null
+          storage_path: string | null
+        }
+        Insert: {
+          author_id?: string | null
+          created_at?: string
+          entry_id?: string | null
+          event_id?: string | null
+          id?: string
+          note?: string | null
+          reason?: string
+          reporter_id?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          storage_path?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          created_at?: string
+          entry_id?: string | null
+          event_id?: string | null
+          id?: string
+          note?: string | null
+          reason?: string
+          reporter_id?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          storage_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guestbook_reports_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "guestbook_entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guestbook_reports_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      join_notices: {
+        Row: {
+          batched: boolean
+          claimed_at: string | null
+          created_at: string
+          due_at: string
+          event_id: string
+          guest_name: string
+          id: string
+          joined: number
+          recipients: number | null
+          sent_at: string | null
+          skipped: string | null
+        }
+        Insert: {
+          batched?: boolean
+          claimed_at?: string | null
+          created_at?: string
+          due_at?: string
+          event_id: string
+          guest_name: string
+          id?: string
+          joined?: number
+          recipients?: number | null
+          sent_at?: string | null
+          skipped?: string | null
+        }
+        Update: {
+          batched?: boolean
+          claimed_at?: string | null
+          created_at?: string
+          due_at?: string
+          event_id?: string
+          guest_name?: string
+          id?: string
+          joined?: number
+          recipients?: number | null
+          sent_at?: string | null
+          skipped?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "join_notices_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       member_missions: {
         Row: {
@@ -399,12 +570,13 @@ export type Database = {
           currency: string | null
           environment: string
           id: string
-          max_members: number
+          max_members: number | null
           price_cents: number | null
           product_id: string
           purchased_at: string
           store: string | null
           store_transaction_id: string
+          upgrade_steps: number | null
           user_id: string
         }
         Insert: {
@@ -414,12 +586,13 @@ export type Database = {
           currency?: string | null
           environment: string
           id?: string
-          max_members: number
+          max_members?: number | null
           price_cents?: number | null
           product_id: string
           purchased_at: string
           store?: string | null
           store_transaction_id: string
+          upgrade_steps?: number | null
           user_id: string
         }
         Update: {
@@ -429,12 +602,13 @@ export type Database = {
           currency?: string | null
           environment?: string
           id?: string
-          max_members?: number
+          max_members?: number | null
           price_cents?: number | null
           product_id?: string
           purchased_at?: string
           store?: string | null
           store_transaction_id?: string
+          upgrade_steps?: number | null
           user_id?: string
         }
         Relationships: [
@@ -451,6 +625,7 @@ export type Database = {
         Row: {
           created_at: string
           notify_developed: boolean
+          notify_joins: boolean
           notify_reminder: boolean
           platform: string
           token: string
@@ -460,6 +635,7 @@ export type Database = {
         Insert: {
           created_at?: string
           notify_developed?: boolean
+          notify_joins?: boolean
           notify_reminder?: boolean
           platform: string
           token: string
@@ -469,6 +645,7 @@ export type Database = {
         Update: {
           created_at?: string
           notify_developed?: boolean
+          notify_joins?: boolean
           notify_reminder?: boolean
           platform?: string
           token?: string
@@ -482,12 +659,48 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_guestbook_entry: {
+        Args: {
+          p_entry_id: string
+          p_event_id: string
+          p_has_photo?: boolean
+          p_note?: string
+        }
+        Returns: {
+          created_at: string
+          event_id: string
+          has_photo: boolean
+          height: number | null
+          id: string
+          note: string | null
+          status: string
+          user_id: string
+          width: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "guestbook_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       assign_mission_person: {
         Args: { p_person_id: string; p_user_id?: string }
         Returns: undefined
       }
       auto_assign_missions: { Args: { p_event_id: string }; Returns: number }
       can_edit_missions: { Args: { p_event_id: string }; Returns: boolean }
+      claim_join_notices: {
+        Args: { p_limit?: number }
+        Returns: {
+          batched: boolean
+          event_id: string
+          event_name: string
+          guest_name: string
+          id: string
+          joined: number
+        }[]
+      }
       claim_mission_person: {
         Args: { p_event_id: string; p_person_id: string }
         Returns: undefined
@@ -508,6 +721,10 @@ export type Database = {
           shots_left: number
           shots_taken: number
         }[]
+      }
+      complete_join_notice: {
+        Args: { p_notice_id: string; p_recipients: number; p_skipped?: string }
+        Returns: undefined
       }
       complete_notification: {
         Args: {
@@ -535,6 +752,7 @@ export type Database = {
           developed_at: string | null
           ends_at: string
           event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
           host_id: string
           id: string
           invite_code: string
@@ -542,7 +760,11 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
           roll_size: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["event_status"]
         }
         SetofOptions: {
@@ -557,6 +779,10 @@ export type Database = {
         Args: { p_event_id: string; p_user_id: string }
         Returns: boolean
       }
+      delete_guestbook_entry: {
+        Args: { p_entry_id: string }
+        Returns: undefined
+      }
       demo_daily_limit: { Args: never; Returns: number }
       demo_length: { Args: never; Returns: string }
       demo_retention: { Args: never; Returns: string }
@@ -564,6 +790,26 @@ export type Database = {
       develop_expired_events: { Args: never; Returns: number }
       dispatch_notifications: { Args: never; Returns: boolean }
       dispatch_purge: { Args: never; Returns: boolean }
+      edit_guestbook_entry: {
+        Args: { p_entry_id: string; p_note: string }
+        Returns: {
+          created_at: string
+          event_id: string
+          has_photo: boolean
+          height: number | null
+          id: string
+          note: string | null
+          status: string
+          user_id: string
+          width: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "guestbook_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       end_event: {
         Args: { p_event_id: string }
         Returns: {
@@ -573,6 +819,7 @@ export type Database = {
           developed_at: string | null
           ends_at: string
           event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
           host_id: string
           id: string
           invite_code: string
@@ -580,7 +827,11 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
           roll_size: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["event_status"]
         }
         SetofOptions: {
@@ -591,6 +842,7 @@ export type Database = {
         }
       }
       enqueue_ending_reminders: { Args: never; Returns: number }
+      enqueue_reveal_notifications: { Args: never; Returns: number }
       event_gallery: {
         Args: { p_event_id: string }
         Returns: {
@@ -603,6 +855,15 @@ export type Database = {
           width: number
         }[]
       }
+      event_paid_tier: { Args: { p_event_id: string }; Returns: number }
+      event_plan_quote: {
+        Args: { p_event_id: string; p_max_members: number; p_roll_size: number }
+        Returns: {
+          purchase_product: string
+          required_product: string
+          unlocked_product: string
+        }[]
+      }
       event_storage_paths: {
         Args: { p_event_id: string }
         Returns: {
@@ -613,6 +874,7 @@ export type Database = {
         Args: { p_event_type: Database["public"]["Enums"]["event_type"] }
         Returns: string[]
       }
+      event_unlocked_tier: { Args: { p_event_id: string }; Returns: number }
       events_due_for_purge: {
         Args: { p_limit?: number }
         Returns: {
@@ -623,6 +885,29 @@ export type Database = {
       general_missions: { Args: never; Returns: string[] }
       generate_invite_code: { Args: never; Returns: string }
       generate_missions: { Args: { p_event_id: string }; Returns: number }
+      group_tier: { Args: { p_max_members: number }; Returns: number }
+      guestbook_limit: { Args: never; Returns: number }
+      guestbook_note_max: { Args: never; Returns: number }
+      guestbook_path: {
+        Args: { p_entry_id: string; p_event_id: string }
+        Returns: string
+      }
+      invite_preview: {
+        Args: { p_invite_code: string }
+        Returns: {
+          cover: string
+          ends_at: string
+          event_id: string
+          host_name: string
+          look: string
+          name: string
+          reveal_delay_hours: number
+          reveal_mode: string
+          roll_size: number
+          starts_at: string
+          status: string
+        }[]
+      }
       invoke_edge_function: { Args: { p_name: string }; Returns: boolean }
       is_event_developed: { Args: { p_event_id: string }; Returns: boolean }
       is_event_due_for_purge: { Args: { p_event_id: string }; Returns: boolean }
@@ -634,9 +919,37 @@ export type Database = {
         Args: { p_event_id: string; p_user_id: string }
         Returns: boolean
       }
+      is_event_revealed: { Args: { p_event_id: string }; Returns: boolean }
       join_event: {
         Args: { p_display_name: string; p_invite_code: string }
         Returns: string
+      }
+      join_notice_recipients: {
+        Args: { p_notice_id: string }
+        Returns: {
+          token: string
+        }[]
+      }
+      join_notice_window: { Args: never; Returns: string }
+      mark_guestbook_uploaded: {
+        Args: { p_entry_id: string; p_height: number; p_width: number }
+        Returns: {
+          created_at: string
+          event_id: string
+          has_photo: boolean
+          height: number | null
+          id: string
+          note: string | null
+          status: string
+          user_id: string
+          width: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "guestbook_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       mark_photo_uploaded: {
         Args: {
@@ -675,11 +988,46 @@ export type Database = {
           token: string
         }[]
       }
+      open_event: {
+        Args: { p_event_id: string }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       orphaned_storage_paths: {
         Args: { p_limit?: number }
         Returns: {
           path: string
         }[]
+      }
+      plan_tier: {
+        Args: { p_max_members: number; p_roll_size: number }
+        Returns: number
       }
       prepare_account_deletion: {
         Args: { p_user_id: string }
@@ -692,6 +1040,7 @@ export type Database = {
       register_push_token: {
         Args: {
           p_notify_developed?: boolean
+          p_notify_joins?: boolean
           p_notify_reminder?: boolean
           p_platform: string
           p_token: string
@@ -700,6 +1049,10 @@ export type Database = {
       }
       reminder_lead: { Args: never; Returns: string }
       reminder_min_event_length: { Args: never; Returns: string }
+      report_guestbook_entry: {
+        Args: { p_entry_id: string; p_reason?: string }
+        Returns: undefined
+      }
       report_photo: {
         Args: { p_photo_id: string; p_reason?: string }
         Returns: undefined
@@ -708,6 +1061,231 @@ export type Database = {
       seed_missions: {
         Args: { p_event_id: string; p_per_guest: number }
         Returns: undefined
+      }
+      set_event_end: {
+        Args: { p_ends_at: string; p_event_id: string }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_event_guestbook: {
+        Args: { p_event_id: string; p_on: boolean }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_event_look: {
+        Args: {
+          p_event_id: string
+          p_look: Database["public"]["Enums"]["film_look"]
+        }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_event_photo_access: {
+        Args: { p_access: string; p_event_id: string }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_event_plan: {
+        Args: {
+          p_event_id: string
+          p_max_members: number
+          p_roll_size: number
+          p_transaction_id?: string
+        }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_event_reveal: {
+        Args: { p_delay_hours?: number; p_event_id: string; p_mode: string }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_event_start: {
+        Args: { p_event_id: string; p_starts_at: string }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_missions: {
         Args: { p_event_id: string; p_per_guest: number }
@@ -718,6 +1296,7 @@ export type Database = {
           developed_at: string | null
           ends_at: string
           event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
           host_id: string
           id: string
           invite_code: string
@@ -725,7 +1304,11 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
           roll_size: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["event_status"]
         }
         SetofOptions: {
@@ -735,6 +1318,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_my_display_name: { Args: { p_name: string }; Returns: undefined }
       set_photo_mission: {
         Args: { p_mission_id?: string; p_photo_id: string }
         Returns: undefined
@@ -748,6 +1332,7 @@ export type Database = {
           developed_at: string | null
           ends_at: string
           event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
           host_id: string
           id: string
           invite_code: string
@@ -755,7 +1340,11 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
           roll_size: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["event_status"]
         }
         SetofOptions: {
@@ -765,6 +1354,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      start_due_events: { Args: never; Returns: number }
       start_event: {
         Args: { p_event_id: string }
         Returns: {
@@ -774,6 +1364,7 @@ export type Database = {
           developed_at: string | null
           ends_at: string
           event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
           host_id: string
           id: string
           invite_code: string
@@ -781,7 +1372,11 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
           roll_size: number | null
+          starts_at: string | null
           status: Database["public"]["Enums"]["event_status"]
         }
         SetofOptions: {
@@ -791,9 +1386,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      tier_product: { Args: { p_tier: number }; Returns: string }
       unlimited_roll_cap: { Args: never; Returns: number }
       unlock_max_members: { Args: { p_product_id: string }; Returns: number }
       unregister_push_token: { Args: { p_token: string }; Returns: undefined }
+      upgrade_product: {
+        Args: { p_from_tier: number; p_to_tier: number }
+        Returns: string
+      }
+      upgrade_tier_steps: { Args: { p_product_id: string }; Returns: number }
     }
     Enums: {
       event_status: "setup" | "live" | "developed"
@@ -805,7 +1406,7 @@ export type Database = {
         | "graduation"
         | "company"
         | "other"
-      film_look: "golden" | "chrome" | "faded" | "mono"
+      film_look: "golden" | "chrome" | "faded" | "mono" | "original"
       member_role: "host" | "guest"
       notification_kind: "developed" | "ending_soon"
       photo_status: "pending" | "uploaded" | "failed"
@@ -824,12 +1425,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -853,11 +1454,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -878,11 +1479,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -903,11 +1504,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -920,11 +1521,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -949,11 +1550,10 @@ export const Constants = {
         "company",
         "other",
       ],
-      film_look: ["golden", "chrome", "faded", "mono"],
+      film_look: ["golden", "chrome", "faded", "mono", "original"],
       member_role: ["host", "guest"],
       notification_kind: ["developed", "ending_soon"],
       photo_status: ["pending", "uploaded", "failed"],
     },
   },
 } as const
-

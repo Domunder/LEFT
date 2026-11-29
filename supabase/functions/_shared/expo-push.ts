@@ -8,6 +8,13 @@
 
 export type NotificationKind = 'developed' | 'ending_soon';
 
+/**
+ * What a push says it is about, in its `data`. The two outbox kinds, plus the
+ * notice a host gets when guests join — that one has an outbox of its own
+ * (`public.join_notices`) and is not a `notification_kind` in the database.
+ */
+export type PushKind = NotificationKind | 'member_joined';
+
 export type Recipient = {
   token: string;
   /** Frames left on this guest's roll; null on an unlimited roll. */
@@ -16,12 +23,13 @@ export type Recipient = {
 
 export type PushMessage = {
   to: string;
-  title: string;
+  /** Left out for a join notice: the phone then shows the app's name. */
+  title?: string;
   body: string;
   sound: 'default';
   channelId: string;
   /** Read by the app when the notification is tapped — see lib/push.ts. */
-  data: { eventId: string; kind: NotificationKind };
+  data: { eventId: string; kind: PushKind };
 };
 
 /** Expo accepts at most 100 messages per request. */
@@ -59,6 +67,48 @@ export function buildMessages(
     sound: 'default',
     channelId: ANDROID_CHANNEL,
     data: { eventId, kind },
+  }));
+}
+
+/** One row of `public.join_notices`, as `claim_join_notices()` hands it out. */
+export type JoinNotice = {
+  /** False: the first join after a quiet period. True: the joins collected after it. */
+  batched: boolean;
+  /** The guest's name; on a batched notice the latest one. */
+  guest_name: string;
+  /** How many joined. Always 1 on a notice that is not batched. */
+  joined: number;
+};
+
+/**
+ * "Markus joined Anna’s wedding" — to the host, and only to the host.
+ *
+ * One sentence that names the event, with no title: unlike the two messages
+ * above it is about somebody, and the name reads best first. A batch of one
+ * names its guest too; "1 more person joined" would know less than we do.
+ */
+export function joinBodyFor(notice: JoinNotice, eventName: string): string {
+  if (!notice.batched || notice.joined <= 1) {
+    return `${notice.guest_name} joined ${eventName}`;
+  }
+
+  return `${notice.joined} more people joined ${eventName}`;
+}
+
+export function buildJoinMessages(
+  notice: JoinNotice,
+  eventId: string,
+  eventName: string,
+  tokens: string[]
+): PushMessage[] {
+  const body = joinBodyFor(notice, eventName);
+
+  return tokens.map((token) => ({
+    to: token,
+    body,
+    sound: 'default',
+    channelId: ANDROID_CHANNEL,
+    data: { eventId, kind: 'member_joined' },
   }));
 }
 

@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react';
 
 import { COVER_SAMPLES, coverFor } from '@/constants/samples';
 import type { Event } from './events';
-import { developPhoto } from './look-shader';
+import { resizePhoto } from './look-shader';
 import { getSupabase } from './supabase';
 import { signedUrls, uploadJpeg } from './storage';
 
@@ -68,17 +68,24 @@ export function useEventCover(
 }
 
 /**
+ * An uploaded event image's long edge and JPEG quality. 2000 since 2026-11-28
+ * (was the thumbnail's 1080): the picture fills a guest's whole screen on 11,
+ * some 1200 px wide, and 1080 on the long edge was soft there.
+ */
+const COVER_LONG_EDGE = 2000;
+const COVER_QUALITY = 84;
+
+/**
  * Save the host's choice on a freshly created event. An own photo is resized
- * to the thumbnail size (1080 on the long edge — the backdrop's width) without
- * a look, uploaded, then named on the row. Throws on failure; the caller
+ * (`COVER_LONG_EDGE`) without a look, uploaded, then named on the row. Throws on failure; the caller
  * decides whether that is worth stopping for (creation is not).
  */
 export async function applyCover(eventId: string, choice: CoverChoice): Promise<void> {
   let cover: string;
   if (choice.kind === 'upload') {
     const bytes = await new File(choice.uri).bytes();
-    const { thumb } = developPhoto(bytes, null);
-    await uploadJpeg(coverPath(eventId), thumb.buffer as ArrayBuffer);
+    const jpeg = resizePhoto(bytes, COVER_LONG_EDGE, COVER_QUALITY);
+    await uploadJpeg(coverPath(eventId), jpeg.buffer as ArrayBuffer);
     cover = 'upload';
   } else {
     cover = choice.key;
@@ -88,8 +95,18 @@ export async function applyCover(eventId: string, choice: CoverChoice): Promise<
   if (error) throw error;
 }
 
-/** The first stock picture — the creation step's preselection. */
+/** What to draw for a choice that is not saved yet: the stock picture or the local file. */
+export function choiceSource(choice: CoverChoice): number | string {
+  if (choice.kind === 'upload') return choice.uri;
+  return (COVER_SAMPLES.find((s) => s.key === choice.key) ?? COVER_SAMPLES[0]).source;
+}
+
+/**
+ * The creation step's preselection: the landing's mountains ("sample-7"; the
+ * user, 2026-11-28 — it was the first stock picture). Moments created before
+ * keep what they have.
+ */
 export const DEFAULT_COVER: CoverChoice = {
   kind: 'sample',
-  key: COVER_SAMPLES[0].key,
+  key: 'sample-7',
 };

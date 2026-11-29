@@ -1,0 +1,53 @@
+import type { settings as source } from '../en/settings';
+import type { Translation } from '../types';
+
+export const settings: Translation<typeof source> = {
+  title: 'Einstellungen',
+  guestDetail: 'Nicht angemeldet — deine Momente hängen an diesem Telefon.',
+  notSignedIn: 'Du bist nicht angemeldet.',
+  language: 'Sprache',
+  languageRow: 'Sprache der App',
+  languageSystem: 'Wie das Telefon',
+  notifications: 'Mitteilungen',
+  notifyDeveloped: 'Fotos sind entwickelt',
+  notifyDevelopedA11y: 'Benachrichtige mich, wenn die Fotos eines Events entwickelt sind',
+  notifyReminder: 'Erinnerung vor dem Ende',
+  notifyReminderA11y: 'Erinnere mich etwa eine Stunde vor dem Ende eines Events',
+  notifyJoins: 'Neue Gäste',
+  notifyJoinsA11y: 'Benachrichtige mich, wenn Gäste einem meiner Events beitreten',
+  pushOffTitle: 'Mitteilungen sind aus',
+  pushOffBody: 'Schalte sie in den Einstellungen ein.',
+  privacy: 'Datenschutz',
+  shareUsage: 'Nutzungsdaten teilen',
+  shareUsageA11y: 'Anonyme Nutzungsstatistiken und Fehlerberichte teilen',
+  account: 'Konto',
+  terms: 'Nutzungsbedingungen',
+  privacyPolicy: 'Datenschutzerklärung',
+  restore: 'Käufe wiederherstellen',
+  restoring: 'Wird wiederhergestellt…',
+  logOut: 'Abmelden',
+  deleteAccount: 'Konto löschen',
+  purchasesNeedApp: 'Käufe brauchen die vollständige App.',
+  purchasesNeedAppBody: 'Das ist eine Einschränkung des Entwicklungs-Builds, kein Fehler.',
+  signInToRestore: 'Melde dich an, um Käufe wiederherzustellen.',
+  restored: { one: '{count} Kauf wiederhergestellt.', other: '{count} Käufe wiederhergestellt.' },
+  restoredBody: 'Sie stehen für dein nächstes Event bereit.',
+  nothingToRestore: 'Nichts wiederherzustellen.',
+  restoreFailed: 'Käufe konnten nicht wiederhergestellt werden.',
+  logOutTitle: 'Abmelden?',
+  logOutGuestBody: 'Du bist als Gast hier, es gibt also kein Konto. Du verlierst den Zugang zu deinen Momenten und Fotos.',
+  logOutBody: 'Du kannst dich jederzeit wieder anmelden.',
+  logOutFailed: 'Abmelden fehlgeschlagen',
+
+  // 1.3.0 · contact
+  contactSupport: 'Support kontaktieren',
+  /** The card with the stars and the support row. */
+  help: 'Hilfe & Feedback',
+  rate: 'LEFT bewerten',
+  rateStars: { one: '{count} Stern', other: '{count} Sterne' },
+  contactAddress: 'Schreib an {email}.',
+  // 1.3.0 · changing your name (name-sheet)
+  nameTitle: "Dein Name",
+  nameHint: "Alle in deinen Momenten sehen ihn, auch in denen, in denen du schon bist.",
+  nameEditA11y: "Deinen Namen ändern, {name}",
+};

@@ -12,9 +12,16 @@
  * noise.
  *
  * **08 opens straight into it** (2026-11-21, the user: on the old sheet it was
- * not clear the QR card could be tapped). A line at the top says what to point
- * at; a glass note at the bottom says the other way in — a link, tapped
- * wherever it arrived. The note is an explanation, not a control.
+ * not clear the QR card could be tapped). A line says what to point at.
+ *
+ * **Redrawn 2026-11-29 (the user: "a little more fancy").** The picture is
+ * dimmed around a clear square; four corner brackets — the landing's
+ * viewfinder marks — breathe around it (a travelling line of light and the "Got a link
+ * instead?" note at the bottom were removed the same day — the user). When a LEFT code is read, the brackets close in on a spring, a check
+ * appears with a success haptic, and only then does the screen move on. A
+ * light button under the window switches the torch, for a code on a dark
+ * table. Plain translucent views only: `mixBlendMode` over a camera preview
+ * paints over the picture on iOS. Reduced motion: nothing breathes or travels.
  *
  * **No black second while the camera starts** (2026-11-21, the user). The
  * screen is a transparent modal: until the camera reports ready, the screen
@@ -24,15 +31,27 @@
 
 import { Feather } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { useCallback, useRef } from 'react';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Body, Display, Em } from '@/components/ui/typography';
+import { CameraPermission } from '@/components/ui/camera-permission';
+import { em } from '@/components/ui/rich';
+import { Display } from '@/components/ui/typography';
 import { Glass, GlassButton } from '@/components/ui/glass';
-import { PillButton } from '@/components/ui/pill-button';
-import { Colors, JoinSheet, Radii, Spacing } from '@/constants/theme';
+import { Colors, JoinSheet, Spacing, Springs } from '@/constants/theme';
+import { t } from '@/i18n';
+import { haptic } from '@/lib/haptics';
 import { parseInviteUrl } from '@/lib/invite';
 
 const T = JoinSheet.scanner;
@@ -46,6 +65,8 @@ type QrScannerProps = {
 export function QrScanner({ onScan, onClose }: QrScannerProps) {
   const [permission, requestPermission] = useCameraPermissions();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
 
   /*
     The camera fires this continuously while a code is in frame — several times a
@@ -53,9 +74,47 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
     and the next dozen fire against an unmounting screen.
   */
   const handled = useRef(false);
+  const [found, setFound] = useState(false);
+  const [torch, setTorch] = useState(false);
 
   const ready = useSharedValue(0);
   const cameraStyle = useAnimatedStyle(() => ({ opacity: ready.value }));
+
+  // --- the window ---------------------------------------------------------
+
+  const size = Math.round(width * T.window.share);
+  const left = (width - size) / 2;
+  const top = Math.round((height - size) / 2 - height * T.window.lift);
+  // One view with a very wide border: a rounded hole in the dimming.
+  const edge = Math.max(width, height);
+
+  /** The brackets' scale: breathing, then closing in on a code. */
+  const grip = useSharedValue(1);
+  const badge = useSharedValue(0);
+
+  const granted = permission?.granted === true;
+  useEffect(() => {
+    if (!granted || reduceMotion || found) return;
+    grip.value = withRepeat(
+      withTiming(T.bracket.breatheScale, {
+        duration: T.bracket.breatheMs,
+        easing: Easing.inOut(Easing.quad),
+      }),
+      -1,
+      true
+    );
+    return () => {
+      cancelAnimation(grip);
+    };
+  }, [granted, reduceMotion, found, grip]);
+
+  const moveOn = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (moveOn.current) clearTimeout(moveOn.current);
+    },
+    []
+  );
 
   const handleScan = useCallback(
     ({ data }: { data: string }) => {
@@ -65,73 +124,141 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
       if (!code) return; // Not one of ours. Keep looking.
 
       handled.current = true;
-      onScan(code);
+      // The answer first — brackets, check and haptic on the same frame — and
+      // the next screen a beat later, so it is seen that the code was read.
+      setFound(true);
+      haptic.success();
+      grip.value = reduceMotion ? 1 : withSpring(T.bracket.foundScale, Springs.press);
+      badge.value = withTiming(1, { duration: T.found.fadeMs });
+      moveOn.current = setTimeout(() => onScan(code), T.found.holdMs);
     },
-    [onScan]
+    [onScan, grip, badge, reduceMotion]
   );
+
+  const bracketsStyle = useAnimatedStyle(() => ({ transform: [{ scale: grip.value }] }));
+  const badgeStyle = useAnimatedStyle(() => ({
+    opacity: badge.value,
+    transform: [{ scale: 0.8 + 0.2 * badge.value }],
+  }));
+
+  const outer = size + 2 * T.bracket.outset;
+
+  // Not allowed yet, or refused: the allow-camera screen (2026-11-29).
+  if (permission !== null && !granted) {
+    return (
+      <CameraPermission
+        purpose="scan"
+        canAsk={permission.canAskAgain !== false}
+        onAsk={() => void requestPermission()}
+        closeLabel={t('guest.scanClose')}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <View style={styles.root}>
       <View style={styles.scrim} pointerEvents="none" />
 
-      {permission === null ? null : permission.granted ? (
+      {permission === null ? null : granted ? (
         <Animated.View style={[StyleSheet.absoluteFill, cameraStyle]}>
           <CameraView
             style={StyleSheet.absoluteFill}
             facing="back"
+            enableTorch={torch}
             barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
             onBarcodeScanned={handleScan}
             onCameraReady={() => {
               ready.value = withTiming(1, { duration: T.cameraFadeMs });
             }}
           />
+          {/* The picture dimmed, but for the window. */}
+          <View
+            pointerEvents="none"
+            style={[
+              styles.dim,
+              {
+                left: left - edge,
+                top: top - edge,
+                width: size + 2 * edge,
+                height: size + 2 * edge,
+                borderWidth: edge,
+                borderRadius: edge + T.window.radius,
+              },
+            ]}
+          />
         </Animated.View>
-      ) : (
-        <View style={styles.prompt}>
-          <Display size="xs">
-            Let LEFT <Em>see the code.</Em>
-          </Display>
-          <Body small>
-            {permission?.canAskAgain === false
-              ? 'Camera is off. Turn it on in Settings.'
-              : 'Only used to read the invite code.'}
-          </Body>
-          {permission?.canAskAgain !== false ? (
-            <PillButton label="Allow camera" onPress={() => void requestPermission()} />
-          ) : null}
-        </View>
-      )}
-
-      {/* The aiming frame. Decoration — the scanner reads the whole viewfinder. */}
-      {permission?.granted ? (
-        <View style={styles.reticleLayer} pointerEvents="none">
-          <View style={styles.reticle} />
-        </View>
       ) : null}
 
-      {permission?.granted ? (
-        <View style={[styles.title, { top: insets.top + T.titleTop }]} pointerEvents="none">
-          <Display size="xs" style={styles.centered}>
-            Scan the host&rsquo;s <Em>QR code.</Em>
-          </Display>
-        </View>
-      ) : null}
+      {granted ? (
+        <>
+          {/* The brackets, a little outside the window's edge. */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.brackets,
+              {
+                left: left - T.bracket.outset,
+                top: top - T.bracket.outset,
+                width: outer,
+                height: outer,
+              },
+              bracketsStyle,
+            ]}>
+            <View style={[styles.bracket, styles.topLeft]} />
+            <View style={[styles.bracket, styles.topRight]} />
+            <View style={[styles.bracket, styles.bottomLeft]} />
+            <View style={[styles.bracket, styles.bottomRight]} />
 
-      <View style={[styles.hintWrap, { bottom: insets.bottom + T.hintBottom }]}>
-        <Glass radius={T.hintRadius} weight="bar" style={styles.hint}>
-          <Feather name="link" size={T.hintIcon} color={Colors.text} />
-          <Body small color={Colors.text} style={styles.hintText}>
-            Got a link instead? Just tap it in your messages &mdash; it opens LEFT.
-          </Body>
-        </Glass>
-      </View>
+            {/* Glass never fades itself: the wrapper does. */}
+            <Animated.View style={badgeStyle} accessibilityLiveRegion="polite">
+              {found ? (
+                <Glass radius={T.found.size / 2} style={styles.badge}>
+                  <Feather
+                    name="check"
+                    size={T.found.icon}
+                    color={Colors.text}
+                    accessibilityLabel={t('guest.scanFound')}
+                  />
+                </Glass>
+              ) : null}
+            </Animated.View>
+          </Animated.View>
+
+          <View
+            style={[styles.title, { bottom: height - top + T.titleGap }]}
+            pointerEvents="none">
+            <Display size="sm" style={styles.centered}>
+              {em(t('guest.scanHeadline'))}
+            </Display>
+          </View>
+
+          <View style={[styles.torch, { top: top + size + T.torchGap }]} pointerEvents="box-none">
+            <GlassButton
+              icon={torch ? 'zap' : 'zap-off'}
+              accessibilityLabel={t(torch ? 'guest.scanTorchOff' : 'guest.scanTorchOn')}
+              onPress={() => {
+                haptic.select();
+                setTorch((on) => !on);
+              }}
+            />
+          </View>
+        </>
+      ) : null}
 
       <View style={[styles.close, { top: insets.top + Spacing.sm }]}>
-        <GlassButton icon="x" accessibilityLabel="Close the scanner" onPress={onClose} />
+        <GlassButton icon="x" accessibilityLabel={t('guest.scanClose')} onPress={onClose} />
       </View>
     </View>
   );
 }
+
+const corner = {
+  position: 'absolute',
+  width: T.bracket.length,
+  height: T.bracket.length,
+  borderColor: T.bracket.color,
+} as const;
 
 const styles = StyleSheet.create({
   // Transparent: the screen below shows through until the camera is ready.
@@ -148,17 +275,49 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.screenX,
     gap: Spacing.md,
   },
-  reticleLayer: {
-    ...StyleSheet.absoluteFill,
+  dim: {
+    position: 'absolute',
+    borderColor: T.window.dim,
+  },
+  brackets: {
+    position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  reticle: {
-    width: '62%',
-    aspectRatio: 1,
-    borderRadius: Radii.sheet,
-    borderWidth: 1,
-    borderColor: Colors.hairlineStrong,
+  bracket: corner,
+  topLeft: {
+    top: 0,
+    left: 0,
+    borderTopWidth: T.bracket.width,
+    borderLeftWidth: T.bracket.width,
+    borderTopLeftRadius: T.window.radius + T.bracket.outset,
+  },
+  topRight: {
+    top: 0,
+    right: 0,
+    borderTopWidth: T.bracket.width,
+    borderRightWidth: T.bracket.width,
+    borderTopRightRadius: T.window.radius + T.bracket.outset,
+  },
+  bottomLeft: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: T.bracket.width,
+    borderLeftWidth: T.bracket.width,
+    borderBottomLeftRadius: T.window.radius + T.bracket.outset,
+  },
+  bottomRight: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: T.bracket.width,
+    borderRightWidth: T.bracket.width,
+    borderBottomRightRadius: T.window.radius + T.bracket.outset,
+  },
+  badge: {
+    width: T.found.size,
+    height: T.found.size,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   close: {
     position: 'absolute',
@@ -172,19 +331,10 @@ const styles = StyleSheet.create({
   centered: {
     textAlign: 'center',
   },
-  hintWrap: {
+  torch: {
     position: 'absolute',
-    left: Spacing.screenX,
-    right: Spacing.screenX,
-  },
-  hint: {
-    flexDirection: 'row',
+    left: 0,
+    right: 0,
     alignItems: 'center',
-    gap: T.hintGap,
-    paddingHorizontal: T.hintPaddingX,
-    paddingVertical: T.hintPaddingY,
-  },
-  hintText: {
-    flex: 1,
   },
 });

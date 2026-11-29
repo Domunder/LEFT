@@ -15,18 +15,26 @@
  * The price is on the button that charges it; under the choices a paid event
  * says only "No subscription." (the user's call, 2026-11-15).
  *
- * **Missions (2026-11-17)** sit under both answers as an optional third one:
- * a switch, off by default, and when on "Missions per guest" 1 · 2 · 3
- * (`MissionsSetup`). They are free — `tierFor()` never sees them, so the price
- * on the button cannot move when the switch does. The server seeds the list
- * from the event type; the host edits it before the start, not here.
+ * **Rebuilt for 1.3.0 (2026-11-28, the plan's step 4):**
+ *  - The group is one segment bar with a sliding thumb (`GroupSegments`),
+ *    and what that group costs stands beside "Up to N people" — "Free" or the
+ *    tier's price. This puts the price in a second place besides the button,
+ *    against the 2026-11-15 call above; flagged to the user.
+ *  - The roll is chosen under a close-up of the top of an iPhone (`PhoneFrame`
+ *    + `CameraMock`, cut off below the counter — the user, 2026-11-28, from
+ *    a reference; it stood small beside the cards before): the event's
+ *    picture, its name and 13's own counter, which rolls to the picked
+ *    number. The six rolls are one row under it.
+ *  - After the event exists the host lands on 10 with the QR sheet open
+ *    (`invite-sheet`; 2026-11-28, the user — "Your film is ready" and the
+ *    full-screen 09 are gone).
+ *
+ * **Missions are not asked here** (2026-11-28, the user; a switch stood under
+ * the roll since 2026-11-17). An event is created with missions off, and the
+ * host switches them on and plans them from 10's Missions row before the start.
  *
  * Deviations from the prototype (which drew a film-length dial here, for video):
  *  - The roll row replaces the dial and its legend.
- *  - The Missions section is not in the prototype at all (see above). Turning
- *    it on grows the centred content, so every section moves on a layout
- *    spring rather than jumping, and the page scrolls the new row into view
- *    when it no longer fits.
  *  - The artboard pads this screen to 24px; it keeps the flow's standard 28.
  *  - The CTA carries no arrow icon, unlike 02/03/04.
  *
@@ -34,47 +42,62 @@
  * it can travel between screens. `useGlow` just claims this screen's position.
  */
 
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, type ScrollViewInstance } from 'react-native';
-import Animated, { Easing, FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { useState } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
-import { GroupSizeRow } from '@/components/ui/group-size-row';
-import { MissionsSetup } from '@/components/ui/missions-setup';
+import { CreatingOverlay } from '@/components/ui/creating-overlay';
+import { CameraMock } from '@/components/ui/camera-mock';
+import { GroupSegments } from '@/components/ui/group-segments';
+import { PhoneFrame } from '@/components/ui/phone-frame';
 import { PillButton } from '@/components/ui/pill-button';
 import { RollChoices } from '@/components/ui/roll-choices';
+import { Rise } from '@/components/ui/rise';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import { Body, Caption, Display, Em, Label } from '@/components/ui/typography';
+import { em } from '@/components/ui/rich';
+import { Body, Caption, Display, Label } from '@/components/ui/typography';
+import { DEFAULT_LOOK } from '@/constants/looks';
 import {
   Colors,
   GroupRow,
+  GroupSegments as SegmentTokens,
   LengthChoice,
-  MissionsSetup as MissionsTokens,
   Motion,
+  RollSetup,
   Spacing,
   Springs,
+  Creating,
 } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { useEventCreation, type CreationPhase } from '@/hooks/use-event-creation';
-import { applyCover } from '@/lib/event-cover';
+import { t } from '@/i18n';
+import { setEventReveal, setEventStart } from '@/lib/events';
+import { applyCover, choiceSource, DEFAULT_COVER } from '@/lib/event-cover';
 import { draftToCreateEventInput, useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
-import { DEFAULT_GROUP_SIZE, DEFAULT_ROLL_SIZE, type RollSize } from '@/lib/roll';
-import { ctaLabel, tierFor, type EventTier } from '@/lib/tiers';
+import { DEFAULT_GROUP_SIZE, DEFAULT_ROLL_SIZE, rollWords, type RollSize } from '@/lib/roll';
+import { messageFor } from '@/lib/auth-errors';
+import { changeEventPlan, PurchaseCancelledError, type PlanChangePhase } from '@/lib/purchases';
+import { ctaLabel, tierFor, tierOfProduct, upgradeFor, type EventTier } from '@/lib/tiers';
+
+/** A start closer than this is "now": the host starts the event on 10. */
+const START_MARGIN_MS = 60_000;
 
 const EASING = Easing.bezier(...Motion.bezier).factory();
 
-/** The group question arrives after the headline, the roll trails it, missions last. */
-const ENTER_DELAY = { group: 120, roll: 180, missions: 240 } as const;
+/** The group question arrives after the headline, the roll trails it. */
+const ENTER_DELAY = { group: 120, roll: 180 } as const;
 
 function entering(delay: number) {
   return FadeInDown.duration(Motion.duration).easing(EASING).delay(delay);
 }
 
 /**
- * How the sections move when the content grows or shrinks (the missions count
- * row, the "No subscription." line). Critically damped, no overshoot; under
+ * How the sections move when the content grows or shrinks (the
+ * "No subscription." line). Critically damped, no overshoot; under
  * reduced motion Reanimated skips it and the sections simply take their place.
  */
 const LAYOUT = LinearTransition.springify(Springs.settle.duration).dampingRatio(
@@ -94,13 +117,13 @@ const LAYOUT = LinearTransition.springify(Springs.settle.duration).dampingRatio(
 function ctaFor(phase: CreationPhase['kind'], tier: EventTier | null): string {
   switch (phase) {
     case 'purchasing':
-      return 'Opening the store…';
+      return t('onboarding.ctaOpeningStore');
     case 'settling':
-      return 'Confirming your purchase…';
+      return t('onboarding.ctaConfirming');
     case 'creating':
-      return 'Working…';
+      return t('onboarding.ctaWorking');
     default:
-      return tier ? ctaLabel(tier) : 'Create event';
+      return tier ? ctaLabel(tier) : t('onboarding.ctaCreate');
   }
 }
 
@@ -109,7 +132,7 @@ export default function GroupSizeScreen() {
   const { draft, patch, reset } = useOnboarding();
   const creation = useEventCreation();
   useGlow('groupSize');
-  useStep(5);
+  useStep(6);
 
   // Preseeded like 02/03/04, so there is no empty state and the CTA is never
   // disabled. Returning to this screen restores the earlier choices.
@@ -120,54 +143,73 @@ export default function GroupSizeScreen() {
     draft.rollSize === undefined ? DEFAULT_ROLL_SIZE : draft.rollSize
   );
 
-  // Null (and an unanswered draft) is "missions off", the default.
-  const [missionsPerGuest, setMissionsPerGuest] = useState<number | null>(
-    draft.missionsPerGuest ?? null
-  );
+  // What the mock camera shows, held from the first render: the draft is reset
+  // after the create, and the camera behind the sheet must not change with it.
+  const [scene] = useState(() => ({
+    look: draft.look ?? DEFAULT_LOOK,
+    source: choiceSource(draft.cover ?? DEFAULT_COVER),
+    name: draft.filmName?.trim() || t('onboarding.inviteNameFallback'),
+  }));
 
-  // A mirror of the server's rule, for the copy and the button only. Missions
-  // are free, so they are deliberately not an input here.
+  /** The event exists and this screen is on its way out: no second create. */
+  const [created, setCreated] = useState(false);
+  /** The event exists and its last settings are being written. */
+  const [finishing, setFinishing] = useState(false);
+
+  // A mirror of the server's rule, for the copy and the button only.
   const tier = tierFor(groupSize, rollSize);
 
-  const scroll = useRef<ScrollViewInstance>(null);
-  // Set when the switch turns on, so the grown content is scrolled to once.
-  const revealMissions = useRef(false);
+  /*
+    Editing an existing event (`lib/event-edit.ts`): the same two questions,
+    saved with `changeEventPlan()`. What the event has not paid for yet costs
+    the difference, named on the button.
+  */
+  const edit = draft.edit ?? null;
+  const [planPhase, setPlanPhase] = useState<PlanChangePhase | 'idle' | null>(null);
+  const upgrade = edit && tier ? upgradeFor(tierOfProduct(edit.unlockedProductId), tier) : null;
+
+  async function savePlan() {
+    if (!edit || planPhase !== null) return;
+    setPlanPhase('idle');
+    try {
+      await changeEventPlan(edit.eventId, { maxMembers: groupSize, rollSize }, setPlanPhase);
+      haptic.success();
+      router.back();
+    } catch (e) {
+      // A dismissed store sheet is not an error: back to the choices.
+      if (!(e instanceof PurchaseCancelledError)) creation.fail(messageFor(e));
+      setPlanPhase(null);
+    }
+  }
+
+  const { width: windowWidth } = useWindowDimensions();
+  const phoneWidth = Math.min(
+    RollSetup.phoneMaxWidth,
+    windowWidth - 2 * Spacing.screenX - 2 * RollSetup.phoneInset
+  );
 
   function selectGroup(next: number) {
     if (next === groupSize) return;
     // Web has no haptics engine; calling through is a no-op but noisy in logs.
-    void Haptics.selectionAsync();
+    haptic.select();
     setGroupSize(next);
   }
 
   function selectRoll(next: RollSize) {
     if (next === rollSize) return;
-    void Haptics.selectionAsync();
+    haptic.select();
     setRollSize(next);
-  }
-
-  function selectMissions(next: number | null) {
-    if (next === missionsPerGuest) return;
-    void Haptics.selectionAsync();
-    if (missionsPerGuest === null && next !== null) revealMissions.current = true;
-    setMissionsPerGuest(next);
-  }
-
-  /*
-    On a short screen (or large text) the count row turns up below the fold;
-    bring it into view once, after the content has grown. A no-op when
-    everything already fits.
-  */
-  function handleContentSize() {
-    if (!revealMissions.current) return;
-    revealMissions.current = false;
-    scroll.current?.scrollToEnd({ animated: true });
   }
 
   async function handleContinue() {
     if (creation.busy) return;
+    if (edit) {
+      void savePlan();
+      return;
+    }
 
-    const chosen = { maxMembers: groupSize, rollSize, missionsPerGuest };
+    // Missions start off; the host turns them on from 10.
+    const chosen = { maxMembers: groupSize, rollSize, missionsPerGuest: null };
     patch(chosen);
 
     /*
@@ -187,8 +229,8 @@ export default function GroupSizeScreen() {
       */
       creation.fail(
         narrowed.problem === 'ended'
-          ? 'That end time has passed. Pick a new one.'
-          : 'Something is missing. Go back and fill it in.',
+          ? t('onboarding.errorEndPassed')
+          : t('onboarding.errorIncomplete'),
         narrowed.problem === 'ended' ? 'ending' : undefined
       );
       return;
@@ -199,24 +241,46 @@ export default function GroupSizeScreen() {
       whole sequence — the store sheet, the settle backoff, and the receipt held
       across a retry so a second attempt never charges twice.
     */
+    const began = Date.now();
     const event = await creation.submit(narrowed.input);
     // Null means the hook's phase now explains why — including a cancelled sheet,
     // which returns to idle and says nothing.
     if (!event) return;
+    setFinishing(true);
 
     // The event image (2026-11-21). Best effort: a failed upload must not
     // strand a created, possibly paid, event on this screen — the stock
     // fallback shows instead, and the host's choice is only lost on this try.
     if (draft.cover) await applyCover(event.id, draft.cover).catch(() => undefined);
 
+    // When the photos show (1.3.0). Best effort too: if it fails the event keeps
+    // the default — hidden until the end — which never shows more than chosen.
+    if (draft.reveal && draft.reveal.mode !== 'end') {
+      await setEventReveal(event.id, draft.reveal).catch(() => undefined);
+    }
+
+    // The automatic start (2026-11-28). Best effort: without it the host starts
+    // the event by hand, as before. A start that is already here is not sent —
+    // the server refuses a time that is not in the future.
+    if (draft.startsAt && draft.startsAt.getTime() > Date.now() + START_MARGIN_MS) {
+      await setEventStart(event.id, draft.startsAt).catch(() => undefined);
+    }
+
     // Load-bearing: the draft outlives this group, so without it the next event
     // starts prefilled with this one's answers.
     reset();
 
-    // Straight to the QR, missions on or not (2026-11-19, the user): the host
-    // plans them from 10's Missions row while guests join, until the start.
-    // 09 reads `eventId`; it falls back to the newest event only when missing.
-    router.replace({ pathname: '/(host)/invite', params: { eventId: event.id } });
+    // "… is ready", for a moment (2026-11-29, the user: an animation, not a
+    // loading screen). The words before it are never a flash either.
+    const short = Creating.minWorkingMs - (Date.now() - began);
+    if (short > 0) await new Promise((resolve) => setTimeout(resolve, short));
+    setCreated(true);
+    haptic.success();
+    await new Promise((resolve) => setTimeout(resolve, Creating.readyHoldMs));
+
+    // On to Your group with the QR sheet open over it (2026-11-28, the user;
+    // "Your film is ready" and the full-screen 09 stood here before).
+    router.replace({ pathname: '/(host)/group', params: { eventId: event.id, invite: '1' } });
   }
 
   return (
@@ -227,14 +291,15 @@ export default function GroupSizeScreen() {
         No eyebrow label, as on 04 — the artboard goes straight from the back
         button to the headline and lets the subcopy do that work.
       */}
-      <Display size="sm" style={styles.headline}>
-        How many people{'\n'}
-        <Em>for your event?</Em>
-      </Display>
+      <Rise>
+        <Display size="md" style={styles.headline}>
+          {em(t('onboarding.groupHeadline'))}
+        </Display>
 
-      <Body small style={styles.subcopy}>
-        Everyone gets their own roll of film.
-      </Body>
+        <Body small style={styles.subcopy}>
+          {t('onboarding.groupSubcopy')}
+        </Body>
+      </Rise>
 
       {/*
         The densest screen in the flow, so the middle scrolls on a short device
@@ -246,46 +311,72 @@ export default function GroupSizeScreen() {
         screenful below the last row.
       */}
       <ScrollView
-        ref={scroll}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         bounces={false}
-        onContentSizeChange={handleContentSize}
         // Nothing here scrolls sideways; without this web lets a stray overflowing
         // child pan the whole view.
         horizontal={false}>
         <Animated.View entering={entering(ENTER_DELAY.group)} layout={LAYOUT}>
-          <Text style={styles.answer}>Up to {groupSize} people</Text>
+          <View style={styles.answerRow}>
+            <Text style={styles.answer}>{t('onboarding.groupUpTo', { count: groupSize })}</Text>
+            {/* Keyed, so a changed price fades in instead of swapping. */}
+            <Animated.Text
+              key={tier?.price ?? 'free'}
+              entering={FadeIn.duration(Motion.duration)}
+              style={[styles.priceTag, !tier && styles.priceFree]}>
+              {edit
+                ? upgrade
+                  ? `+ ${upgrade.price}`
+                  : ''
+                : tier
+                  ? tier.price
+                  : t('onboarding.priceFree')}
+            </Animated.Text>
+          </View>
 
-          <GroupSizeRow value={groupSize} onChange={selectGroup} />
+          <GroupSegments value={groupSize} onChange={selectGroup} />
         </Animated.View>
 
         <Animated.View layout={LAYOUT} style={styles.divider} />
 
         <Animated.View entering={entering(ENTER_DELAY.roll)} layout={LAYOUT}>
           <Label small style={styles.sectionLabel}>
-            Shots per person
+            {t('onboarding.rollLabel')}
           </Label>
 
-          <RollChoices value={rollSize} onChange={selectRoll} />
-
           {/*
-            Only when the event costs something, and only this: the price itself
-            is on the button (the user's call, 2026-11-15). A free event says
-            nothing here.
+            A close-up of the top of the phone: the event's picture, its name
+            and the counter guests will read. Picking a roll rolls the digits.
           */}
+          <View style={[styles.closeUp, { height: Math.round(phoneWidth * RollSetup.windowShare) }]}>
+            <PhoneFrame width={phoneWidth}>
+              <CameraMock
+                look={scene.look}
+                source={scene.source}
+                name={scene.name}
+                rollSize={rollSize}
+              />
+            </PhoneFrame>
+            <LinearGradient
+              colors={RollSetup.fade}
+              style={styles.closeUpFade}
+              pointerEvents="none"
+            />
+          </View>
+
+          <RollChoices value={rollSize} onChange={selectRoll} style={styles.rollChoices} />
+
+          <Body small color={Colors.textDim} style={styles.rollSummary}>
+            {rollWords(rollSize)}
+          </Body>
+          {/* Only when the event costs something. A free event says nothing here. */}
           {tier ? (
             <Caption color={Colors.textFaint} style={styles.price}>
-              No subscription.
+              {t('onboarding.noSubscription')}
             </Caption>
           ) : null}
-        </Animated.View>
-
-        <Animated.View layout={LAYOUT} style={[styles.divider, styles.missionsDivider]} />
-
-        <Animated.View entering={entering(ENTER_DELAY.missions)} layout={LAYOUT}>
-          <MissionsSetup value={missionsPerGuest} onChange={selectMissions} />
         </Animated.View>
       </ScrollView>
 
@@ -296,7 +387,7 @@ export default function GroupSizeScreen() {
           </Caption>
           {creation.phase.recover === 'ending' && (
             <PillButton
-              label="Change ending time"
+              label={t('onboarding.changeEnding')}
               variant="secondary"
               onPress={() => router.replace('/(onboarding)/ending')}
               style={styles.recoverCta}
@@ -306,11 +397,40 @@ export default function GroupSizeScreen() {
       )}
 
       <PillButton
-        label={ctaFor(creation.phase.kind, tier)}
+        label={
+          edit
+            ? planPhase === 'purchasing'
+              ? t('onboarding.ctaOpeningStore')
+              : planPhase === 'settling'
+                ? t('onboarding.ctaConfirming')
+                : planPhase !== null
+                  ? t('onboarding.ctaWorking')
+                  : upgrade
+                    ? t('host.settingsPlanUpgrade', { price: upgrade.price })
+                    : t('common.save')
+            : ctaFor(creation.phase.kind, tier)
+        }
         onPress={() => void handleContinue()}
-        disabled={creation.busy}
+        disabled={creation.busy || created || planPhase !== null}
         style={styles.cta}
       />
+
+      {/* Over everything, safe areas included, while the event is made. */}
+      {edit ? null : (
+        <CreatingOverlay
+          state={
+            created
+              ? 'ready'
+              : finishing ||
+                  creation.phase.kind === 'creating' ||
+                  creation.phase.kind === 'settling'
+                ? 'working'
+                : null
+          }
+          name={scene.name}
+          source={scene.source}
+        />
+      )}
     </Screen>
   );
 }
@@ -320,9 +440,11 @@ const styles = StyleSheet.create({
     marginBottom: GroupRow.headerGap,
   },
   headline: {
+    textAlign: 'center',
     marginBottom: GroupRow.headlineGap,
   },
   subcopy: {
+    textAlign: 'center',
     marginBottom: GroupRow.subcopyGap,
   },
   scroll: {
@@ -332,10 +454,42 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
   },
+  answerRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginBottom: SegmentTokens.headingGap,
+  },
   answer: {
     ...Typography.groupHeading,
     color: Colors.text,
-    marginBottom: GroupRow.headingGap,
+  },
+  priceTag: {
+    ...Typography.numeric,
+    fontSize: SegmentTokens.priceSize,
+    color: Colors.text,
+  },
+  priceFree: {
+    color: Colors.textDim,
+  },
+  // Only the top of the phone: the rest is cut off and fades into the page.
+  closeUp: {
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  closeUpFade: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: RollSetup.fadeHeight,
+  },
+  rollChoices: {
+    marginTop: RollSetup.choicesTop,
+  },
+  rollSummary: {
+    textAlign: 'center',
+    marginTop: RollSetup.summaryGap,
   },
   divider: {
     height: 1,
@@ -343,16 +497,12 @@ const styles = StyleSheet.create({
     marginTop: GroupRow.bottomGap,
     marginBottom: GroupRow.dividerGap,
   },
-  missionsDivider: {
-    marginTop: MissionsTokens.dividerTop,
-    marginBottom: MissionsTokens.dividerBottom,
-  },
   sectionLabel: {
     marginBottom: LengthChoice.labelGap,
   },
   price: {
     textAlign: 'center',
-    marginTop: LengthChoice.footnoteGap,
+    marginTop: RollSetup.footnoteGap,
   },
   cta: {
     marginTop: Spacing.lg,

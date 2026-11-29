@@ -1,0 +1,53 @@
+import type { settings as source } from '../en/settings';
+import type { Translation } from '../types';
+
+export const settings: Translation<typeof source> = {
+  title: 'Impostazioni',
+  guestDetail: 'Accesso non effettuato: i tuoi momenti sono legati a questo telefono.',
+  notSignedIn: 'Non hai effettuato l’accesso.',
+  language: 'Lingua',
+  languageRow: 'Lingua dell’app',
+  languageSystem: 'Come il telefono',
+  notifications: 'Notifiche',
+  notifyDeveloped: 'Foto sviluppate',
+  notifyDevelopedA11y: 'Avvisami quando le foto di un evento sono sviluppate',
+  notifyReminder: 'Promemoria prima della fine',
+  notifyReminderA11y: 'Ricordamelo circa un’ora prima della fine di un evento',
+  notifyJoins: 'Nuovi invitati',
+  notifyJoinsA11y: 'Avvisami quando qualcuno si unisce a un mio evento',
+  pushOffTitle: 'Le notifiche sono disattivate',
+  pushOffBody: 'Attivale in Impostazioni.',
+  privacy: 'Privacy',
+  shareUsage: 'Condividi dati di utilizzo',
+  shareUsageA11y: 'Condividi statistiche di utilizzo anonime e segnalazioni di errori',
+  account: 'Account',
+  terms: 'Termini di servizio',
+  privacyPolicy: 'Informativa sulla privacy',
+  restore: 'Ripristina acquisti',
+  restoring: 'Ripristino…',
+  logOut: 'Esci',
+  deleteAccount: 'Elimina account',
+  purchasesNeedApp: 'Gli acquisti richiedono l’app completa.',
+  purchasesNeedAppBody: 'È un limite della build di sviluppo, non un errore.',
+  signInToRestore: 'Accedi per ripristinare gli acquisti.',
+  restored: { one: '{count} acquisto ripristinato.', other: '{count} acquisti ripristinati.' },
+  restoredBody: 'Sono pronti per il tuo prossimo evento.',
+  nothingToRestore: 'Niente da ripristinare.',
+  restoreFailed: 'Impossibile ripristinare gli acquisti.',
+  logOutTitle: 'Uscire?',
+  logOutGuestBody: 'Sei un ospite, quindi non c’è un account. Perderai l’accesso ai tuoi momenti e alle tue foto.',
+  logOutBody: 'Puoi accedere di nuovo in qualsiasi momento.',
+  logOutFailed: 'Impossibile uscire',
+
+  // 1.3.0 · contact
+  contactSupport: 'Contatta il supporto',
+  /** The card with the stars and the support row. */
+  help: 'Aiuto e feedback',
+  rate: 'Valuta LEFT',
+  rateStars: { one: '{count} stella', other: '{count} stelle' },
+  contactAddress: 'Scrivi a {email}.',
+  // 1.3.0 · changing your name (name-sheet)
+  nameTitle: "Il tuo nome",
+  nameHint: "Lo vedono tutti nei tuoi momenti, anche in quelli in cui sei già.",
+  nameEditA11y: "Cambia il tuo nome, {name}",
+};

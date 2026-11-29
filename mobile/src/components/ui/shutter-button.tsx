@@ -10,11 +10,12 @@
  * not wait for a React render on the app's busiest screen.
  */
 
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/lib/haptics';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Camera } from '@/constants/theme';
+import { t } from '@/i18n';
 
 const T = Camera.shutter;
 
@@ -32,14 +33,14 @@ export function ShutterButton({ onFire, disabled = false }: ShutterButtonProps) 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Take photo"
+      accessibilityLabel={t('camera.takePhoto')}
       accessibilityState={{ disabled }}
       disabled={disabled}
       // Generous: a shutter pressed at arm's length is rarely hit dead centre.
       hitSlop={12}
       onPressIn={() => {
         scale.value = withSpring(T.pressedScale, T.pressSpring);
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        haptic.press();
       }}
       onPressOut={() => {
         scale.value = withSpring(1, T.pressSpring);

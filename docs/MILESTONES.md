@@ -473,6 +473,111 @@ zu ändern — die Stelle steht jeweils dabei.
     neuen Functions kennt (habe ich nicht selbst gemacht, um deinen Stack
     nicht anzufassen). `db:reset` war nicht nötig und wurde nicht ausgeführt.
 
+## Version 1.3.0 · „Premium" (geplant 28.11.2026, noch nichts gebaut)
+
+Quelle: Analyse von 27 Screenshots der Konkurrenz-App once.film
+(`Personas - marketing/once/`). Übernommen werden Ideen und Abläufe, **nicht**
+deren Bilder, Texte oder Look — alles wird in LEFTs eigener Sprache gebaut.
+Reihenfolge: erst lokal vollständig, dann Staging, dann Produktion.
+
+Entschieden (Nutzer, 28.11.2026):
+
+- **Sprachen:** EN, DE, FR, ES, IT; Standard = Sprache des Telefons, in den
+  Einstellungen umstellbar. **Nur die App** — Web-Kamera, App Clip, Push und
+  Rechtstexte bleiben vorerst englisch.
+- **Reveal:** alle drei Modi — während des Events sichtbar · am Ende ·
+  mit Verzögerung nach dem Ende (± Stunden). Bricht „nichts sichtbar bis zum
+  Ende" als festes Versprechen: es wird zur Voreinstellung.
+- **Gästebuch** (Polaroid-Selfie + Notiz, Live-Wand per Link) kommt in diese
+  Version.
+- **Event-Bild:** nur noch ein Standardbild; der Host lädt sein eigenes hoch.
+  Die sechs Stock-Bilder entfallen als Auswahl.
+
+Nachtrag (Nutzer, 28.11.2026): **nicht 1:1 kopieren** — ähnliche Funktionen,
+und nur die, die zu LEFT passen. Was das für einen Schritt heisst, wird beim
+Schritt entschieden und gemeldet (offen v. a.: „während des Events sichtbar"
+bei Schritt 5, die Form des Gästebuchs bei Schritt 9).
+
+Schritte (jeder für sich fertig, typecheck + lint sauber):
+
+1. **Fundament: Haptik, Bewegung, Übergänge (gebaut 28.11.2026, nie auf einem Gerät).** Ein `lib/haptics.ts` (Auswahl,
+   Bestätigung, Schritt) statt verstreuter Aufrufe; Haptik auf jeder Auswahl
+   (Preisstufe, Rolle, Look, Schalter). `RollCounter` als Ziffernrad überall,
+   wo eine Zahl sich ändert. Stack-Übergänge im Onboarding und zwischen
+   Screens überarbeitet (Feder, Tiefe, reduzierte Bewegung = Überblendung).
+   Nur JS.
+2. **Sprache.** i18n-Schicht, alle Texte der App herausgezogen, fünf
+   Sprachen, Einstellung „Language" auf 20. **Gebaut 28.11.2026** (543
+   Schlüssel, typecheck + lint sauber, nie auf einem Gerät): ohne
+   `expo-localization`, die Sprache des Telefons kommt aus `Intl` — kein
+   neuer Build nötig.
+3. **Einladungskarte gestalten** (ersetzt 03.1): iPhone-Mock, der zeigt, was
+   der Gast auf 11 sieht (Bild, „Invited by …", Name, Dauer, Rolle), „Bild
+   ändern", „Vorschau". 11 wird entsprechend zur Karte mit dem Event-Bild.
+   **Gebaut 28.11.2026** (typecheck + lint sauber, Server lokal per SQL
+   geprüft, nie auf einem Gerät): Reihenfolge jetzt Event → Look → Ende →
+   Einladung → Gruppe, damit die Karte das echte Ende zeigt (die Rolle fehlt
+   dort noch, sie wird erst danach gewählt). Der Rahmen ist der der Website
+   (Mockify, iPhone 17 Pro). Die sechs Stock-Bilder sind aus der Auswahl
+   verschwunden; alte Events behalten ihres. Neu auf dem Server:
+   `invite_preview()` — wer den Link hat, liest Name, Host, Bild, Ende und
+   Rolle schon vor dem Beitritt. **Noch nicht auf Staging.** Web-Kamera und
+   App Clip zeigen die Karte noch nicht.
+4. **05.1 neu:** Gruppengröße als Segmentleiste mit Preis, Rolle mit
+   Mock-Kamera, deren Zähler sich dreht; danach ein „Dein Film ist
+   bereit"-Sheet mit der Karte.
+   **Gebaut 28.11.2026** (typecheck + lint sauber, nie auf einem Gerät):
+   `GroupSegments` (ein Balken, der helle Daumen gleitet per Feder), daneben
+   „Free" bzw. der Preis der Stufe — der Preis steht damit an zwei Stellen
+   (auch auf dem Button), entgegen der Entscheidung vom 15.11. Die Rolle
+   steht neben LEFTs Kamera im iPhone-Rahmen (`CameraMock`), deren Zähler
+   der echte `RollCounter` ist und zur gewählten Zahl rollt. Nach dem
+   Erstellen: `FilmReadySheet` mit der Einladung, weiter zu 09.
+   *(Schritt 5 gebaut 28.11.2026, siehe „Reveal modes" in CLAUDE.md: alle
+   drei Modi, Server lokal per SQL geprüft, App typecheck + lint sauber,
+   Web-Kamera wartet auf den verzögerten Reveal, App Clip noch nicht
+   angepasst, nichts auf Staging, nie auf einem Gerät.)*
+5. **Reveal-Zeitpunkt** (neuer Onboarding-Schritt mit Live-Vorschau: scharf /
+   verschwommen mit Datum). Server: `events.reveal_mode`, `reveal_delay`,
+   `is_event_developed()` und RLS angepasst, Web-Kamera und Clip lesen
+   dieselbe Funktion.
+6. **Landing neu:** die App zeigt sich selbst — geneigter Telefon-Mock mit
+   laufenden Moments, statt Diashow. Startanimation des Logos optional, zuletzt.
+   **Gebaut 28.11.2026** (typecheck + lint sauber, nie auf einem Gerät):
+   `LandingShowcase` — im geneigten, schwebenden iPhone-Rahmen läuft LEFT in
+   einer Schleife von ~10 s: Kamera (Zähler 24 → 20, Auslöser blitzt),
+   Entwicklung (verschwommene Abzüge, Countdown), Reveal (Abzüge werden
+   nacheinander scharf). Dunkle Seite mit Glow statt Diashow; die
+   Auth-Screens behalten die Diashow. Logo-Startanimation: nicht gebaut.
+   **Am selben Tag ersetzt (der User):** `LandingPhone` — nur ein Teil des
+   iPhones, das beim Öffnen von unten hereinfährt und hinter dem Text
+   ausläuft; darin die Kamera über einem Winterbild (Unsplash), ringsum
+   graue Suchermarken. Keine Schleife mehr. Nie auf einem Gerät.
+7. **Event-Einstellungen** als ein Sheet für den Host: Name, Ende
+   (verlängern/verkürzen), Bild, Reveal. Ersetzt das Menü mit Rename / Change
+   image. Look bleibt nach dem Start fest (ist ins JPEG gebacken).
+   **Gebaut 2026-11-28** (`(modals)/event-settings`, `set_event_end()`):
+   Ende in Schritten (−1 h, +1 h, +1 Tag) statt Rädern; Reveal nur vor dem
+   Start änderbar. Lokal per SQL geprüft, nie auf einem Gerät, Migration nur
+   lokal.
+8. **Kamera-Details:** Zähler als Ziffernrad, das letzte Foto fliegt in die
+   Kachel, „3 photos uploading"-Hinweis.
+   **Gebaut 2026-11-28** (`roll-counter.tsx`, `shot-flight.tsx`, Kamera):
+   nur JS, nie auf einem Gerät gesehen.
+9. **Gästebuch:** Tab im Album, quadratische Selfie-Kamera, Polaroid kommt aus
+   dem Schlitz, Notiz (150 Zeichen), Live-Wand unter `leftmoment.com/wall/…`.
+   Neue Tabelle + Storage-Regeln, Meldung/Löschen wie bei Fotos.
+   **Gebaut 2026-11-28, ohne die Web-Wand** (folgt als eigener Schritt):
+   Polaroid per Selfie-Kamera, Foto vom Handy oder nur Notiz; sofort für alle
+   sichtbar; 3 pro Gast; Host-Schalter (Standard an); eigener Screen hinter
+   einem Knopf im Album statt Tab. Dazu: Look „Original" statt Chrome und
+   „Contact support" in den Einstellungen. Lokal per SQL geprüft, nie auf
+   einem Gerät, Migrationen nur lokal.
+
+Bewusst **nicht** übernommen: Videos („Tapes"), E-Mail-Login, „Original" ohne
+Look: gebaut (ersetzt Chrome in der Auswahl), Rabattcodes (nicht geplant —
+der Nutzer, 2026-11-28), Link einfügen auf 08 (offen).
+
 ## Phase 2 (nach Launch)
 
 - Automatisch gelayoutete Fotobücher aus dem Album; Retro-Abzüge/Boxen.

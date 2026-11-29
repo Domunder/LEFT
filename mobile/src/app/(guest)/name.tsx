@@ -46,6 +46,13 @@
  *     have — silently;
  *   - anything else: logged, never in the way of joining.
  *
+ * **The invitation (1.3.0).** Above the name stands what the guest was invited
+ * to — the event image in the film's look, "Invited by …", the event's name,
+ * when it develops and the roll (`InviteHeader`, the same drawing the host
+ * designs). A non-member cannot read the event, so it comes from
+ * `invite_preview()`; if that fails (an older server, no network) the screen
+ * is the one below, without a picture. Not shown when changing a name.
+ *
  * **Back from 12** (`change=1`): a guest waiting for the start can come back
  * here to switch to or from a host's name. Their current name is chosen, a
  * back button returns without changes, and Continue goes back to 12. Once the
@@ -55,24 +62,32 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 import { CircleBackButton } from '@/components/ui/circle-back-button';
+import { InviteBackdrop, InviteHeader, InviteText } from '@/components/ui/invite-card';
 import { NamePicker } from '@/components/ui/name-picker';
 import { PillButton } from '@/components/ui/pill-button';
+import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
-import { Body, Caption, Display, Em, Label } from '@/components/ui/typography';
-import { Colors, Guest, MissionsJoin, Radii, Spacing } from '@/constants/theme';
+import { Body, Caption, Display, Label } from '@/components/ui/typography';
+import { Colors, Guest, InviteCard, MissionsJoin, Radii, Spacing } from '@/constants/theme';
 import { FontFamily } from '@/constants/typography';
+import { t } from '@/i18n';
 import { getSession, resolveDisplayName, setDisplayName, signInAnonymously } from '@/lib/auth';
 import { isDemoCode } from '@/lib/demo-code';
+import { useEventCover } from '@/lib/event-cover';
 import { joinEvent } from '@/lib/events';
+import { getInvitePreview, type InvitePreview } from '@/lib/invite-preview';
 import {
   claimName,
   listUnclaimedNames,
@@ -110,6 +125,12 @@ export default function GuestNameScreen() {
    * changed (join_event updates it), never just to retry the claim.
    */
   const joined = useRef<{ eventId: string; name: string } | null>(null);
+
+  /** What the invitation says; null until known, and for good if it cannot be read. */
+  const [invite, setInvite] = useState<InvitePreview | null>(null);
+  const cover = useEventCover(invite ? { id: invite.eventId, cover: invite.cover } : null);
+  const { height: windowHeight } = useWindowDimensions();
+  const scroll = useRef<ScrollViewInstance>(null);
 
   const hasNames = names.length > 0;
   const chosen = names.find((n) => n.id === chosenId) ?? null;
@@ -163,6 +184,19 @@ export default function GuestNameScreen() {
     const ready = signInAnonymously();
     signingIn.current = ready;
 
+    // The invitation's picture and text. Without it the screen asks for the
+    // name alone, as it always did.
+    if (!changing) {
+      ready
+        .then(() => getInvitePreview(code))
+        .then((preview) => {
+          if (!cancelled && preview) setInvite(preview);
+        })
+        .catch((e) => {
+          if (__DEV__) console.warn('[join] no invitation preview', e);
+        });
+    }
+
     async function load() {
       try {
         await ready;
@@ -177,7 +211,7 @@ export default function GuestNameScreen() {
         } else {
           setChosenId((current) => {
             if (current && !list.some((n) => n.id === current)) {
-              setError('Someone else just took that name. Pick another.');
+              setError(t('guest.nameTaken'));
               return null;
             }
             return current;
@@ -198,6 +232,22 @@ export default function GuestNameScreen() {
       clearInterval(timer);
     };
   }, [code, changing]);
+
+  // Under the picture the field sits low: bring it above the keyboard.
+  const showInvite = invite !== null && cover !== null && !changing;
+  /**
+   * The invitation as the whole screen: the picture behind everything, the
+   * text, the field and the button over its dark foot. Not above the host's
+   * list of names — a list scrolling over a picture cannot be read.
+   */
+  const full = showInvite && names.length === 0;
+  useEffect(() => {
+    if (!showInvite) return;
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      scroll.current?.scrollToEnd({ animated: true });
+    });
+    return () => sub.remove();
+  }, [showInvite]);
 
   const handleChoose = useCallback((person: MissionName) => {
     setChosenId(person.id);
@@ -256,7 +306,7 @@ export default function GuestNameScreen() {
           // Still a member. The name leaves the list; they choose again.
           const taken = chosenId;
           setChosenId(null);
-          setError('Someone else just took that name. Pick another.');
+          setError(t('guest.nameTaken'));
           setNames((current) => current.filter((n) => n.id !== taken));
           try {
             setNames(await listUnclaimedNames(code));
@@ -294,7 +344,7 @@ export default function GuestNameScreen() {
       <TextInput
         value={name}
         onChangeText={setName}
-        placeholder="Your name"
+        placeholder={t('guest.namePlaceholder')}
         placeholderTextColor={Colors.textGhost}
         selectionColor={Colors.text}
         maxLength={MAX_NAME_LENGTH}
@@ -308,13 +358,15 @@ export default function GuestNameScreen() {
         style={styles.input}
       />
       <Caption color={Guest.helper} style={styles.helper}>
-        This is how the group will see you during the event.
+        {t('guest.nameHelper')}
       </Caption>
     </View>
   );
 
   return (
     <Screen edges={['bottom']} style={styles.screen}>
+      {full ? <InviteBackdrop look={invite.look} source={cover} /> : null}
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -324,8 +376,13 @@ export default function GuestNameScreen() {
           the rows without first dismissing the keyboard.
         */}
         <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.content}
+          ref={scroll}
+          style={[styles.flex, showInvite && !full && styles.bleed]}
+          contentContainerStyle={[
+            styles.content,
+            showInvite && !full && styles.bleedContent,
+            full && styles.fullContent,
+          ]}
           alwaysBounceVertical={false}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
@@ -335,11 +392,43 @@ export default function GuestNameScreen() {
             </View>
           ) : null}
 
-          <Label style={styles.eyebrow}>{changing ? 'Your name' : 'Welcome'}</Label>
+          {full ? (
+            <InviteText
+              name={invite.name}
+              hostName={invite.hostName}
+              endsAt={invite.endsAt}
+              rollSize={invite.rollSize}
+              developed={invite.developed}
+              reveal={invite.reveal}
+              style={styles.inviteText}
+            />
+          ) : showInvite ? (
+            <>
+              {/* Full-bleed, from the screen's top edge; the page begins under it. */}
+              <InviteHeader
+                look={invite.look}
+                source={cover}
+                name={invite.name}
+                hostName={invite.hostName}
+                endsAt={invite.endsAt}
+                rollSize={invite.rollSize}
+                developed={invite.developed}
+                reveal={invite.reveal}
+                style={[styles.invite, { height: Math.round(windowHeight * InviteCard.joinShare) }]}
+              />
+              <Display size="md">{em(t('guest.nameHeadline'))}</Display>
+            </>
+          ) : (
+            <>
+              <Label style={styles.eyebrow}>
+                {changing ? t('guest.nameEyebrowChange') : t('guest.welcome')}
+              </Label>
 
-          <Display size="xxl" style={hasNames ? undefined : styles.headline}>
-            What should{'\n'}we <Em>call you?</Em>
-          </Display>
+              <Display size="xxl" style={hasNames ? undefined : styles.headline}>
+                {em(t('guest.nameHeadline'))}
+              </Display>
+            </>
+          )}
 
           {hasNames ? (
             <NamePicker
@@ -369,7 +458,7 @@ export default function GuestNameScreen() {
         </ScrollView>
 
         <PillButton
-          label={busy ? (changing ? 'Saving…' : 'Joining…') : 'Continue'}
+          label={busy ? (changing ? t('guest.saving') : t('guest.joining')) : t('common.continue')}
           disabled={!canContinue}
           onPress={() => void handleContinue()}
         />
@@ -389,17 +478,17 @@ function describeJoinError(e: unknown): string {
   const message = e instanceof Error ? e.message.toLowerCase() : '';
 
   if (message.includes('invalid invite code')) {
-    return "That invite code doesn't match an event. Ask the host for a fresh link or QR.";
+    return t('errors.joinInvalidCode');
   }
   if (message.includes('already ended')) {
-    return 'This event has already ended.';
+    return t('errors.joinEnded');
   }
   if (message.includes('anonymous') || message.includes('disabled')) {
     // Anonymous sign-ins not enabled in the Supabase dashboard — a setup problem,
     // not something the guest did.
-    return "Joining isn't available right now. Please try again shortly.";
+    return t('errors.joinUnavailable');
   }
-  return "Couldn't join the group. Check your connection and try again.";
+  return t('errors.joinFailed');
 }
 
 const styles = StyleSheet.create({
@@ -412,6 +501,28 @@ const styles = StyleSheet.create({
   },
   content: {
     flexGrow: 1,
+  },
+  // With the invitation the scroll view runs to the screen's top and side
+  // edges, so the picture can; the content takes the side inset back.
+  bleed: {
+    marginTop: -Guest.paddingTop,
+    marginHorizontal: -Spacing.screenX,
+  },
+  bleedContent: {
+    paddingHorizontal: Spacing.screenX,
+  },
+  // The invitation's text, the field and the error stand at the picture's foot.
+  fullContent: {
+    justifyContent: 'flex-end',
+  },
+  // The text block brings its own side inset; the screen already has one.
+  inviteText: {
+    paddingHorizontal: 0,
+    marginBottom: InviteCard.join.top,
+  },
+  invite: {
+    marginHorizontal: -Spacing.screenX,
+    marginBottom: InviteCard.join.top,
   },
   eyebrow: {
     marginBottom: Guest.eyebrowGap,

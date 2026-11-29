@@ -14,7 +14,9 @@
  *     own cards; `listPhotoMissions()` then returns only their own photos' tags.
  */
 
+import type { Event } from './events';
 import { getSupabase } from './supabase';
+import { t } from '@/i18n';
 import type { Database } from '@/types/database';
 
 type Tables = Database['public']['Tables'];
@@ -41,7 +43,7 @@ export const MAX_EVENT_MISSIONS = 200;
 /** Someone else already claimed that name. */
 export class MissionNameTakenError extends Error {
   constructor() {
-    super('Someone else is already using that name');
+    super(t('missions.nameTaken'));
     this.name = 'MissionNameTakenError';
   }
 }
@@ -49,7 +51,7 @@ export class MissionNameTakenError extends Error {
 /** The cards were dealt; the guest can no longer pick or change their name. */
 export class MissionsDealtError extends Error {
   constructor() {
-    super('Your missions were already dealt');
+    super(t('missions.alreadyDealt'));
     this.name = 'MissionsDealtError';
   }
 }
@@ -57,7 +59,7 @@ export class MissionsDealtError extends Error {
 /** The host's list is fixed once the event has started. */
 export class MissionsLockedError extends Error {
   constructor() {
-    super('The missions are fixed once the event has started');
+    super(t('missions.fixedOnceStarted'));
     this.name = 'MissionsLockedError';
   }
 }
@@ -164,6 +166,24 @@ export async function setMissionsPerGuest(
     p_per_guest: perGuest as number,
   });
   if (error) throw describeLocked(error);
+}
+
+/*
+  10 hands its event to the Missions screen as the row is tapped, so the
+  screen draws at once — the "Add photo missions" mock without a loading
+  line in front of it (2026-11-29, the user) — and reads the list behind it.
+  Taken once; only the host ever opens that screen from 10.
+*/
+let handed: { event: Event; userId: string } | null = null;
+
+export function handMissionsEvent(event: Event, userId: string): void {
+  handed = { event, userId };
+}
+
+export function takeMissionsEvent(eventId: string | undefined): { event: Event; userId: string } | null {
+  const found = handed && handed.event.id === eventId ? handed : null;
+  handed = null;
+  return found;
 }
 
 export type HostMissions = {

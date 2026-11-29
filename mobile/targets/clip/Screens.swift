@@ -73,38 +73,71 @@ struct NameScreen: View {
   private var finalName: String { hasNames && !model.typingName ? (chosen?.name ?? "") : trimmed }
   private var canContinue: Bool { model.namesLoaded && !finalName.isEmpty && !model.busy }
 
-  var body: some View {
-    VStack(spacing: 0) {
-      // Scrolls only when it has to: the names, large text, or the keyboard up.
-      ScrollView {
-        fields
-      }
-      .scrollBounceBehavior(.basedOnSize)
-      .scrollDismissesKeyboard(.never)
+  /// The invitation (1.3.0), when the server has one; never when changing a name.
+  private var invite: InvitePreview? { model.changingName ? nil : model.invite }
+  /// The picture is the whole screen and the invitation stands over its foot:
+  /// an invitation, and no list of names from the host.
+  private var fullInvite: Bool { invite != nil && model.namesLoaded && !hasNames }
+  /// The picture in a box above the host's list of names.
+  private var boxedInvite: Bool { invite != nil && model.namesLoaded && hasNames }
+  /// Nothing is drawn before both answers are in, so the plain screen does
+  /// not flash in front of the invitation.
+  private var ready: Bool { model.changingName || (model.inviteLoaded && model.namesLoaded) }
 
-      Button(model.busy ? (model.changingName ? "Saving…" : "Joining…") : "Continue", action: submit)
-        .buttonStyle(PillButtonStyle())
-        .disabled(!canContinue)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
+  var body: some View {
+    ZStack {
+      if let invite, fullInvite {
+        InviteBackdrop(invite: invite)
+          .transition(.opacity)
+      }
+
+      VStack(spacing: 0) {
+        // Scrolls only when it has to: the names, large text, or the keyboard
+        // up. The invitation stands at the foot of the picture, so the page
+        // is at least as tall as its window and laid out from the bottom.
+        GeometryReader { geo in
+          ScrollView {
+            fields
+              .frame(maxWidth: .infinity, minHeight: geo.size.height,
+                     alignment: fullInvite ? .bottomLeading : .topLeading)
+          }
+          .scrollBounceBehavior(.basedOnSize)
+          .scrollDismissesKeyboard(.never)
+        }
+
+        Button(model.busy ? (model.changingName ? "Saving…" : "Joining…") : "Continue", action: submit)
+          .buttonStyle(PillButtonStyle())
+          .disabled(!canContinue)
+          .padding(.top, 8)
+          .padding(.bottom, 12)
+      }
+      .padding(.horizontal, Theme.gutter)
+      .opacity(ready ? 1 : 0)
+
+      if !ready {
+        ProgressView().tint(Theme.textMuted)
+      }
     }
-    .padding(.horizontal, Theme.gutter)
     .onAppear {
       if model.changingName, let current = model.memberName { name = current }
     }
     .task {
-      // Asked again every few seconds, so a name someone else takes disappears.
       model.beginNames()
+      // The invitation first (one call; nil on a server without it), then the
+      // names, asked again every few seconds so a name someone else takes disappears.
+      await model.loadInvite()
       while !Task.isCancelled {
         await model.loadNames()
         try? await Task.sleep(nanoseconds: 10_000_000_000)
       }
     }
     .onChange(of: model.namesLoaded) { _, loaded in
-      // The field alone is the screen: focus it, as before.
-      if loaded, !hasNames { focused = true }
+      // The field alone is the screen: focus it, as before. Under an
+      // invitation the guest reads first; the keyboard waits for a tap.
+      if loaded, !hasNames, invite == nil { focused = true }
     }
     .animation(.easeInOut(duration: 0.2), value: model.namesLoaded)
+    .animation(.easeInOut(duration: 0.25), value: ready)
   }
 
   private func submit() {
@@ -143,28 +176,34 @@ struct NameScreen: View {
   private var fields: some View {
     VStack(alignment: .leading, spacing: 0) {
       if model.changingName {
-        Button { model.cancelChangeName() } label: {
-          Image(systemName: "chevron.left")
-            .font(.system(size: 16, weight: .medium))
-            .foregroundStyle(Theme.text)
-            .frame(width: 44, height: 44)
-            .background(Theme.field, in: Circle())
-            .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel("Back")
-        .padding(.top, 16)
+        CircleIconButton(icon: "chevron.left", label: "Back") { model.cancelChangeName() }
+          .padding(.top, 16)
       }
 
-      Eyebrow(text: model.changingName ? "Your name" : "Welcome")
-        .padding(.top, model.changingName ? 20 : 48)
-      Headline(plain: "What should\nwe ", emphasis: "call you?", size: 44).padding(.top, 14)
+      if let invite, fullInvite {
+        // The invitation says who and what; the headline is not needed.
+        InviteText(invite: invite)
+          .frame(maxWidth: .infinity)
+          .padding(.horizontal, InviteTokens.paddingX)
+        field.padding(.top, InviteTokens.formTop)
+      } else {
+        if let invite, boxedInvite {
+          InviteBox(invite: invite)
+            .padding(.top, InviteTokens.boxTop)
+          Headline(plain: "What should\nwe ", emphasis: "call you?", size: InviteTokens.listHeadline)
+            .padding(.top, 24)
+        } else {
+          Eyebrow(text: model.changingName ? "Your name" : "Welcome")
+            .padding(.top, model.changingName ? 20 : 48)
+          Headline(plain: "What should\nwe ", emphasis: "call you?", size: 40).padding(.top, 14)
+        }
 
-      if hasNames {
-        NameList(onAdd: { focused = true }) { field }
-          .padding(.top, 36)
-      } else if model.namesLoaded {
-        field.padding(.top, 36)
+        if hasNames {
+          NameList(onAdd: { focused = true }) { field }
+            .padding(.top, 36)
+        } else if model.namesLoaded {
+          field.padding(.top, 36)
+        }
       }
 
       // Reserved whether or not there is an error, so nothing jumps.
@@ -175,6 +214,144 @@ struct NameScreen: View {
         .frame(minHeight: 40, alignment: .top)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+// MARK: 11 — The invitation (1.3.0)
+
+/// One line of the invitation: an icon and a fact.
+private struct InviteFact: Identifiable {
+  let icon: String
+  let text: String
+  var id: String { icon + text }
+}
+
+/// What a guest needs to know, one fact per line: when it runs, when the
+/// photos show, how many photos everyone gets (`InviteText` in
+/// `components/ui/invite-card.tsx`).
+private func inviteFacts(_ invite: InvitePreview, now: Date = Date()) -> [InviteFact] {
+  var list: [InviteFact] = []
+  var over = invite.status == "developed"
+  if let end = invite.endsAt, end <= now { over = true }
+
+  if !over {
+    if let start = invite.startsAt, start > now, invite.status == "setup" {
+      list.append(InviteFact(icon: "play.circle", text: "Starts \(EndFormat.date(start)), \(EndFormat.time(start))"))
+    }
+    if let end = invite.endsAt {
+      list.append(InviteFact(icon: "calendar", text: "Until \(EndFormat.date(end)), \(EndFormat.time(end))"))
+    }
+  }
+
+  if invite.revealMode == "live" {
+    list.append(InviteFact(icon: "eye", text: "Photos show live"))
+  } else if invite.revealMode == "delayed", let end = invite.endsAt {
+    let at = end.addingTimeInterval(Double(invite.revealDelayHours ?? 0) * 3600)
+    if over, at <= now {
+      list.append(InviteFact(icon: "photo.on.rectangle", text: "Developed"))
+    } else {
+      list.append(InviteFact(icon: "lock", text: "Photos show \(EndFormat.date(at)), \(EndFormat.time(at))"))
+    }
+  } else if over {
+    list.append(InviteFact(icon: "photo.on.rectangle", text: "Developed"))
+  } else {
+    list.append(InviteFact(icon: "lock", text: "Photos show when it ends"))
+  }
+
+  if let roll = invite.rollSize {
+    list.append(InviteFact(icon: "camera", text: "\(roll) photos each"))
+  } else {
+    list.append(InviteFact(icon: "camera", text: "Unlimited photos each"))
+  }
+  return list
+}
+
+/// Who invites, the event's name and the facts — centred, over the picture.
+private struct InviteText: View {
+  let invite: InvitePreview
+
+  var body: some View {
+    let facts = inviteFacts(invite)
+    VStack(spacing: 0) {
+      if let host = invite.hostName, !host.isEmpty {
+        HStack(spacing: InviteTokens.chipGap) {
+          Image(systemName: "person")
+            .font(.system(size: InviteTokens.chipIcon, weight: .medium))
+            .accessibilityHidden(true)
+          Text("Invited by \(host)")
+            .font(Fonts.medium(InviteTokens.chipFont))
+            .lineLimit(1)
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, InviteTokens.chipPaddingX)
+        .padding(.vertical, InviteTokens.chipPaddingY)
+        .background(InviteTokens.chipBg, in: Capsule())
+        .overlay(Capsule().stroke(InviteTokens.chipBorder, lineWidth: 1))
+        .padding(.bottom, InviteTokens.chipBottom)
+      }
+
+      Text(invite.name)
+        .font(Fonts.display(InviteTokens.nameSize))
+        .foregroundStyle(Theme.text)
+        .multilineTextAlignment(.center)
+        .lineLimit(2)
+        .minimumScaleFactor(0.6)
+        .accessibilityAddTraits(.isHeader)
+
+      VStack(spacing: InviteTokens.factsGap) {
+        ForEach(facts) { fact in
+          HStack(spacing: InviteTokens.factGap) {
+            Image(systemName: fact.icon)
+              .font(.system(size: InviteTokens.factIcon))
+              .accessibilityHidden(true)
+            Text(fact.text)
+              .font(Fonts.body(InviteTokens.factFont))
+              .monospacedDigit()
+              .multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .foregroundStyle(InviteTokens.factColor)
+        }
+      }
+      .padding(.top, InviteTokens.nameGap)
+    }
+  }
+}
+
+/// The event image as the whole screen's background, in the moment's look:
+/// clear at the top, dark only behind the invitation, the field and the button.
+private struct InviteBackdrop: View {
+  let invite: InvitePreview
+
+  var body: some View {
+    GeometryReader { geo in
+      CoverImage(eventId: invite.eventId, cover: invite.cover, look: invite.look)
+        .frame(width: geo.size.width, height: geo.size.height)
+        .overlay(LinearGradient(gradient: InviteTokens.fullFade, startPoint: .top, endPoint: .bottom))
+        .clipped()
+    }
+    .ignoresSafeArea()
+    .allowsHitTesting(false)
+  }
+}
+
+/// The picture in a box of its own with the invitation at its foot — 11 above
+/// a host's list of names, as the app's `InviteHeader`.
+private struct InviteBox: View {
+  let invite: InvitePreview
+
+  var body: some View {
+    ZStack(alignment: .bottom) {
+      CoverImage(eventId: invite.eventId, cover: invite.cover, look: invite.look)
+      LinearGradient(gradient: InviteTokens.compactFade, startPoint: .top, endPoint: .bottom)
+      InviteText(invite: invite)
+        .padding(.horizontal, 16)
+        .padding(.bottom, InviteTokens.boxPaddingBottom)
+    }
+    .frame(maxWidth: .infinity)
+    .frame(height: InviteTokens.boxHeight)
+    .background(Theme.surfaceSubtle)
+    .clipShape(RoundedRectangle(cornerRadius: InviteTokens.boxRadius, style: .continuous))
   }
 }
 
@@ -271,7 +448,7 @@ struct WaitingScreen: View {
   private var content: some View {
     VStack(alignment: .leading, spacing: 0) {
       Eyebrow(text: event.name)
-      Headline(plain: "Almost ", emphasis: "there.", size: 44).padding(.top, 14)
+      Headline(plain: "Almost ", emphasis: "there.", size: 34).padding(.top, 14)
 
       HStack(spacing: WaitingTokens.pingGap) {
         WaitPing()
@@ -284,12 +461,25 @@ struct WaitingScreen: View {
       .padding(.top, WaitingTokens.headlineGap)
 
       VStack(alignment: .leading, spacing: WaitingTokens.factGap) {
+        // A planned start (1.3.0): the cameras open on their own.
+        if let start = event.startsAt, start > Date() {
+          fact("play.circle", "Starts \(EndFormat.date(start)), \(EndFormat.time(start))")
+        }
         fact("camera", event.rollSize.map { "\($0) photos each" } ?? "Unlimited photos each")
-        fact("clock", "Develops \(EndFormat.date(event.endsAt)) at \(EndFormat.time(event.endsAt))")
+        fact("clock", showsLine)
       }
       .padding(.top, WaitingTokens.factTop)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// When the photos show, by the host's reveal mode.
+  private var showsLine: String {
+    if event.revealMode == "live" { return "Photos show live" }
+    if let at = event.delayedRevealAt {
+      return "Photos show \(EndFormat.date(at)) at \(EndFormat.time(at))"
+    }
+    return "Develops \(EndFormat.date(event.endsAt)) at \(EndFormat.time(event.endsAt))"
   }
 
   private func fact(_ icon: String, _ label: String) -> some View {
@@ -316,14 +506,14 @@ struct WaitingScreen: View {
             .font(Fonts.body(14))
             .foregroundStyle(Theme.textDim)
           Button(mine == nil ? "Are you on the list?" : "Change your name") { model.changeName() }
-            .buttonStyle(PillButtonStyle(light: false))
+            .buttonStyle(PillButtonStyle(.secondary))
         }
         .transition(.opacity)
       }
       Button { model.replayIntro() } label: {
         Label("How it works", systemImage: "info.circle")
       }
-      .buttonStyle(PillButtonStyle(light: false))
+      .buttonStyle(PillButtonStyle(.secondary))
     }
     .padding(.top, 16)
     .padding(.bottom, 12)
@@ -331,20 +521,12 @@ struct WaitingScreen: View {
 
   /// Glass, because it floats over the event image.
   private var qrButton: some View {
-    Button { showInvite = true } label: {
-      Image(systemName: "qrcode")
-        .font(.system(size: WaitingTokens.qrIcon, weight: .medium))
-        .foregroundStyle(Theme.text)
-        .frame(width: WaitingTokens.qrButton, height: WaitingTokens.qrButton)
-        .glass(Circle(), interactive: true)
-    }
-    .buttonStyle(PressScaleStyle(scale: 0.9))
-    .padding(.top, WaitingTokens.chromeInset)
-    .padding(.trailing, Theme.gutter)
-    .accessibilityLabel("Invite")
-    .accessibilityHint("Shows the QR code and the link to this moment")
-    .opacity(model.inviteCode == nil ? 0 : 1)
-    .disabled(model.inviteCode == nil)
+    GlassButton(icon: "qrcode", label: "Invite") { showInvite = true }
+      .padding(.top, WaitingTokens.chromeInset)
+      .padding(.trailing, Theme.gutter)
+      .accessibilityHint("Shows the QR code and the link to this moment")
+      .opacity(model.inviteCode == nil ? 0 : 1)
+      .disabled(model.inviteCode == nil)
   }
 }
 
@@ -432,47 +614,224 @@ private struct InviteSheet: View {
     .padding(.bottom, 12)
     .frame(maxWidth: .infinity)
     .task { qr = url.flatMap { InviteQR.image(for: $0.absoluteString) } }
+    // The system's sheet on the app's surface: swipe down dismisses.
     .presentationDetents([.large])
-    .presentationDragIndicator(.visible)
-    .presentationBackground(Theme.bg)
+    .sheetSurface()
   }
 }
 
 // MARK: Developing
 
-/// The developing state. Until the film is developed it is the gallery
-/// before the reveal (`GalleryView`, 2026-11-23); once it is, the group's
-/// album (`AlbumView`, the same day, replacing "the album is the full app's").
-/// The clock decides the switch, to the second, as `is_event_developed()` does.
+/// The developing state. Until everyone's photos are revealed it is the
+/// gallery before the reveal (`GalleryView`, 2026-11-23); once they are, the
+/// group's album (`AlbumView`). The clock decides the switch, to the second,
+/// as `is_event_revealed()` does (1.3.0): at the end by default, a delay
+/// after it, or — a live reveal — from the start, while the event still runs.
+///
+/// Reached from the camera, it goes back like a pushed screen: the "Camera"
+/// capsule, or a swipe in from the left edge — while the cameras are open and
+/// the roll has shots left (`ClipModel.backToCamera()` is the judge).
 struct DevelopingScreen: View {
   let event: EventInfo
+  @EnvironmentObject private var model: ClipModel
   @State private var showStore = false
+
+  private var canShoot: Bool { !event.isDeveloped() && model.shotsLeft != 0 }
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 1)) { context in
-      if event.isDeveloped(now: context.date) {
-        AlbumView(event: event, showStore: $showStore)
+      if event.isRevealed(now: context.date) {
+        AlbumView(event: event, now: context.date, showStore: $showStore)
       } else {
         GalleryView(event: event, now: context.date, showStore: $showStore)
       }
     }
+    .modifier(EdgeSwipeBack(slideOut: true, enabled: canShoot, resets: true) { model.backToCamera() })
     .appStoreOverlay(isPresented: $showStore) {
       SKOverlay.AppClipConfiguration(position: .bottom)
     }
   }
 }
 
-/// The album of a developed moment (2026-11-23, the user): the event image
-/// with the name and "N photos · M people", "Get LEFT" as the one glass
-/// capsule, then every photo three to a row, oldest first, the photographer's
-/// name small on each print. A tap opens the viewer Your photos uses. Looking
-/// only — saving, sharing and moderation are the full app's.
+// MARK: The header (the app's `AlbumHero` and `DevelopingHero`)
+
+/// How tall the event image stands: two thirds of the screen, from its
+/// physical top edge.
+private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
+  let full = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+  return max(HeroTokens.minHeight, (full * HeroTokens.heightRatio).rounded())
+}
+
+/// The event image in the moment's look, going dark towards the page. Drawn
+/// behind the page from the physical top edge; the grid slides over it.
+private struct HeroCover: View {
+  let event: EventInfo
+  let width: CGFloat
+  let height: CGFloat
+  /// The safe area's top inset, which the image runs under.
+  let top: CGFloat
+
+  var body: some View {
+    CoverImage(event: event)
+      .frame(width: width, height: height)
+      .overlay(LinearGradient(gradient: HeroTokens.shade, startPoint: .top, endPoint: .bottom))
+      .clipped()
+      .offset(y: -top)
+      .allowsHitTesting(false)
+  }
+}
+
+/// The moment's name, centred, in the display serif.
+private struct HeroTitle: View {
+  let name: String
+  let demo: Bool
+
+  var body: some View {
+    VStack(spacing: HeroTokens.demoGap) {
+      if demo { DemoTag() }
+      Text(name)
+        .font(Fonts.display(HeroTokens.titleSize))
+        .foregroundStyle(Theme.text)
+        .multilineTextAlignment(.center)
+        .lineLimit(HeroTokens.titleLines)
+        .minimumScaleFactor(0.7)
+        .accessibilityAddTraits(.isHeader)
+    }
+  }
+}
+
+/// The large countdown — "01 d 23 h", minutes and seconds in the last hour
+/// (`countdownParts`, as the app's).
+private struct HeroCountdown: View {
+  let end: Date
+  let now: Date
+  /// How VoiceOver finishes the sentence: "…until the film is developed".
+  let spoken: String
+
+  var body: some View {
+    let parts = countdownParts(to: end, now: now)
+    HStack(alignment: .firstTextBaseline, spacing: HeroTokens.unitGap) {
+      ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+        HStack(alignment: .firstTextBaseline, spacing: HeroTokens.valueUnitGap) {
+          Text(part.value)
+            .font(Fonts.numeral(HeroTokens.countdownSize))
+            .foregroundStyle(Theme.text)
+          Text(part.unit)
+            .font(Fonts.body(HeroTokens.countdownUnitSize))
+            .foregroundStyle(Theme.textMuted)
+        }
+      }
+    }
+    .monospacedDigit()
+    .lineLimit(1)
+    .minimumScaleFactor(0.6)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(parts.map { "\($0.value) \($0.unit)" }.joined(separator: ", ") + " " + spoken)
+  }
+}
+
+/// "124 PHOTOS | 18 PEOPLE" — the two counts of a developed album.
+private struct HeroStats: View {
+  let photos: Int
+  let people: Int
+
+  var body: some View {
+    HStack(spacing: HeroTokens.statsGap) {
+      stat(photos, photos == 1 ? "Photo" : "Photos")
+      Rectangle()
+        .fill(Theme.textFaint)
+        .frame(width: 1, height: HeroTokens.dividerHeight)
+      stat(people, people == 1 ? "Person" : "People")
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(photos) \(photos == 1 ? "photo" : "photos"), \(people) \(people == 1 ? "person" : "people")")
+  }
+
+  private func stat(_ value: Int, _ label: String) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: HeroTokens.statLabelGap) {
+      Text("\(value)")
+        .font(Fonts.numeral(HeroTokens.statValueSize))
+        .foregroundStyle(Theme.text)
+      Text(label.uppercased())
+        .font(Fonts.label(HeroTokens.statLabelSize))
+        .tracking(HeroTokens.statLabelTracking)
+        .foregroundStyle(Theme.textDim)
+    }
+  }
+}
+
+/// A line of quiet copy in the header, centred.
+private struct HeroLine: View {
+  let text: String
+
+  var body: some View {
+    Text(text)
+      .font(Fonts.body(14))
+      .monospacedDigit()
+      .foregroundStyle(Theme.textMuted)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The header's glass capsules, side by side; one under the other where the
+/// row does not fit (a narrow phone, large text).
+private struct HeroActions<Buttons: View>: View {
+  @ViewBuilder let buttons: Buttons
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: HeroTokens.actionGap) { buttons }
+      VStack(spacing: HeroTokens.actionGap) { buttons }
+    }
+  }
+}
+
+/// The photographer's name at a print's foot, on a fade (`Album.tile`).
+private struct TileCaption: View {
+  let name: String
+
+  var body: some View {
+    ZStack(alignment: .bottomLeading) {
+      LinearGradient(colors: GalleryTokens.tileScrim, startPoint: .top, endPoint: .bottom)
+        .frame(height: GalleryTokens.tileScrimHeight)
+      Text(name)
+        .font(Fonts.caption(GalleryTokens.tileNameSize))
+        .foregroundStyle(Theme.text)
+        .lineLimit(1)
+        .padding(.horizontal, GalleryTokens.captionPaddingX)
+        .padding(.bottom, GalleryTokens.captionPaddingBottom)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .allowsHitTesting(false)
+  }
+}
+
+// MARK: The album
+
+/// The album of a developed moment — the app's `AlbumHero` over the prints:
+/// the event image with the name and the two counts, "Get LEFT" as a glass
+/// capsule where the app has "Save all" and "Share", then every photo three
+/// to a row, oldest first, the photographer's name on each print. A tap opens
+/// the viewer Your photos uses. Looking only — saving, sharing and moderation
+/// are the full app's.
+///
+/// With a live reveal (1.3.0) it is shown while the event still runs: then
+/// the header is the developing state's — the countdown to the end, the way
+/// back to the camera and the host's "Develop now".
 private struct AlbumView: View {
   let event: EventInfo
+  let now: Date
   @Binding var showStore: Bool
   @EnvironmentObject private var model: ClipModel
   @State private var open: AlbumItem?
+  @State private var showBook = false
+  /// The host's "Develop now" asks first.
+  @State private var confirmEnd = false
   @Namespace private var zoom
+
+  /// A live reveal, and the event is not over yet.
+  private var running: Bool { !event.isDeveloped(now: now) }
 
   private let columns = Array(
     repeating: GridItem(.flexible(), spacing: GalleryTokens.gap),
@@ -482,27 +841,28 @@ private struct AlbumView: View {
   var body: some View {
     let items = model.album
     GeometryReader { geo in
-      let full = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
-      let cover = (full * GalleryTokens.coverRatio).rounded()
+      let hero = heroHeight(geo)
       ZStack(alignment: .top) {
-        // Behind the page, from the physical top edge; the grid slides over it.
-        CoverImage(event: event)
-          .frame(width: geo.size.width, height: cover)
-          .overlay(LinearGradient(gradient: GalleryTokens.coverFade, startPoint: .top, endPoint: .bottom))
-          .clipped()
-          .offset(y: -geo.safeAreaInsets.top)
-          .allowsHitTesting(false)
+        HeroCover(event: event, width: geo.size.width, height: hero, top: geo.safeAreaInsets.top)
 
         ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
+          VStack(spacing: 0) {
             header(count: items.count)
-              .padding(.horizontal, Theme.gutter)
-              .padding(.top, max(48, cover * GalleryTokens.titleAt - geo.safeAreaInsets.top))
-            prints(items)
-              .padding(.top, GalleryTokens.gridTop)
-              .padding(.bottom, 24)
-              .frame(maxWidth: .infinity)
-              .background(Theme.bg)
+              .padding(.horizontal, HeroTokens.paddingX)
+              .padding(.bottom, HeroTokens.paddingBottom)
+              .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+            VStack(spacing: 0) {
+              if model.hasGuestbook {
+                GuestbookTeaser { showBook = true }
+                  .padding(.horizontal, GuestbookTokens.teaserMarginX)
+                  .padding(.top, GuestbookTokens.teaserTop)
+              }
+              prints(items)
+                .padding(.top, GalleryTokens.gridTop)
+                .padding(.bottom, GalleryTokens.gridBottom)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Theme.bg)
           }
         }
         .scrollIndicators(.hidden)
@@ -510,63 +870,98 @@ private struct AlbumView: View {
     }
     .task(id: event.id) {
       await model.loadAlbum()
+      await model.loadGuestbook()
     }
     .fullScreenCover(item: $open) { item in
       PhotoViewer(start: item.id, event: event, zoom: zoom,
                   items: model.album.map(\.shot), authors: model.albumAuthors)
         .environmentObject(model)
     }
+    .fullScreenCover(isPresented: $showBook) {
+      GuestbookScreen(event: event).environmentObject(model)
+    }
+    .alert("Develop now?", isPresented: $confirmEnd) {
+      Button("Develop now") { model.developNow() }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("The cameras close for everyone. This can’t be undone.")
+    }
   }
 
   // MARK: Header
 
   @ViewBuilder private func header(count: Int) -> some View {
-    let people = model.albumPeople
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: AlbumTokens.demoGap) {
-        Eyebrow(text: "Developed")
-        if model.isDemo { DemoTag() }
-      }
-      Text(event.name)
-        .font(Fonts.display(GalleryTokens.titleSize))
-        .foregroundStyle(Theme.text)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 10)
+    if running {
+      runningHeader(count: count)
+    } else {
+      developedHeader(count: count)
+    }
+  }
 
+  /// While a live reveal's event runs: the countdown to the end, back to the
+  /// camera, "Get LEFT" and the host's "Develop now" — as the gallery before
+  /// the reveal has them.
+  private func runningHeader(count: Int) -> some View {
+    let people = model.albumPeople
+    return VStack(spacing: 0) {
+      HeroTitle(name: event.name, demo: model.isDemo)
+      HeroLine(text: "The event ends in")
+        .padding(.top, HeroTokens.statGap)
+      HeroCountdown(end: event.endsAt, now: now, spoken: "until the event ends")
       // Nothing to count: the page under it says why.
       if count > 0 {
-        Text("\(count) \(count == 1 ? "photo" : "photos") · \(people) \(people == 1 ? "person" : "people")")
-          .font(Fonts.medium(15))
-          .monospacedDigit()
-          .foregroundStyle(Theme.text)
-          .padding(.top, GalleryTokens.countsTop)
+        HeroLine(text: "\(count) \(count == 1 ? "photo" : "photos") so far from \(people) \(people == 1 ? "person" : "people")")
+          .padding(.top, HeroTokens.statGap)
       }
-
-      Button { showStore = true } label: {
-        HStack(spacing: AlbumTokens.capsuleGap) {
-          Image(systemName: "arrow.down.circle")
-            .font(.system(size: AlbumTokens.capsuleIcon, weight: .medium))
-          Text("Get LEFT")
-            .font(Fonts.medium(16))
-        }
-        .foregroundStyle(Theme.text)
-        .padding(.horizontal, AlbumTokens.capsulePaddingX)
-        .frame(height: AlbumTokens.capsuleHeight)
-        .glass(Capsule(), interactive: true)
+      HeroActions { runningButtons }
+        .padding(.top, HeroTokens.actionsTop)
+      if let failure = model.endError {
+        HeroLine(text: failure)
+          .padding(.top, HeroTokens.noteTop)
       }
-      .buttonStyle(PressScaleStyle())
-      .padding(.top, GalleryTokens.actionsTop)
-      .accessibilityHint("Shows LEFT in the App Store")
+      HeroLine(text: "Photos show live: everyone sees them as they’re taken.")
+        .padding(.top, HeroTokens.noteTop)
+    }
+    .frame(maxWidth: .infinity)
+  }
 
-      Text(model.isDemo
+  @ViewBuilder private var runningButtons: some View {
+    if model.shotsLeft != 0 {
+      GlassButton(icon: "camera", title: "Camera", label: "Back to the camera") {
+        model.backToCamera()
+      }
+    }
+    if model.isHost {
+      GlassButton(
+        icon: "sunrise",
+        title: model.ending ? "Developing…" : "Develop now",
+        label: "Develop now. Ends the event for everyone."
+      ) { confirmEnd = true }
+        .disabled(model.ending)
+    }
+    GlassButton(icon: "arrow.down.circle", title: "Get LEFT", label: "Get LEFT. Shows LEFT in the App Store.") {
+      showStore = true
+    }
+  }
+
+  private func developedHeader(count: Int) -> some View {
+    VStack(spacing: 0) {
+      HeroTitle(name: event.name, demo: model.isDemo)
+      // Nothing to count: the page under it says why.
+      if count > 0 {
+        HeroStats(photos: count, people: model.albumPeople)
+          .padding(.top, HeroTokens.statsTop)
+      }
+      GlassButton(icon: "arrow.down.circle", title: "Get LEFT", label: "Get LEFT. Shows LEFT in the App Store.") {
+        showStore = true
+      }
+      .padding(.top, HeroTokens.actionsTop)
+      HeroLine(text: model.isDemo
         ? "That was the demo. Get LEFT to start a moment of your own."
         : "Save and share in the app.")
-        .font(Fonts.body(14))
-        .foregroundStyle(Theme.textMuted)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, AlbumTokens.noteTop)
+        .padding(.top, HeroTokens.noteTop)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity)
   }
 
   // MARK: Prints
@@ -578,6 +973,7 @@ private struct AlbumView: View {
           printTile(item)
         }
       }
+      .padding(.horizontal, GalleryTokens.gridPaddingX)
     } else if case let .failed(message) = model.albumState {
       VStack(spacing: AlbumTokens.stateGap) {
         Text(message)
@@ -585,7 +981,7 @@ private struct AlbumView: View {
           .foregroundStyle(Theme.textMuted)
           .multilineTextAlignment(.center)
         Button("Try again") { model.reloadAlbum() }
-          .buttonStyle(PillButtonStyle(light: false))
+          .buttonStyle(PillButtonStyle(.secondary))
           .frame(width: AlbumTokens.retryWidth)
       }
       .frame(maxWidth: .infinity)
@@ -598,7 +994,7 @@ private struct AlbumView: View {
         .padding(.top, AlbumTokens.stateTop)
         .accessibilityLabel("Loading the photos")
     } else {
-      Text("No photos were taken.")
+      Text(running ? "No photos yet. The first one shows up here." : "No photos were taken.")
         .font(Fonts.body(14))
         .foregroundStyle(Theme.textMuted)
         .multilineTextAlignment(.center)
@@ -612,32 +1008,25 @@ private struct AlbumView: View {
     Button { open = item } label: {
       GalleryTokens.tileBg
         .aspectRatio(GalleryTokens.tileAspect, contentMode: .fit)
-        .overlay { GalleryThumb(url: item.shot.thumb) }
-        .overlay(alignment: .bottom) {
-          ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: GalleryTokens.tileScrim, startPoint: .top, endPoint: .bottom)
-              .frame(height: GalleryTokens.tileScrimHeight)
-            Text(item.author)
-              .font(Fonts.medium(GalleryTokens.tileNameSize))
-              .foregroundStyle(GalleryTokens.tileName)
-              .lineLimit(1)
-              .padding(GalleryTokens.tilePadding)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .allowsHitTesting(false)
+        .overlay {
+          GalleryThumb(url: item.shot.thumb, blurhash: item.shot.blurhash, portrait: item.shot.portrait)
         }
+        .overlay(alignment: .bottom) { TileCaption(name: item.author) }
         .clipShape(RoundedRectangle(cornerRadius: GalleryTokens.tileRadius, style: .continuous))
     }
-    .buttonStyle(PressScaleStyle(scale: 0.97))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.tile))
     .zoomSource(id: item.id, in: zoom)
     .accessibilityLabel("Photo by \(item.author)")
     .accessibilityHint("Opens the photo")
   }
 }
 
-/// The gallery before the reveal (2026-11-23, the user; the web camera's
-/// `developing` view): the event image with the name and the countdown, how
-/// many photos so far from how many people, then every photo of the film,
+// MARK: The gallery before the reveal
+
+/// The gallery before the reveal (2026-11-23, the user) — the app's
+/// `DevelopingHero` over the grid: the event image with the name and the
+/// countdown, how many photos so far from how many people, "Camera" and the
+/// host's "Develop now" as glass capsules, then every photo of the film,
 /// newest first — the guest's own sharp (a tap opens the viewer), everyone
 /// else's as the blurhash their phone sent, with the photographer's name and
 /// the time left. The files themselves stay behind RLS until the developing.
@@ -647,6 +1036,7 @@ private struct GalleryView: View {
   @Binding var showStore: Bool
   @EnvironmentObject private var model: ClipModel
   @State private var open: ShotItem?
+  @State private var showBook = false
   /// The host's "Develop now" asks first.
   @State private var confirmEnd = false
   @Namespace private var zoom
@@ -656,30 +1046,35 @@ private struct GalleryView: View {
     count: GalleryTokens.columns
   )
 
+  /// The event is over and a delayed reveal is still to come (1.3.0): the
+  /// cameras are closed, the smudges stay, the countdown runs to the reveal.
+  private var over: Bool { event.isDeveloped(now: now) }
+
   var body: some View {
     let tiles = model.galleryTiles
     GeometryReader { geo in
-      let full = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
-      let cover = (full * GalleryTokens.coverRatio).rounded()
+      let hero = heroHeight(geo)
       ZStack(alignment: .top) {
-        // Behind the page, from the physical top edge; the grid slides over it.
-        CoverImage(event: event)
-          .frame(width: geo.size.width, height: cover)
-          .overlay(LinearGradient(gradient: GalleryTokens.coverFade, startPoint: .top, endPoint: .bottom))
-          .clipped()
-          .offset(y: -geo.safeAreaInsets.top)
-          .allowsHitTesting(false)
+        HeroCover(event: event, width: geo.size.width, height: hero, top: geo.safeAreaInsets.top)
 
         ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
+          VStack(spacing: 0) {
             header(count: tiles.count)
-              .padding(.horizontal, Theme.gutter)
-              .padding(.top, max(48, cover * GalleryTokens.titleAt - geo.safeAreaInsets.top))
-            grid(tiles)
-              .padding(.top, GalleryTokens.gridTop)
-              .padding(.bottom, 24)
-              .frame(maxWidth: .infinity)
-              .background(Theme.bg)
+              .padding(.horizontal, HeroTokens.paddingX)
+              .padding(.bottom, HeroTokens.paddingBottom)
+              .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+            VStack(spacing: 0) {
+              if model.hasGuestbook {
+                GuestbookTeaser { showBook = true }
+                  .padding(.horizontal, GuestbookTokens.teaserMarginX)
+                  .padding(.top, GuestbookTokens.teaserTop)
+              }
+              grid(tiles)
+                .padding(.top, GalleryTokens.gridTop)
+                .padding(.bottom, GalleryTokens.gridBottom)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Theme.bg)
           }
         }
         .scrollIndicators(.hidden)
@@ -688,10 +1083,14 @@ private struct GalleryView: View {
     .task(id: event.id) {
       await model.loadShots()
       await model.loadGallery()
+      await model.loadGuestbook()
     }
     .fullScreenCover(item: $open) { shot in
       PhotoViewer(start: shot.id, event: event, zoom: zoom)
         .environmentObject(model)
+    }
+    .fullScreenCover(isPresented: $showBook) {
+      GuestbookScreen(event: event).environmentObject(model)
     }
     .alert("Develop now?", isPresented: $confirmEnd) {
       Button("Develop now") { model.developNow() }
@@ -703,88 +1102,72 @@ private struct GalleryView: View {
 
   // MARK: Header
 
-  @ViewBuilder private func header(count: Int) -> some View {
-    let parts = galleryCountdownParts(to: event.endsAt, now: now)
+  private func header(count: Int) -> some View {
     let people = model.galleryPeople
-    VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: AlbumTokens.demoGap) {
-        Eyebrow(text: "Developing")
-        if model.isDemo { DemoTag() }
+    return VStack(spacing: 0) {
+      HeroTitle(name: event.name, demo: model.isDemo)
+      // To the end while the event runs; after it, to a delayed reveal —
+      // then a line says what the countdown runs to.
+      if over {
+        HeroLine(text: "Everyone’s photos show in")
+          .padding(.top, HeroTokens.statGap)
       }
-      Text(event.name)
-        .font(Fonts.display(GalleryTokens.titleSize))
-        .foregroundStyle(Theme.text)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 10)
-
-      HStack(alignment: .firstTextBaseline, spacing: GalleryTokens.countdownGap) {
-        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-          HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text(part.value).font(Fonts.numeral(GalleryTokens.countdownSize)).foregroundStyle(Theme.text)
-            Text(part.unit.uppercased())
-              .font(Fonts.medium(GalleryTokens.countdownUnitSize))
-              .foregroundStyle(Theme.textFaint)
-          }
-        }
-      }
-      .monospacedDigit()
-      .lineLimit(1)
-      .minimumScaleFactor(0.6)
-      .padding(.top, 12)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(parts.map { "\($0.value) \($0.unit)" }.joined(separator: ", ") + " until the film is developed")
-
+      HeroCountdown(end: event.waitsFor(now: now), now: now,
+                    spoken: over ? "until everyone’s photos show" : "until the film is developed")
+        .padding(.top, over ? 0 : HeroTokens.countdownGap)
       // Nothing to count yet: the grid says so.
       if count > 0 {
-        Text("\(count) \(count == 1 ? "photo" : "photos") so far from \(people) \(people == 1 ? "person" : "people")")
-          .font(Fonts.medium(15))
-          .monospacedDigit()
-          .foregroundStyle(Theme.text)
-          .padding(.top, GalleryTokens.countsTop)
+        HeroLine(text: "\(count) \(count == 1 ? "photo" : "photos") so far from \(people) \(people == 1 ? "person" : "people")")
+          .padding(.top, HeroTokens.statGap)
       }
-
-      VStack(spacing: GalleryTokens.actionsGap) {
-        // As `backToCamera()` decides it: while the roll has shots left.
-        if model.shotsLeft != 0 {
-          Button("Back to the camera") { model.backToCamera() }
-            .buttonStyle(PillButtonStyle())
-        }
-        Button("Get LEFT") { showStore = true }
-          .buttonStyle(PillButtonStyle(light: model.shotsLeft == 0))
-        // The host need not wait for the clock (`end_event()`); in a demo
-        // that is the visitor.
-        if model.isHost {
-          Button { confirmEnd = true } label: {
-            Text(model.ending ? "Developing…" : "Develop now")
-              .font(Fonts.medium(16))
-              .foregroundStyle(Theme.text)
-              .frame(maxWidth: .infinity, minHeight: Theme.pillHeight)
-              .glass(Capsule(), interactive: true)
-          }
-          .buttonStyle(PressScaleStyle(scale: 0.97))
-          .disabled(model.ending)
-          .accessibilityHint("Reveals everyone’s photos now")
-        }
-      }
-      .padding(.top, GalleryTokens.actionsTop)
-
+      HeroActions { buttons }
+        .padding(.top, HeroTokens.actionsTop)
       if let failure = model.endError {
-        Text(failure)
-          .font(Fonts.body(14))
-          .foregroundStyle(Theme.textMuted)
-          .fixedSize(horizontal: false, vertical: true)
-          .padding(.top, GalleryTokens.ledeTop)
+        HeroLine(text: failure)
+          .padding(.top, HeroTokens.noteTop)
       }
-
-      Text(model.shotsLeft == 0
-        ? "That was your last photo. Everyone else’s clear up when the film is developed."
-        : "Only yours are sharp for now. Everyone else’s clear up when the film is developed.")
-        .font(Fonts.body(14))
-        .foregroundStyle(Theme.textMuted)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, GalleryTokens.ledeTop)
+      HeroLine(text: lede)
+        .padding(.top, HeroTokens.noteTop)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity)
+  }
+
+  @ViewBuilder private var buttons: some View {
+    // As `backToCamera()` decides it: while the event runs and the roll has
+    // shots left.
+    if !over, model.shotsLeft != 0 {
+      GlassButton(icon: "camera", title: "Camera", label: "Back to the camera") {
+        model.backToCamera()
+      }
+    }
+    // The host need not wait for the clock (`end_event()`); in a demo that is
+    // the visitor. Also after the end, while a delayed reveal is still to come.
+    if model.isHost {
+      GlassButton(
+        icon: "sunrise",
+        title: model.ending ? "Developing…" : "Develop now",
+        label: "Develop now. Reveals everyone’s photos."
+      ) { confirmEnd = true }
+        .disabled(model.ending)
+    }
+    GlassButton(icon: "arrow.down.circle", title: "Get LEFT", label: "Get LEFT. Shows LEFT in the App Store.") {
+      showStore = true
+    }
+  }
+
+  /// What the guest is told under the buttons, by where the moment stands.
+  private var lede: String {
+    if over {
+      return "The event is over. Everyone’s photos clear up when the countdown ends."
+    }
+    var when = "when the film is developed"
+    if let at = event.delayedRevealAt {
+      when = "on \(EndFormat.date(at)) at \(EndFormat.time(at))"
+    }
+    if model.shotsLeft == 0 {
+      return "That was your last photo. Everyone else’s clear up \(when)."
+    }
+    return "Only yours are sharp for now. Everyone else’s clear up \(when)."
   }
 
   // MARK: Grid
@@ -799,7 +1182,8 @@ private struct GalleryView: View {
         .padding(.horizontal, Theme.gutter)
         .padding(.top, 24)
     } else {
-      let time = tileCountdown(to: event.endsAt, now: now)
+      // A tile counts down to when it clears up: the end, or a delayed reveal.
+      let time = tileCountdown(to: event.delayedRevealAt ?? event.endsAt, now: now)
       LazyVGrid(columns: columns, spacing: GalleryTokens.gap) {
         ForEach(tiles) { tile in
           switch tile.kind {
@@ -810,6 +1194,7 @@ private struct GalleryView: View {
           }
         }
       }
+      .padding(.horizontal, GalleryTokens.gridPaddingX)
     }
   }
 
@@ -821,26 +1206,20 @@ private struct GalleryView: View {
         .overlay { GalleryThumb(url: shot.thumb) }
         .clipShape(RoundedRectangle(cornerRadius: GalleryTokens.tileRadius, style: .continuous))
         .overlay(alignment: .topTrailing) {
-          if mission != nil {
-            Image(systemName: "scope")
-              .font(.system(size: GalleryTokens.badgeIcon, weight: .semibold))
-              .foregroundStyle(Theme.text)
-              .frame(width: GalleryTokens.badgeSize, height: GalleryTokens.badgeSize)
-              .background(Theme.badgeScrim, in: Circle())
-              .padding(GalleryTokens.badgeInset)
-          }
+          if mission != nil { MissionBadge() }
         }
     }
-    .buttonStyle(PressScaleStyle(scale: 0.97))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.tile))
     .zoomSource(id: shot.id, in: zoom)
     .accessibilityLabel("Your photo" + (mission.map { ", for the mission: \($0.body)" } ?? ""))
     .accessibilityHint("Opens the photo")
   }
 }
 
-/// Someone else's photo before the reveal: its smudge stretched to the tile
-/// (a dark frame without one), the photographer's name and the time left.
-/// Not tappable — there is nothing more to see yet.
+/// Someone else's photo before the reveal (`hidden-photo-tile.tsx`): its
+/// smudge stretched to the tile (an empty frame without one), a small glass
+/// countdown in the middle, the photographer's name at the foot. Not
+/// tappable — there is nothing more to see yet.
 private struct TheirTile: View {
   let blurhash: String?
   let portrait: Bool
@@ -848,7 +1227,7 @@ private struct TheirTile: View {
   let time: String
 
   var body: some View {
-    GalleryTokens.tileBg
+    GalleryTokens.frameFill
       .aspectRatio(GalleryTokens.tileAspect, contentMode: .fit)
       .overlay {
         if let blurhash, let smudge = BlurhashCache.image(blurhash, portrait: portrait) {
@@ -856,46 +1235,60 @@ private struct TheirTile: View {
             .resizable()
             .interpolation(.medium)
             .scaledToFill()
+            .overlay(GalleryTokens.smudgeDim)
         }
       }
-      .overlay(alignment: .bottom) {
-        ZStack(alignment: .bottomLeading) {
-          LinearGradient(colors: GalleryTokens.tileScrim, startPoint: .top, endPoint: .bottom)
-            .frame(height: GalleryTokens.tileScrimHeight)
-          VStack(alignment: .leading, spacing: 1) {
-            Text(author)
-              .font(Fonts.medium(GalleryTokens.tileNameSize))
-              .foregroundStyle(GalleryTokens.tileName)
-              .lineLimit(1)
-            Text(time)
-              .font(Fonts.body(GalleryTokens.tileTimeSize))
-              .monospacedDigit()
-              .foregroundStyle(GalleryTokens.tileTime)
-              .lineLimit(1)
-          }
-          .padding(GalleryTokens.tilePadding)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-      }
+      .overlay { badge }
+      .overlay(alignment: .bottom) { TileCaption(name: author) }
       .clipShape(RoundedRectangle(cornerRadius: GalleryTokens.tileRadius, style: .continuous))
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("A photo by \(author), hidden until the film is developed")
+      .accessibilityLabel("A photo by \(author), hidden for another \(time)")
+  }
+
+  /// Glass, because it floats over the smudge.
+  private var badge: some View {
+    HStack(spacing: GalleryTokens.timeGap) {
+      Image(systemName: "clock")
+        .font(.system(size: GalleryTokens.timeIcon, weight: .medium))
+      Text(time)
+        .font(Fonts.medium(GalleryTokens.timeFont))
+        .monospacedDigit()
+        .lineLimit(1)
+    }
+    .foregroundStyle(Theme.text)
+    .padding(.horizontal, GalleryTokens.timePaddingX)
+    .frame(height: GalleryTokens.timeHeight)
+    .glass(Capsule())
+    .dynamicTypeSize(...DynamicTypeSize.large)
   }
 }
 
 /// A photo on a tile of the gallery or the album: a file while it is queued,
 /// a signed URL once uploaded, decoded small. Loaded once into state (the gallery redraws every
 /// second for its countdowns) and kept in a small cache across tiles.
+/// A tile's picture. With a blurhash (the developed album, 2026-11-29, as in
+/// the app) the tile opens as a soft smudge of its own colours and the
+/// thumbnail fades in over it, instead of an empty tile that pops.
 private struct GalleryThumb: View {
   let url: URL?
+  var blurhash: String? = nil
+  var portrait = true
   @State private var image: UIImage?
 
   var body: some View {
     ZStack {
+      if let blurhash, image == nil, let smudge = BlurhashCache.image(blurhash, portrait: portrait) {
+        Image(uiImage: smudge)
+          .resizable()
+          .interpolation(.medium)
+          .scaledToFill()
+          .transition(.opacity)
+      }
       if let image {
         Image(uiImage: image)
           .resizable()
           .scaledToFill()
+          .transition(.opacity)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -905,7 +1298,12 @@ private struct GalleryThumb: View {
       if let hit = ThumbCache.images[url] { image = hit; return }
       guard let loaded = await PhotoLoader.thumbnail(url, maxPixel: GalleryTokens.thumbPixels) else { return }
       ThumbCache.store(loaded, for: url)
-      image = loaded
+      // Over a smudge it develops; without one it simply appears, as before.
+      if blurhash != nil {
+        withAnimation(.easeOut(duration: GalleryTokens.thumbFade)) { image = loaded }
+      } else {
+        image = loaded
+      }
     }
   }
 }
@@ -933,7 +1331,7 @@ struct MessageScreen: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Eyebrow(text: eyebrow).padding(.top, 48)
-      Headline(plain: plain, emphasis: emphasis, size: 44).padding(.top, 14)
+      Headline(plain: plain, emphasis: emphasis, size: 40).padding(.top, 14)
       Text(message)
         .font(Fonts.body(15))
         .foregroundStyle(Theme.textMuted)

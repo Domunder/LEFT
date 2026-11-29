@@ -36,7 +36,7 @@ values
     '2252058e-dc4d-4f3f-ae4d-59c16cafe35c',
     '00000000-0000-0000-0000-000000000000',
     'authenticated', 'authenticated', 'devhost@left.local',
-    crypt('devpassword', gen_salt('bf')), now(),
+    extensions.crypt('devpassword', extensions.gen_salt('bf')), now(),
     '{"provider":"email","providers":["email"]}',
     '{"name":"Marcus"}',
     now(), now(), false
@@ -122,6 +122,32 @@ values
   ('bbbbbbbb-0000-4000-8000-000000000001', '2252058e-dc4d-4f3f-ae4d-59c16cafe35c', 'Marcus', 'host'),
   ('bbbbbbbb-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000002', 'Yuki',   'guest'),
   ('bbbbbbbb-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000003', 'Priya',  'guest')
+on conflict (event_id, user_id) do nothing;
+
+-- A live event with a code the App Clip accepts (no I, O, 0 or 1 — DEV123
+-- is refused there). TestFlight's App Clip invocation and the web camera use
+--
+--     https://leftmoment.com/j/DEVTEST
+--
+-- against staging. Live, so a guest goes straight to the camera.
+insert into public.events (
+  id, host_id, name, event_type, look,
+  invite_code, max_members, roll_size,
+  status, ends_at
+)
+values (
+  'bbbbbbbb-0000-4000-8000-000000000002',
+  '2252058e-dc4d-4f3f-ae4d-59c16cafe35c',
+  'Test Party', 'party', 'golden',
+  'DEVTEST', 50, 24,
+  'live', now() + interval '7 days'
+)
+on conflict (id) do update set
+  status  = 'live',
+  ends_at = now() + interval '7 days';
+
+insert into public.event_members (event_id, user_id, display_name, role)
+values ('bbbbbbbb-0000-4000-8000-000000000002', '2252058e-dc4d-4f3f-ae4d-59c16cafe35c', 'Marcus', 'host')
 on conflict (event_id, user_id) do nothing;
 
 -- ---------------------------------------------------------------------------

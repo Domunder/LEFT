@@ -8,6 +8,7 @@
  * Keep this list in sync with FontFamily in @/constants/typography.
  */
 
+import { Caveat_400Regular, Caveat_500Medium } from '@expo-google-fonts/caveat';
 import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display';
 import {
   Inter_300Light,
@@ -31,6 +32,9 @@ export function useAppFonts() {
     Newsreader_400Regular,
     // Numerals — group size, price, dial readout.
     DMSerifDisplay_400Regular,
+    // Handwriting — what is written on a guest book polaroid.
+    Caveat_400Regular,
+    Caveat_500Medium,
     // UI sans.
     Inter_300Light,
     Inter_400Regular,

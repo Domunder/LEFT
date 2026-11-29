@@ -1,0 +1,1215 @@
+---
+/**
+ * The home page's opening story (2026-11-29, the user, after once.film — the
+ * idea in LEFT's own form, not a copy): one evening through a guest's phone,
+ * driven by the scroll.
+ *
+ *   1. The invitation lies on linen; the phone slides over it, its camera
+ *      finds the QR code and the App Clip card offers "Join the film".
+ *   2. The phone is LEFT's camera, a window onto the room: three shots, the
+ *      roll counts 24 → 21.
+ *   3. The gallery fills with everyone's photos — as smudges with names, the
+ *      countdown running.
+ *   4. It reaches zero and the film develops: the smudges turn sharp one
+ *      after another. That is the moment LEFT is about.
+ *
+ * The section is tall and its stage sticks to the viewport; the script maps
+ * the scroll to one progress value and sets every layer from it. Without the
+ * script the stage simply shows the invitation. Reduced motion keeps the
+ * scenes but drops the travel (the phone stands in place).
+ *
+ * The QR code on the card and in the viewfinder is real: the demo link.
+ */
+import { Image } from 'astro:assets';
+import QRCode from 'qrcode';
+import { iPhone17Pro as device } from '@mockifydev/react';
+import frame from '../../node_modules/@mockifydev/react/assets/devices/iPhone 17 Pro - Silver.png';
+import linen from '../assets/photos/invite-card.jpg';
+import weddingDance from '../assets/photos/wedding-dance.jpg';
+import partyFlash from '../assets/photos/party-flash.jpg';
+import weddingCrowd from '../assets/photos/wedding-crowd.jpg';
+import logo from '../assets/left-logo.png';
+import { LENA_TOM, LENA_TOM_COVER, LENA_TOM_INVITE } from '../store/lena-tom';
+import { SITE } from '../site';
+
+const qr = QRCode.create(`${SITE.url}${SITE.demoPath}`, { errorCorrectionLevel: 'M' }).modules;
+let qrPath = '';
+for (let row = 0; row < qr.size; row++) {
+  for (let col = 0; col < qr.size; col++) {
+    if (qr.get(row, col)) qrPath += `M${col} ${row}h1v1h-1z`;
+  }
+}
+
+/** The room, one photo per shot: the viewfinder and the backdrop show the same picture. */
+const ROOM = [weddingDance, partyFlash, weddingCrowd];
+/** The gallery: the first twelve prints of Lena & Tom, with who took them. */
+const TILES = LENA_TOM.slice(0, 12);
+
+const pct = (fraction: number) => `${(fraction * 100).toFixed(4)}%`;
+const screenW = device.framePngWidth * device.screenWidthFraction;
+const screenH = device.framePngHeight * device.screenHeightFraction;
+const radius = device.framePngWidth * device.screenRadiusFraction;
+const geometry = [
+  `--frame:${device.framePngWidth} / ${device.framePngHeight}`,
+  `--sx:${pct(device.screenLeftFraction)}`,
+  `--sy:${pct(device.screenTopFraction)}`,
+  `--sw:${pct(device.screenWidthFraction)}`,
+  `--sh:${pct(device.screenHeightFraction)}`,
+  `--sr:${pct(radius / screenW)} / ${pct(radius / screenH)}`,
+  `--sfw:${device.screenWidthFraction}`,
+].join(';');
+
+const CAPTIONS = [
+  ['Scan the card.', 'No app needed, no sign-up.'],
+  ['Shoot your roll.', 'Every guest gets the same few photos.'],
+  ['Everyone shoots.', 'Nobody sees a thing — yet.'],
+  ['Then the film develops.', 'Everyone’s photos, all at once.'],
+];
+---
+
+<section class="story" data-story aria-label="How LEFT works, in one evening">
+  <div class="stage">
+    <!-- The table: the linen with the invitation, then the room. -->
+    <div class="panel">
+      <div class="cloth" data-cloth>
+        <Image src={linen} alt="" widths={[1200, 2000]} sizes="120vw" loading="eager" class="linen" />
+        <div class="card">
+          <span class="card-mark"><Image src={logo} alt="" width={48} height={48} /></span>
+          <span class="card-eyebrow">You’re invited</span>
+          <span class="card-name">Lena <i>&amp;</i> Tom</span>
+          <svg class="card-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" role="img" aria-label="QR code that opens the LEFT demo">
+            <path d={qrPath} />
+          </svg>
+          <span class="card-line">Scan, grab your camera,<br />and shoot your roll.</span>
+        </div>
+      </div>
+      {
+        ROOM.map((photo, index) => (
+          <div class="room" data-room={index}>
+            <Image src={photo} alt="" widths={[960, 1920]} sizes="110vw" class="look-golden" />
+          </div>
+        ))
+      }
+      <span class="panel-dark" data-dark></span>
+    </div>
+
+    <div class="device" data-device style={geometry}>
+      <div class="screen" data-screen>
+        <!-- 1 · The phone's own camera: the card, magnified, under the lens. -->
+        <div class="vf" data-vf>
+          <div class="cloth" data-cloth-copy aria-hidden="true">
+            <Image src={linen} alt="" widths={[1200, 2000]} sizes="120vw" loading="eager" class="linen" />
+            <div class="card">
+              <span class="card-mark"><Image src={logo} alt="" width={48} height={48} /></span>
+              <span class="card-eyebrow">You’re invited</span>
+              <span class="card-name">Lena <i>&amp;</i> Tom</span>
+              <svg class="card-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges"><path d={qrPath} /></svg>
+              <span class="card-line">Scan, grab your camera,<br />and shoot your roll.</span>
+            </div>
+          </div>
+          {
+            ROOM.map((photo, index) => (
+              <div class="room" data-room-copy={index}>
+                <Image src={photo} alt="" widths={[960, 1920]} sizes="110vw" class="look-golden" />
+              </div>
+            ))
+          }
+        </div>
+
+        <div class="canvas" aria-hidden="true">
+          <!-- The system camera finding the code, then the App Clip's card. -->
+          <div class="sys-cam" data-syscam>
+            <span class="brackets" data-brackets><i></i><i></i><i></i><i></i></span>
+            <span class="url" data-url>leftmoment.com</span>
+            <span class="sys-shutter"><i></i></span>
+            <span class="sys-mode">PHOTO</span>
+          </div>
+          <div class="clip" data-clip>
+            <span class="clip-pic"><Image src={LENA_TOM_INVITE} alt="" width={720} height={400} fit="cover" /></span>
+            <span class="clip-row">
+              <span class="clip-text">
+                <b>Lena &amp; Tom</b>
+                <small>Join the film · 24 photos each</small>
+              </span>
+              <span class="clip-open">Open</span>
+            </span>
+            <span class="clip-foot"><Image src={logo} alt="" width={32} height={32} />LEFT · App Clip</span>
+          </div>
+
+          <!-- 2 · LEFT's camera: the chrome over the window onto the room. -->
+          <div class="cam" data-cam>
+            <span class="scrim"></span>
+            <div class="cam-head">
+              <span class="round glass"><svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" /></svg></span>
+              <span class="cam-title">
+                <small>Lena &amp; Tom</small>
+                <span class="roll"><b data-roll>24</b><em>Left</em></span>
+              </span>
+              <span class="round"></span>
+            </div>
+            <span class="flash" data-flash></span>
+            <div class="cam-bar">
+              <span class="tile glass" data-tile>
+                {ROOM.map((photo, index) => (
+                  <Image src={photo} alt="" width={120} height={120} fit="cover" class="look-golden" data-tile-pic={index} />
+                ))}
+              </span>
+              <span class="shutter" data-shutter><i></i></span>
+              <span class="tile glass qr-tile"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3z" /></svg></span>
+            </div>
+          </div>
+
+          <!-- 3 + 4 · The album before and after the reveal. -->
+          <div class="gal" data-gal>
+            <div class="gal-hero">
+              <Image src={LENA_TOM_COVER} alt="" width={804} height={640} fit="cover" />
+              <span class="gal-shade"></span>
+              <div class="gal-text">
+                <p class="gal-title">Lena &amp; Tom</p>
+                <p class="gal-clock" data-clock-wrap>
+                  <b data-clock-h>02</b><small>h</small><b data-clock-m>59</b><small>m</small>
+                </p>
+                <p class="gal-meta" data-gal-meta>0 photos so far, from 38 people</p>
+                <p class="gal-done" data-gal-done><b>22</b><small>Photos</small><i></i><b>6</b><small>People</small></p>
+              </div>
+            </div>
+            <div class="gal-grid">
+              {TILES.map((print, index) => (
+                <span class="gt" data-gt={index}>
+                  <Image src={print.src} alt="" width={260} height={347} fit="cover" />
+                  <em>{print.by}</em>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div class="status"><span>9:41</span><span class="island"></span><span class="sys">●●●</span></div>
+        </div>
+      </div>
+      <Image src={frame} alt="" class="frame" widths={[640, 960]} sizes="340px" width={640} loading="eager" />
+    </div>
+
+    <div class="captions" aria-live="polite">
+      {
+        CAPTIONS.map(([line, sub], index) => (
+          <p class="caption" data-caption={index}>
+            <span class="caption-line">{line}</span>
+            <span class="caption-sub">{sub}</span>
+          </p>
+        ))
+      }
+    </div>
+
+    <a class="skip" href="#after-story" data-skip>Skip <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<span id="after-story"></span>
+
+<style>
+  /* ── The section: tall, with a stage that sticks ───────────────── */
+  .story {
+    position: relative;
+    height: 560vh;
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+
+  /* Without the script: a stage of its own height, the invitation. */
+  .story:not(.on) {
+    height: auto;
+  }
+
+  .story:not(.on) .stage {
+    position: relative;
+    height: 92svh;
+  }
+
+  .panel {
+    position: absolute;
+    inset: 4svh max(3vw, 12px) 4svh;
+    border-radius: 28px;
+    overflow: hidden;
+    background: #1a1816;
+    box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+  }
+
+  /* The linen photo at a fixed 3:2, so the card can be printed on it in %. */
+  .cloth {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--cw, 140%);
+    aspect-ratio: 3 / 2;
+    translate: var(--cx, -14%) var(--cy, -10%);
+  }
+
+  .cloth :global(.linen) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /*
+    The card on the photo: 455..1530 x 250..1015 of 2000x1333. Its type is
+    sized in container units of the card, so it stays one print at any size.
+  */
+  .card {
+    position: absolute;
+    left: 22.75%;
+    top: 18.76%;
+    width: 53.75%;
+    height: 57.39%;
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.6cqh;
+    color: #2b2723;
+    text-align: center;
+    mix-blend-mode: multiply;
+  }
+
+  .card-mark {
+    position: absolute;
+    left: 5cqw;
+    top: 7cqh;
+    width: 6cqh;
+    opacity: 0.75;
+    filter: grayscale(1) brightness(0.3);
+  }
+
+  .card-mark :global(img) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .card-eyebrow {
+    font-family: var(--sans);
+    font-size: 3.4cqh;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+
+  .card-name {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 11cqh;
+    line-height: 1;
+    letter-spacing: -0.01em;
+  }
+
+  .card-name i {
+    font-style: italic;
+  }
+
+  .card-qr {
+    width: 34cqh;
+    height: 34cqh;
+    margin-block: 1.4cqh;
+    fill: #1f1c19;
+  }
+
+  .card-line {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 4.2cqh;
+    line-height: 1.25;
+  }
+
+  .room {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--rw, 120%);
+    aspect-ratio: 3 / 2;
+    translate: var(--rx, -10%) var(--ry, -10%);
+    opacity: 0;
+  }
+
+  .room :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .panel-dark {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(60% 50% at 50% 0%, rgba(240, 190, 140, 0.16), transparent 70%),
+      #101010;
+    opacity: 0;
+  }
+
+  /* ── The phone ─────────────────────────────────────────────────── */
+  .device {
+    --h: min(76svh, 760px);
+    position: relative;
+    z-index: 2;
+    height: var(--h);
+    aspect-ratio: var(--frame);
+    filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.55));
+    will-change: translate;
+  }
+
+  .device > :global(.frame) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .screen {
+    position: absolute;
+    left: var(--sx);
+    top: var(--sy);
+    width: var(--sw);
+    height: var(--sh);
+    border-radius: var(--sr);
+    overflow: hidden;
+    background: #101010;
+    color: #f0ede8;
+    font-family: var(--sans);
+  }
+
+  /* The window: a copy of the table, placed where the real one is, magnified. */
+  .vf {
+    position: absolute;
+    inset: 0;
+    transform: scale(var(--zoom, 1.12));
+    transform-origin: var(--zx, 50%) var(--zy, 50%);
+  }
+
+  /* Everything drawn on the display: 402 points wide, scaled to the phone. */
+  .canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 402px;
+    height: 874px;
+    transform-origin: 0 0;
+    transform: scale(var(--k, 0.7));
+    font-size: 14px;
+  }
+
+  .canvas svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .canvas :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .glass {
+    background: rgba(30, 27, 25, 0.55);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(10px);
+  }
+
+  .status {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 58px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 40px 0 48px;
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  .status .sys {
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+
+  .status .island {
+    display: none;
+  }
+
+  /* The system camera: yellow brackets, the link, the white shutter. */
+  .sys-cam {
+    position: absolute;
+    inset: 0;
+  }
+
+  .brackets {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 220px;
+    height: 220px;
+    translate: -50% -50%;
+    opacity: 0;
+    scale: 1.25;
+  }
+
+  .brackets i {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border: 4px solid #ffd60a;
+  }
+
+  .brackets i:nth-child(1) {
+    left: 0;
+    top: 0;
+    border-width: 4px 0 0 4px;
+    border-top-left-radius: 14px;
+  }
+
+  .brackets i:nth-child(2) {
+    right: 0;
+    top: 0;
+    border-width: 4px 4px 0 0;
+    border-top-right-radius: 14px;
+  }
+
+  .brackets i:nth-child(3) {
+    left: 0;
+    bottom: 0;
+    border-width: 0 0 4px 4px;
+    border-bottom-left-radius: 14px;
+  }
+
+  .brackets i:nth-child(4) {
+    right: 0;
+    bottom: 0;
+    border-width: 0 4px 4px 0;
+    border-bottom-right-radius: 14px;
+  }
+
+  .url {
+    position: absolute;
+    left: 50%;
+    top: 64%;
+    translate: -50% 0;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #ffd60a;
+    color: #1a1a1a;
+    font-weight: 600;
+    font-size: 14px;
+    opacity: 0;
+  }
+
+  .sys-shutter {
+    position: absolute;
+    left: 50%;
+    bottom: 70px;
+    width: 76px;
+    height: 76px;
+    margin-left: -38px;
+    border-radius: 50%;
+    border: 4px solid #fff;
+    display: grid;
+    place-items: center;
+  }
+
+  .sys-shutter i {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .sys-mode {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 160px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: #ffd60a;
+  }
+
+  /* The App Clip's card: what iOS shows for a scanned invite. */
+  .clip {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    border-radius: 38px;
+    overflow: hidden;
+    background: #f4f3f1;
+    color: #111;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.35);
+    translate: 0 110%;
+  }
+
+  .clip-pic {
+    display: block;
+    height: 190px;
+  }
+
+  .clip-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 18px 6px;
+  }
+
+  .clip-text {
+    flex: 1;
+    display: grid;
+    gap: 2px;
+  }
+
+  .clip-text b {
+    font-size: 19px;
+  }
+
+  .clip-text small {
+    font-size: 13px;
+    color: #6b6b6b;
+  }
+
+  .clip-open {
+    padding: 9px 22px;
+    border-radius: 999px;
+    background: #0a84ff;
+    color: #fff;
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  .clip-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px 20px;
+    font-size: 12px;
+    color: #8a8a8a;
+  }
+
+  .clip-foot :global(img) {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+  }
+
+  /* LEFT's camera. */
+  .cam {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0) 24%),
+      linear-gradient(rgba(0, 0, 0, 0) 66%, rgba(0, 0, 0, 0.5) 80%, #0b0b0b 84%);
+  }
+
+  .cam-head {
+    position: absolute;
+    inset: 68px 20px auto;
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    align-items: start;
+  }
+
+  .round {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+  }
+
+  .cam-title {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+  }
+
+  .cam-title small {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(240, 237, 232, 0.6);
+  }
+
+  .roll {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .roll b {
+    font-family: var(--numeral);
+    font-weight: 400;
+    font-size: 38px;
+    line-height: 42px;
+    display: inline-block;
+  }
+
+  .roll b.land {
+    animation: land 0.5s var(--ease, ease-out);
+  }
+
+  @keyframes land {
+    from {
+      transform: translateY(-40%);
+      opacity: 0;
+    }
+  }
+
+  .roll em {
+    font-style: normal;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(240, 237, 232, 0.6);
+  }
+
+  .flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .cam-bar {
+    position: absolute;
+    inset: auto 0 34px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 28px;
+  }
+
+  .tile {
+    position: relative;
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+  }
+
+  .tile :global(img) {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .qr-tile svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .shutter {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: 3px solid rgba(240, 237, 232, 0.55);
+    display: grid;
+    place-items: center;
+  }
+
+  .shutter i {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #f0ede8;
+    transition: scale 0.18s ease;
+  }
+
+  .shutter.down i {
+    scale: 0.86;
+  }
+
+  /* The album: before the reveal a gallery of smudges, then the prints. */
+  .gal {
+    position: absolute;
+    inset: 0;
+    background: #101010;
+    opacity: 0;
+    overflow: hidden;
+  }
+
+  .gal-hero {
+    position: relative;
+    height: 400px;
+  }
+
+  .gal-hero > :global(img) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .gal-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(16, 16, 16, 0.35), rgba(16, 16, 16, 0) 30%, rgba(16, 16, 16, 0.75) 72%, #101010);
+  }
+
+  .gal-text {
+    position: absolute;
+    inset: auto 0 14px;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .gal-title {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: 38px;
+    line-height: 1.1;
+  }
+
+  .gal-clock {
+    display: flex;
+    align-items: baseline;
+    margin-top: 8px;
+  }
+
+  .gal-clock b {
+    font-family: var(--numeral);
+    font-weight: 400;
+    font-size: 46px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gal-clock small {
+    font-size: 14px;
+    color: rgba(240, 237, 232, 0.55);
+    margin: 0 12px 0 4px;
+  }
+
+  .gal-clock small:last-child {
+    margin-right: 0;
+  }
+
+  .gal-meta {
+    margin-top: 8px;
+    font-size: 13px;
+    color: rgba(240, 237, 232, 0.55);
+  }
+
+  .gal-done {
+    display: none;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 12px;
+  }
+
+  .gal-done b {
+    font-family: var(--numeral);
+    font-weight: 400;
+    font-size: 24px;
+  }
+
+  .gal-done small {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(240, 237, 232, 0.45);
+  }
+
+  .gal-done i {
+    width: 1px;
+    height: 18px;
+    margin: 0 10px;
+    background: rgba(240, 237, 232, 0.3);
+  }
+
+  .gal.developed .gal-clock,
+  .gal.developed .gal-meta {
+    display: none;
+  }
+
+  .gal.developed .gal-done {
+    display: flex;
+  }
+
+  .gal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 6px 8px 0;
+  }
+
+  /* The album scrolls as one page: header and prints together. */
+  .gal-hero,
+  .gal-grid {
+    translate: 0 var(--gy, 0px);
+  }
+
+  .gt {
+    position: relative;
+    aspect-ratio: 3 / 4;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #18171a;
+    opacity: 0;
+    scale: 0.92;
+    transition:
+      opacity 0.35s ease,
+      scale 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+
+  .gt.in {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .gt :global(img) {
+    filter: blur(calc(var(--b, 1) * 14px)) saturate(calc(1 + var(--b, 1) * 0.3));
+    scale: calc(1 + var(--b, 1) * 0.35);
+  }
+
+  .gt em {
+    position: absolute;
+    left: 7px;
+    bottom: 6px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 300;
+    font-size: 14px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+  }
+
+  /* ── Words under the phone, and a way out ──────────────────────── */
+  .captions {
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: max(7svh, 28px);
+    display: grid;
+    pointer-events: none;
+  }
+
+  .caption {
+    grid-area: 1 / 1;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin: 0 auto;
+    padding: 12px 22px;
+    border-radius: 22px;
+    background: rgba(16, 16, 16, 0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    text-align: center;
+    opacity: 0;
+    translate: 0 10px;
+    transition:
+      opacity 0.4s ease,
+      translate 0.5s var(--ease, ease-out);
+  }
+
+  .caption.on {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .caption-line {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+    line-height: 1.1;
+  }
+
+  .caption-sub {
+    font-size: 0.9rem;
+    color: var(--ink-70, rgba(240, 237, 232, 0.7));
+  }
+
+  .story:not(.on) .caption[data-caption='0'] {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .skip {
+    position: absolute;
+    z-index: 3;
+    right: max(5vw, 24px);
+    bottom: max(7svh, 28px);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(240, 237, 232, 0.7);
+    text-decoration: none;
+  }
+
+  .story:not(.on) .skip {
+    display: none;
+  }
+
+  /* On a wide screen the words stand left of the phone, clear of it. */
+  @media (min-width: 1000px) {
+    .captions {
+      left: max(7vw, 48px);
+      right: auto;
+      top: 50%;
+      bottom: auto;
+      translate: 0 -50%;
+      width: min(30vw, 400px);
+    }
+    .caption {
+      justify-self: start;
+      justify-items: start;
+      margin: 0;
+      padding: 18px 26px;
+      text-align: left;
+      gap: 10px;
+    }
+    .caption-line {
+      font-size: clamp(2rem, 3.4vw, 3.2rem);
+    }
+    .caption-sub {
+      font-size: 1rem;
+    }
+  }
+
+  /* On a phone the captions take the bottom; the device stands higher and smaller. */
+  @media (max-width: 700px) {
+    .device {
+      --h: min(66svh, 640px);
+      margin-bottom: 12svh;
+    }
+    .panel {
+      inset: 2svh 8px 2svh;
+      border-radius: 22px;
+    }
+    .skip {
+      top: 4svh;
+      bottom: auto;
+      right: 22px;
+    }
+    .captions {
+      bottom: max(5svh, 18px);
+    }
+  }
+</style>
+
+<script>
+  /*
+    One progress value, 0..1, from the scroll through the section; every layer
+    is set from it. Scenes (by progress):
+      0.00–0.14  the phone slides over the card
+      0.12–0.27  brackets, the link, the App Clip's card
+      0.27–0.34  LEFT's camera, the room behind
+      0.36–0.56  three shots: 24 → 21
+      0.58–0.64  the album, before the reveal
+      0.62–0.82  everyone's photos arrive as smudges; the clock runs down
+      0.82–0.97  the film develops: the smudges turn sharp
+  */
+  const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const span = (p: number, a: number, b: number) => clamp((p - a) / (b - a));
+  const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+
+  for (const story of document.querySelectorAll<HTMLElement>('[data-story]')) {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const $ = <T extends Element = HTMLElement>(s: string) => story.querySelector<T>(s)!;
+    const $$ = <T extends Element = HTMLElement>(s: string) => [...story.querySelectorAll<T>(s)];
+
+    const stage = $('.stage');
+    const panel = $('.panel');
+    const deviceEl = $('[data-device]');
+    const screen = $('[data-screen]');
+    const canvas = $('.canvas');
+    const vf = $('[data-vf]');
+    const cloth = $('[data-cloth]');
+    const clothCopy = $('[data-cloth-copy]');
+    const rooms = $$('[data-room]');
+    const roomCopies = $$('[data-room-copy]');
+    const dark = $('[data-dark]');
+    const syscam = $('[data-syscam]');
+    const brackets = $('[data-brackets]');
+    const url = $('[data-url]');
+    const clip = $('[data-clip]');
+    const cam = $('[data-cam]');
+    const roll = $('[data-roll]');
+    const flash = $('[data-flash]');
+    const shutter = $('[data-shutter]');
+    const tilePics = $$('[data-tile-pic]');
+    const gal = $('[data-gal]');
+    const tiles = $$('[data-gt]');
+    const clockH = $('[data-clock-h]');
+    const clockM = $('[data-clock-m]');
+    const galMeta = $('[data-gal-meta]');
+    const captions = $$('[data-caption]');
+    const skip = $<HTMLAnchorElement>('[data-skip]');
+
+    story.classList.add('on');
+
+    // Where the photos lie: each covers the panel, centred on its point of interest.
+    let pw = 0;
+    let ph = 0;
+    const place = (el: HTMLElement, w: number, cx: number, cy: number, vars: [string, string, string]) => {
+      const h = w / 1.5;
+      el.style.setProperty(vars[0], `${w}px`);
+      el.style.setProperty(vars[1], `${pw / 2 - cx * w}px`);
+      el.style.setProperty(vars[2], `${ph / 2 - cy * h}px`);
+    };
+    const layout = () => {
+      pw = panel.clientWidth;
+      ph = panel.clientHeight;
+      // The card's centre (49.6%, 47.4% of the photo) under the phone.
+      const cw = Math.max(pw / 0.99, ph * 1.5 / 0.94, deviceEl.clientWidth * 2.3);
+      for (const el of [cloth, clothCopy]) {
+        el.style.width = `${cw}px`;
+        el.style.translate = `${pw / 2 - 0.496 * cw}px ${ph / 2 - 0.474 * (cw / 1.5)}px`;
+      }
+      const rw = Math.max(pw, ph * 1.5) * 1.02;
+      for (const el of [...rooms, ...roomCopies]) {
+        el.style.width = `${rw}px`;
+        el.style.translate = `${pw / 2 - 0.5 * rw}px ${ph / 2 - 0.5 * (rw / 1.5)}px`;
+      }
+      const k = screen.clientWidth / 402;
+      canvas.style.setProperty('--k', k.toFixed(4));
+      canvas.style.height = `${screen.clientHeight / k}px`;
+      frame();
+    };
+
+    let last = -1;
+    let shots = 0;
+
+    const frame = () => {
+      const rect = story.getBoundingClientRect();
+      const total = story.offsetHeight - stage.offsetHeight;
+      const p = clamp(-rect.top / Math.max(1, total));
+
+      // 1 · the phone slides up over the card
+      const arrive = still ? 1 : ease(span(p, 0, 0.14));
+      deviceEl.style.translate = `0 ${(1 - arrive) * window.innerHeight * 0.62}px`;
+
+      // The window: the panel's layers, re-placed so they line up behind the display.
+      const pr = panel.getBoundingClientRect();
+      const sr = screen.getBoundingClientRect();
+      const ox = pr.left - sr.left;
+      const oy = pr.top - sr.top;
+      vf.style.translate = `${ox}px ${oy}px`;
+      vf.style.width = `${pw}px`;
+      vf.style.height = `${ph}px`;
+      vf.style.setProperty('--zx', `${sr.left + sr.width / 2 - pr.left}px`);
+      vf.style.setProperty('--zy', `${sr.top + sr.height / 2 - pr.top}px`);
+      vf.style.setProperty('--zoom', String(1.12 + 0.1 * span(p, 0.1, 0.2)));
+
+      // System camera → App Clip
+      const found = span(p, 0.12, 0.17);
+      brackets.style.opacity = String(found);
+      brackets.style.scale = String(1.25 - 0.25 * ease(found));
+      url.style.opacity = String(span(p, 0.16, 0.19));
+      clip.style.translate = `0 ${(1 - ease(span(p, 0.19, 0.25))) * 110}%`;
+      const toCam = span(p, 0.27, 0.33);
+      syscam.style.opacity = String(1 - toCam);
+      clip.style.opacity = String(1 - toCam);
+
+      // The room replaces the linen; the right room for the shot.
+      const shot = p < 0.4 ? 0 : p < 0.46 ? 1 : 2;
+      cloth.style.opacity = clothCopy.style.opacity = String(1 - toCam);
+      rooms.forEach((el, i) => {
+        const o = i === shot ? toCam : 0;
+        el.style.opacity = String(o);
+        roomCopies[i].style.opacity = String(o);
+      });
+      cam.style.opacity = String(toCam * (1 - span(p, 0.58, 0.63)));
+
+      // Three shots, at 0.40, 0.46, 0.52
+      const taken = [0.4, 0.46, 0.52].filter((t) => p >= t).length;
+      const near = [0.4, 0.46, 0.52].map((t) => Math.abs(p - t)).reduce((a, b) => Math.min(a, b), 1);
+      flash.style.opacity = String(p > 0.38 && p < 0.56 ? clamp(1 - near / 0.012) * 0.85 : 0);
+      shutter.classList.toggle('down', near < 0.01 && p < 0.56);
+      if (taken !== shots) {
+        shots = taken;
+        roll.textContent = String(24 - taken);
+        roll.classList.remove('land');
+        void roll.offsetWidth;
+        roll.classList.add('land');
+      }
+      tilePics.forEach((el, i) => (el.style.opacity = taken > 0 && i === taken - 1 ? '1' : '0'));
+
+      // 3 · the album before the reveal; the panel goes dark
+      const toGal = span(p, 0.58, 0.64);
+      gal.style.opacity = String(toGal);
+      dark.style.opacity = String(toGal);
+      const arrived = Math.floor(span(p, 0.63, 0.8) * tiles.length + 0.0001);
+      tiles.forEach((el, i) => el.classList.toggle('in', still ? p > 0.63 : i < arrived));
+      const left = Math.round((1 - span(p, 0.62, 0.82)) * 179);
+      clockH.textContent = String(Math.floor(left / 60)).padStart(2, '0');
+      clockM.textContent = String(left % 60).padStart(2, '0');
+      galMeta.textContent = `${Math.round(span(p, 0.63, 0.82) * 412)} photos so far, from 38 people`;
+
+      // 4 · the film develops: one tile after another turns sharp
+      const develop = span(p, 0.83, 0.96);
+      gal.classList.toggle('developed', p >= 0.83);
+      tiles.forEach((el, i) => {
+        const t = clamp(develop * (tiles.length + 3) / 4 - i / 4);
+        el.style.setProperty('--b', (1 - ease(t)).toFixed(3));
+      });
+      gal.style.setProperty('--gy', `${-90 * span(p, 0.7, 0.97)}px`);
+
+      // Captions
+      const scene = p < 0.27 ? 0 : p < 0.58 ? 1 : p < 0.82 ? 2 : 3;
+      if (scene !== last) {
+        last = scene;
+        captions.forEach((el, i) => el.classList.toggle('on', i === scene));
+      }
+    };
+
+    let queued = false;
+    const tick = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        frame();
+      });
+    };
+
+    skip.addEventListener('click', (event) => {
+      event.preventDefault();
+      const end = story.offsetTop + story.offsetHeight;
+      window.scrollTo({ top: end, behavior: still ? 'auto' : 'smooth' });
+    });
+
+    addEventListener('scroll', tick, { passive: true });
+    addEventListener('resize', layout);
+    new ResizeObserver(layout).observe(stage);
+    layout();
+  }
+</script>

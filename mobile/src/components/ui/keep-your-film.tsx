@@ -29,7 +29,12 @@ import { AuthButton } from './auth-button';
 import { GlassPanel } from './glass-panel';
 import { Body, Caption, Label } from './typography';
 import { Colors, Films, Radii, Spacing } from '@/constants/theme';
+import { t } from '@/i18n';
+import type { Href } from 'expo-router';
+
+import { offerAccountSwitch } from '@/lib/account-switch';
 import {
+  isIdentityInUse,
   isSignInCancelled,
   linkIdentity,
   NATIVE_AUTH_UNAVAILABLE,
@@ -41,10 +46,15 @@ type Provider = 'google' | 'apple';
 type KeepYourFilmProps = {
   /** Called once linking succeeds — the caller re-reads the session to dismiss this. */
   onLinked: () => void;
+  /**
+   * Called after the guest switched to the account their provider already had —
+   * a different user, so the caller must reload or go to `href`.
+   */
+  onSwitched: (href: Href) => void;
   onDismiss: () => void;
 };
 
-export function KeepYourFilm({ onLinked, onDismiss }: KeepYourFilmProps) {
+export function KeepYourFilm({ onLinked, onSwitched, onDismiss }: KeepYourFilmProps) {
   const [busy, setBusy] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,14 +67,20 @@ export function KeepYourFilm({ onLinked, onDismiss }: KeepYourFilmProps) {
       await linkIdentity(provider);
       onLinked();
     } catch (e) {
+      // The provider already has an account: offer it instead (lib/account-switch.ts).
+      if (isIdentityInUse(e)) {
+        try {
+          const href = await offerAccountSwitch(e);
+          if (href) onSwitched(href);
+        } catch (switchError) {
+          if (!isSignInCancelled(switchError)) setError(t('errors.signInFailed'));
+        }
+        return;
+      }
       // Backing out of a native sheet is not a failure — leaving an error banner
       // behind for a dismissed sheet reads as broken. Same call 06 makes.
       if (!isSignInCancelled(e)) {
-        setError(
-          e instanceof Error && e.message.toLowerCase().includes('already')
-            ? 'That account is already in use. Try the other option.'
-            : "Couldn't sign in. Check your connection and try again."
-        );
+        setError(t('errors.signInFailed'));
       }
     } finally {
       setBusy(null);
@@ -74,20 +90,19 @@ export function KeepYourFilm({ onLinked, onDismiss }: KeepYourFilmProps) {
   return (
     <GlassPanel radius={Radii.card} contentStyle={styles.content}>
       <View style={styles.headingRow}>
-        <Label small>Keep your moments</Label>
+        <Label small>{t('auth.keepPanelTitle')}</Label>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Dismiss"
+          accessibilityLabel={t('auth.dismiss')}
           onPress={onDismiss}
           hitSlop={Spacing.md}
           style={({ pressed }) => pressed && styles.pressed}>
-          <Caption color={Colors.textFaint}>Not now</Caption>
+          <Caption color={Colors.textFaint}>{t('common.notNow')}</Caption>
         </Pressable>
       </View>
 
       <Body small style={styles.copy}>
-        You&rsquo;re shooting as a guest. Sign in so your films stay yours if you lose this
-        phone.
+        {t('auth.keepPanelBody')}
       </Body>
 
       <View style={styles.buttons}>

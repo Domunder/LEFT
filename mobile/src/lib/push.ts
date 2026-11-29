@@ -1,10 +1,11 @@
 /**
  * Push notifications: this phone's token, and the permission that makes it.
  *
- * Two messages exist, both sent by the server (`send-notifications`): "your
- * photos are developed" and a reminder about an hour before an event ends. The
- * app's part is small — get a token, hand it to the server together with 20's
- * two switches, and take it back on sign-out.
+ * Three messages exist, all sent by the server (`send-notifications`): "your
+ * photos are developed", a reminder about an hour before an event ends, and —
+ * to a host only — "Markus joined …". The app's part is small — get a token,
+ * hand it to the server together with 20's three switches, and take it back
+ * on sign-out.
  *
  * **`expo-notifications` is required lazily, inside the calls.** A dev build
  * made before the package was added has no native module for it, and a
@@ -26,6 +27,7 @@ import Constants from 'expo-constants';
 import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
+import { t } from '@/i18n';
 import { readPrefs } from '@/lib/notification-prefs';
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -115,7 +117,7 @@ export async function syncPush({ ask }: { ask: boolean }): Promise<PushStatus> {
     // Android 13+ only shows its permission prompt once a channel exists.
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
-        name: 'Your events',
+        name: t('auth.pushChannel'),
         importance: Notifications.AndroidImportance.DEFAULT,
       });
     }
@@ -141,6 +143,7 @@ export async function syncPush({ ask }: { ask: boolean }): Promise<PushStatus> {
       p_platform: Platform.OS === 'android' ? 'android' : 'ios',
       p_notify_developed: prefs.developed,
       p_notify_reminder: prefs.reminder,
+      p_notify_joins: prefs.joins,
     });
     if (error) return 'unavailable';
 
@@ -170,6 +173,30 @@ export function askForPushOnce(): void {
   void syncPush({ ask: true });
 }
 
+/** Set once the notification screen (`app/notify.tsx`) has been shown. */
+const EXPLAINED_KEY = 'left:push-explained';
+
+/**
+ * Whether to show the notification screen now — true exactly once per
+ * install, and only while the system's dialog is still unused. Claiming it
+ * also counts as this run's one ask, so a "Not now" there is not followed by
+ * the bare dialog a minute later; a later session may ask again in context.
+ *
+ * False means: carry on with `askForPushOnce()`.
+ */
+export async function claimPushExplainer(): Promise<boolean> {
+  if (askedThisRun) return false;
+  try {
+    if ((await pushPermission()) !== 'undetermined') return false;
+    if ((await AsyncStorage.getItem(EXPLAINED_KEY)) !== null) return false;
+    askedThisRun = true;
+    await AsyncStorage.setItem(EXPLAINED_KEY, '1');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Take this phone's token back. Called before sign-out, while there still is a
  * session to authorise it; best-effort, like everything else here.
@@ -191,12 +218,15 @@ export async function unregisterPush(): Promise<void> {
 }
 
 /** Where a tapped notification leads. Null for anything this app did not send. */
-export type PushTarget = { eventId: string; kind: 'developed' | 'ending_soon' };
+export type PushTarget = {
+  eventId: string;
+  kind: 'developed' | 'ending_soon' | 'member_joined';
+};
 
 function targetFrom(data: unknown): PushTarget | null {
   const { eventId, kind } = (data ?? {}) as { eventId?: unknown; kind?: unknown };
   if (typeof eventId !== 'string' || !eventId) return null;
-  if (kind !== 'developed' && kind !== 'ending_soon') return null;
+  if (kind !== 'developed' && kind !== 'ending_soon' && kind !== 'member_joined') return null;
   return { eventId, kind };
 }
 

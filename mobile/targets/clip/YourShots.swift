@@ -16,40 +16,66 @@ import UIKit
 */
 struct YourShotsSheet: View {
   let event: EventInfo
+  /// The countdown top right (1.3.0, when it left the camera's header): the
+  /// owner closes this screen and shows the moment — the gallery before the
+  /// reveal, the album of a live reveal, the host's "Develop now".
+  var onOpenMoment: (() -> Void)?
   @EnvironmentObject private var model: ClipModel
   @Environment(\.dismiss) private var dismiss
   @State private var open: ShotItem?
+  @State private var showBook = false
   @Namespace private var zoom
 
-  private let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: 3)
+  private let columns = Array(
+    repeating: GridItem(.flexible(), spacing: GalleryTokens.gap),
+    count: GalleryTokens.columns
+  )
 
   var body: some View {
     let count = model.shots.count
     VStack(alignment: .leading, spacing: 0) {
       // The app's `(capture)/roll`: back to the camera, "Your photos.", a contact sheet.
-      Button { dismiss() } label: {
-        Image(systemName: "chevron.left")
-          .font(.system(size: 16, weight: .medium))
-          .foregroundStyle(Theme.text)
-          .frame(width: 44, height: 44)
-          .background(Theme.field, in: Circle())
-          .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+      HStack {
+        CircleIconButton(icon: "chevron.left", label: "Back to the camera") { dismiss() }
+
+        Spacer(minLength: 0)
+
+        // The time left, and the way to everyone's photos.
+        if let onOpenMoment {
+          Button(action: onOpenMoment) {
+            HStack(spacing: 4) {
+              Countdown(endsAt: event.endsAt)
+              Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+            }
+            .padding(.horizontal, ButtonTokens.capsulePaddingX)
+            .frame(height: ButtonTokens.circleSize)
+            .background(Theme.surfaceSubtle, in: Capsule())
+            .contentShape(Capsule())
+          }
+          .buttonStyle(PressScaleStyle(scale: PressTokens.pill))
+          .accessibilityLabel("See how the event is doing")
+        }
       }
-      .buttonStyle(PressScaleStyle())
-      .accessibilityLabel("Back to the camera")
       .padding(.horizontal, Theme.gutter)
       .padding(.top, 16)
 
       VStack(alignment: .leading, spacing: 6) {
         Headline(plain: "Your ", emphasis: "photos.", size: 34)
-        Text(count == 0
-          ? "Only you can see these until the film is developed."
-          : "\(count) so far. Only you can see these until the film is developed.")
+        Text(lede(count))
           .font(Fonts.body(14))
           .foregroundStyle(Theme.textMuted)
       }
       .padding(.horizontal, Theme.gutter)
       .padding(.vertical, 20)
+
+      // The guest book, advertised here too, as in the app.
+      if model.hasGuestbook {
+        GuestbookTeaser { showBook = true }
+          .padding(.horizontal, GuestbookTokens.teaserMarginX)
+          .padding(.bottom, GuestbookTokens.teaserShotsBottom)
+      }
 
       if model.shots.isEmpty {
         Text("Nothing yet. Your photos show up here as you take them.")
@@ -60,31 +86,25 @@ struct YourShotsSheet: View {
           .padding(.horizontal, Theme.gutter)
       } else {
         ScrollView {
-          LazyVGrid(columns: columns, spacing: 3) {
+          LazyVGrid(columns: columns, spacing: GalleryTokens.gap) {
             ForEach(Array(model.shots.reversed().enumerated()), id: \.element.id) { index, shot in
               let mission = model.mission(for: shot.id)
               Button { open = shot } label: {
-                Color(hex: 0x141316)
-                  .aspectRatio(3 / 4, contentMode: .fit)
+                GalleryTokens.tileBg
+                  .aspectRatio(GalleryTokens.tileAspect, contentMode: .fit)
                   .overlay { ShotImage(url: shot.thumb).scaledToFill() }
-                  .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                  .clipShape(RoundedRectangle(cornerRadius: GalleryTokens.tileRadius, style: .continuous))
                   .overlay(alignment: .topTrailing) {
-                    if mission != nil {
-                      Image(systemName: "scope")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 22, height: 22)
-                        .background(Theme.badgeScrim, in: Circle())
-                        .padding(6)
-                    }
+                    if mission != nil { MissionBadge() }
                   }
               }
-              .buttonStyle(PressScaleStyle(scale: 0.97))
+              .buttonStyle(PressScaleStyle(scale: PressTokens.tile))
               .zoomSource(id: shot.id, in: zoom)
               .accessibilityLabel("Photo \(index + 1) of \(count)" + (mission.map { ", for the mission: \($0.body)" } ?? ""))
             }
           }
-          .padding(.bottom, 24)
+          .padding(.horizontal, GalleryTokens.gridPaddingX)
+          .padding(.bottom, GalleryTokens.gridBottom)
         }
       }
     }
@@ -93,11 +113,27 @@ struct YourShotsSheet: View {
     // through behind the sliding page (2026-11-19, the user).
     .modifier(EdgeSwipeBack(slideOut: true) { dismiss() })
     .presentationBackground(.clear)
-    .task { await model.loadShots() }
+    .task {
+      await model.loadShots()
+      await model.loadGuestbook()
+    }
     .fullScreenCover(item: $open) { shot in
       PhotoViewer(start: shot.id, event: event, zoom: zoom)
         .environmentObject(model)
     }
+    .fullScreenCover(isPresented: $showBook) {
+      GuestbookScreen(event: event).environmentObject(model)
+    }
+  }
+
+  /// With a live reveal (1.3.0) the group sees these as they are taken.
+  private func lede(_ count: Int) -> String {
+    if event.revealMode == "live" {
+      return count == 0 ? "The group sees your photos as you take them." : "\(count) so far. The group sees them as you take them."
+    }
+    return count == 0
+      ? "Only you can see these until the film is developed."
+      : "\(count) so far. Only you can see these until the film is developed."
   }
 }
 
@@ -214,28 +250,20 @@ struct PhotoViewer: View {
 
   private var topBar: some View {
     HStack {
-      Button { dismiss() } label: {
-        Image(systemName: "xmark")
-          .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(Theme.text)
-          .frame(width: 44, height: 44)
-          .glass(Circle(), interactive: true)
-      }
-      .buttonStyle(PressScaleStyle())
-      .accessibilityLabel("Close photo")
+      GlassButton(icon: "xmark", label: "Close photo") { dismiss() }
 
       Spacer(minLength: 0)
       Text("\(index + 1) / \(shots.count)")
         .font(Fonts.medium(14))
         .monospacedDigit()
         .foregroundStyle(Theme.text)
-        .padding(.horizontal, 14)
-        .frame(height: 36)
+        .padding(.horizontal, ButtonTokens.capsulePaddingX)
+        .frame(height: ButtonTokens.capsuleHeight)
         .glass(Capsule())
         .accessibilityLabel("Photo \(index + 1) of \(shots.count)")
       Spacer(minLength: 0)
       // Balances the close button so the counter stays centred.
-      Color.clear.frame(width: 44, height: 44)
+      Color.clear.frame(width: ButtonTokens.glassSize, height: ButtonTokens.glassSize)
     }
     .padding(.horizontal, ViewerTokens.chromeInset)
     .padding(.top, ViewerTokens.chromeInset)
@@ -268,16 +296,11 @@ struct PhotoViewer: View {
         .accessibilityLabel("Mission: \(mission.body)")
       }
       if canTag {
-        Button { picking = true } label: {
-          Label("Mission", systemImage: "scope")
-            .font(Fonts.medium(15))
-            .foregroundStyle(Theme.text)
-            .padding(.horizontal, 18)
-            .frame(height: 44)
-            .glass(Capsule(), interactive: true)
-        }
-        .buttonStyle(PressScaleStyle())
-        .accessibilityLabel(mission.map { "Mission: \($0.body). Change it." } ?? "Mark this photo for a mission")
+        GlassButton(
+          icon: "scope",
+          title: "Mission",
+          label: mission.map { "Mission: \($0.body). Change it." } ?? "Mark this photo for a mission"
+        ) { picking = true }
       }
     }
     .padding(.horizontal, ViewerTokens.chromeInset)
@@ -333,7 +356,8 @@ private struct DragToClose: ViewModifier {
             if value.predictedEndTranslation.height > ViewerTokens.dismissDistance {
               close()
             } else {
-              withAnimation(reduceMotion ? .easeOut(duration: ViewerTokens.fadeMs) : .spring(response: 0.35, dampingFraction: 1)) {
+              // Back under the finger's momentum, as the app's viewer settles.
+              withAnimation(reduceMotion ? Motion.fade : Motion.momentum) {
                 drag = .zero
               }
             }
@@ -349,12 +373,23 @@ private struct DragToClose: ViewModifier {
 /// enough (or with a flick) and it goes back, otherwise it springs home.
 /// `slideOut`: finish by sliding off to the right instead of the cover's own
 /// close animation (the viewer keeps its zoom back into the tile).
-private struct EdgeSwipeBack: ViewModifier {
+///
+/// The strip lies over the page's left edge, above everything in it, so no
+/// other gesture of the page starts there — a drag in from the edge is always
+/// "back", as in the app's viewer (`Viewer.edgeWidth`).
+struct EdgeSwipeBack: ViewModifier {
   let slideOut: Bool
+  /// Off: the strip lets touches through (something on top has its own, or
+  /// there is nowhere to go back to).
+  var enabled = true
+  /// The page may still be there after `back` (a change of phase the model
+  /// can refuse): put it back where it was.
+  var resets = false
   let back: () -> Void
   @State private var dx: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  /// `Viewer.edgeWidth` and `Viewer.dismissDistance`.
   private static let edge: CGFloat = 24
   private static let distance: CGFloat = 140
 
@@ -371,7 +406,7 @@ private struct EdgeSwipeBack: ViewModifier {
               .onChanged { value in dx = max(0, value.translation.width) }
               .onEnded { value in
                 guard value.predictedEndTranslation.width > Self.distance else {
-                  withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.35, dampingFraction: 1)) {
+                  withAnimation(reduceMotion ? Motion.fade : Motion.settle) {
                     dx = 0
                   }
                   return
@@ -383,15 +418,34 @@ private struct EdgeSwipeBack: ViewModifier {
                   } completion: {
                     var quiet = Transaction()
                     quiet.disablesAnimations = true
-                    withTransaction(quiet) { back() }
+                    withTransaction(quiet) {
+                      back()
+                      if resets { dx = 0 }
+                    }
                   }
                 } else {
                   back()
+                  if resets { dx = 0 }
                 }
               }
           )
+          .allowsHitTesting(enabled)
           .accessibilityHidden(true)
       }
+  }
+}
+
+/// The glass target on a photo taken for a mission, top right of its tile
+/// (`Album.tile.missionBadge`).
+struct MissionBadge: View {
+  var body: some View {
+    Image(systemName: "scope")
+      .font(.system(size: GalleryTokens.badgeIcon, weight: .semibold))
+      .foregroundStyle(Theme.text)
+      .frame(width: GalleryTokens.badgeSize, height: GalleryTokens.badgeSize)
+      .glass(Circle())
+      .padding(GalleryTokens.badgeInset)
+      .accessibilityHidden(true)
   }
 }
 

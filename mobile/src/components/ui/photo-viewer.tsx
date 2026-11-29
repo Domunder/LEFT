@@ -17,6 +17,9 @@
  *  - **Edges rubber-band** — first and last page, zoom limits, a zoomed photo's
  *    borders.
  *  - **Reduced motion** swaps the travel for a cross-fade.
+ *  - **A photo pinched small, or a zoomed one pulled down from its top edge,
+ *    closes too** (2026-11-29), and the viewer leaves on a clock, not when the
+ *    closing spring reports its end.
  *  - A photo taken for a mission carries it as a glass caption above the
  *    actions ("Mission · …"), fading with the rest of the chrome.
  *
@@ -54,6 +57,7 @@ import {
   Viewer as T,
 } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
+import { t } from '@/i18n';
 import { clamp, clampWithRubber, project } from '@/lib/motion';
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -82,8 +86,10 @@ type PhotoViewerProps = {
   onIndexChange?: (index: number) => void;
   /** Called once the closing motion has finished. */
   onClose: () => void;
-  /** Glass controls for the bottom bar — save, share, delete. */
+  /** Glass controls for the bottom bar — save, share, mission. */
   renderActions?: (photo: ViewerPhoto, index: number) => ReactNode;
+  /** One glass control for the top right corner, opposite the close button — delete, report. */
+  renderCorner?: (photo: ViewerPhoto, index: number) => ReactNode;
 };
 
 const DEFAULT_ASPECT = 3 / 4;
@@ -103,10 +109,15 @@ function toOrigin(
   width: number,
   height: number
 ) {
+  const scale = Math.max(origin.width / fit.width, origin.height / fit.height);
   return {
     x: origin.x + origin.width / 2 - width / 2,
     y: origin.y + origin.height / 2 - height / 2,
-    scale: Math.max(origin.width / fit.width, origin.height / fit.height),
+    scale,
+    // The tile's shape in the photo's own, unscaled points: what is left of
+    // the photo once it is cropped the way the tile crops it.
+    cropW: origin.width / scale,
+    cropH: origin.height / scale,
   };
 }
 
@@ -118,6 +129,7 @@ export function PhotoViewer({
   onIndexChange,
   onClose,
   renderActions,
+  renderCorner,
 }: PhotoViewerProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -166,6 +178,17 @@ export function PhotoViewer({
   const targetY = useSharedValue(start?.y ?? 0);
   const targetScale = useSharedValue(start?.scale ?? 1);
   const hasTarget = useSharedValue(start !== null);
+  /**
+   * 1 = cut to its tile's shape, 0 = the whole photo. Without it a photo
+   * arrived on its tile uncropped, lying over its neighbours until the viewer
+   * left (2026-11-29, the user: "a short moment at full format").
+   */
+  const crop = useSharedValue(start ? 1 : 0);
+  const cropW = useSharedValue(start?.cropW ?? width);
+  const cropH = useSharedValue(start?.cropH ?? height);
+  /** The current tile's shape, taken over when the close begins. */
+  const nextCropW = useSharedValue(start?.cropW ?? width);
+  const nextCropH = useSharedValue(start?.cropH ?? height);
 
   // --- open ---------------------------------------------------------------
 
@@ -175,6 +198,7 @@ export function PhotoViewer({
       moveX.value = withSpring(0, Springs.settle);
       moveY.value = withSpring(0, Springs.settle);
       moveScale.value = withSpring(1, Springs.settle);
+      crop.value = withSpring(0, Springs.settle);
     } else {
       fade.value = withTiming(1, { duration: T.fadeMs });
     }
@@ -208,6 +232,13 @@ export function PhotoViewer({
         targetX.value = target.x;
         targetY.value = target.y;
         targetScale.value = target.scale;
+        // Not while the photo is still opening out of its tile.
+        if (crop.value === 0) {
+          cropW.value = target.cropW;
+          cropH.value = target.cropH;
+        }
+        nextCropW.value = target.cropW;
+        nextCropH.value = target.cropH;
         hasTarget.value = true;
       });
     }, 120);
@@ -237,6 +268,8 @@ export function PhotoViewer({
   // --- close --------------------------------------------------------------
 
   const finish = useCallback(() => onClose(), [onClose]);
+  /** Runs once per close; its end takes the viewer away. */
+  const closeClock = useSharedValue(0);
 
   const close = useCallback(
     (velocityX = 0, velocityY = 0) => {
@@ -251,15 +284,21 @@ export function PhotoViewer({
       zoomY.value = withSpring(0, Springs.settle);
 
       if (hasTarget.value) {
+        // From the whole photo to the tile's cut, at the travel's own pace.
+        if (crop.value < 0.01) {
+          cropW.value = nextCropW.value;
+          cropH.value = nextCropH.value;
+        }
+        crop.value = withSpring(1, Springs.settle);
         moveX.value = withSpring(targetX.value, { ...Springs.settle, velocity: velocityX });
         moveScale.value = withSpring(targetScale.value, Springs.settle);
-        moveY.value = withSpring(
-          targetY.value,
-          { ...Springs.settle, velocity: velocityY },
-          (finished) => {
-            if (finished) scheduleOnRN(finish);
-          }
-        );
+        moveY.value = withSpring(targetY.value, { ...Springs.settle, velocity: velocityY });
+        // A spring reports "finished" long after it looks finished, and until
+        // then the viewer lay over the grid and swallowed its touches — the
+        // photo "stuck" on its tile (2026-11-29, the user).
+        closeClock.value = withTiming(1, { duration: T.closeMs }, (finished) => {
+          if (finished) scheduleOnRN(finish);
+        });
       } else {
         fade.value = withTiming(0, { duration: T.fadeMs }, (finished) => {
           if (finished) scheduleOnRN(finish);
@@ -328,10 +367,29 @@ export function PhotoViewer({
         if (closing.value) return;
 
         if (mode.value === 0) {
-          if (zoom.value > 1.01) {
+          const zoomed = zoom.value > 1.01;
+          // A zoomed photo whose top edge is showing has nowhere to go
+          // downwards: a drag down takes it away, as on an unzoomed one.
+          const atTop = zoomed && zoomY.value >= boundY(zoom.value) - T.topSlack;
+          const pulledDown =
+            atTop &&
+            e.translationY > T.slop &&
+            Math.abs(e.translationY) > Math.abs(e.translationX);
+          if (pulledDown) {
+            mode.value = 2;
+            slopX.value = e.translationX;
+            slopY.value = e.translationY;
+            startX.value = moveX.value;
+            startY.value = moveY.value;
+          } else if (
+            zoomed &&
+            (!atTop || Math.abs(e.translationX) > T.slop || Math.abs(e.translationY) > T.slop)
+          ) {
             mode.value = 3;
             startX.value = zoomX.value - e.translationX;
             startY.value = zoomY.value - e.translationY;
+          } else if (zoomed) {
+            return;
           } else if (Math.abs(e.translationX) > T.slop || Math.abs(e.translationY) > T.slop) {
             const sideways = Math.abs(e.translationX) > Math.abs(e.translationY);
             mode.value =
@@ -455,8 +513,14 @@ export function PhotoViewer({
         zoomX.value = fx - (fx - startX.value) * ratio;
         zoomY.value = fy - (fy - startY.value) * ratio;
       })
-      .onEnd(() => {
+      .onEnd((e) => {
         'worklet';
+        if (closing.value) return;
+        // Pinched small and let go: back to its tile.
+        if (startZoom.value * e.scale < T.pinchCloseScale) {
+          close();
+          return;
+        }
         const settled = clamp(zoom.value, 1, T.maxZoom);
         const bx = boundX(settled);
         const by = boundY(settled);
@@ -539,6 +603,9 @@ export function PhotoViewer({
                 zoom={zoom}
                 zoomX={zoomX}
                 zoomY={zoomY}
+                crop={crop}
+                cropW={cropW}
+                cropH={cropH}
               />
             ))}
           </Animated.View>
@@ -548,10 +615,10 @@ export function PhotoViewer({
       <Animated.View
         style={[styles.top, { top: insets.top + T.chromeInset }, chromeStyle]}
         pointerEvents={chromeShown ? 'box-none' : 'none'}>
-        <GlassButton icon="x" accessibilityLabel="Close photo" onPress={() => close()} />
+        <GlassButton icon="x" accessibilityLabel={t('album.closePhoto')} onPress={() => close()} />
 
         <Glass radius={GlassTokens.capsuleHeight / 2} style={styles.counter}>
-          <Text style={styles.counterText} accessibilityLabel={`Photo ${index + 1} of ${count}`}>
+          <Text style={styles.counterText} accessibilityLabel={t('album.photoOf', { index: index + 1, count })}>
             {index + 1} / {count}
           </Text>
           {photo?.caption ? (
@@ -561,8 +628,8 @@ export function PhotoViewer({
           ) : null}
         </Glass>
 
-        {/* Balances the close button so the counter stays centred. */}
-        <View style={styles.spacer} />
+        {/* As wide as the close button, so the counter stays centred. */}
+        <View style={styles.spacer}>{photo && renderCorner ? renderCorner(photo, index) : null}</View>
       </Animated.View>
 
       {photo && (renderActions || photo.mission) ? (
@@ -579,8 +646,8 @@ export function PhotoViewer({
               <Text
                 style={styles.missionText}
                 numberOfLines={MissionTokens.caption.lines}
-                accessibilityLabel={`Mission: ${photo.mission}`}>
-                <Text style={styles.missionLabel}>Mission · </Text>
+                accessibilityLabel={t('album.missionA11y', { mission: photo.mission })}>
+                <Text style={styles.missionLabel}>{t('album.missionLabel')}</Text>
                 {photo.mission}
               </Text>
             </Glass>
@@ -607,6 +674,9 @@ type PageProps = {
   zoom: SharedValue<number>;
   zoomX: SharedValue<number>;
   zoomY: SharedValue<number>;
+  crop: SharedValue<number>;
+  cropW: SharedValue<number>;
+  cropH: SharedValue<number>;
 };
 
 function Page({
@@ -622,6 +692,9 @@ function Page({
   zoom,
   zoomX,
   zoomY,
+  crop,
+  cropW,
+  cropH,
 }: PageProps) {
   const [fullUri, setFullUri] = useState<string | undefined>(
     typeof photo.full === 'string' ? photo.full : undefined
@@ -660,17 +733,37 @@ function Page({
     };
   });
 
+  // The window the photo is seen through: the whole page at rest, the tile's
+  // shape (centred) when it sits on its tile.
+  const windowStyle = useAnimatedStyle(() => {
+    const c = active.value === index ? crop.value : 0;
+    const w = width + (cropW.value - width) * c;
+    const h = height + (cropH.value - height) * c;
+    return { left: (width - w) / 2, top: (height - h) / 2, width: w, height: h };
+  });
+  // The photo keeps its place on the page while the window closes around it.
+  const imageStyle = useAnimatedStyle(() => {
+    const c = active.value === index ? crop.value : 0;
+    const w = width + (cropW.value - width) * c;
+    const h = height + (cropH.value - height) * c;
+    return { left: (w - width) / 2, top: (h - height) / 2 };
+  });
+
   return (
     <Animated.View style={[styles.page, { left, width, height }, style]}>
-      <Image
-        source={{ uri: fullUri ?? photo.thumbUri }}
-        placeholder={{ uri: photo.thumbUri }}
-        placeholderContentFit="contain"
-        contentFit="contain"
-        transition={fullUri ? 120 : 0}
-        style={StyleSheet.absoluteFill}
-        accessibilityIgnoresInvertColors
-      />
+      <Animated.View style={[styles.window, windowStyle]}>
+        <Animated.View style={[styles.photo, { width, height }, imageStyle]}>
+          <Image
+            source={{ uri: fullUri ?? photo.thumbUri }}
+            placeholder={{ uri: photo.thumbUri }}
+            placeholderContentFit="contain"
+            contentFit="contain"
+            transition={fullUri ? 120 : 0}
+            style={StyleSheet.absoluteFill}
+            accessibilityIgnoresInvertColors
+          />
+        </Animated.View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -685,6 +778,13 @@ const styles = StyleSheet.create({
   page: {
     position: 'absolute',
     top: 0,
+  },
+  window: {
+    position: 'absolute',
+    overflow: 'hidden',
+  },
+  photo: {
+    position: 'absolute',
   },
   top: {
     position: 'absolute',

@@ -21,6 +21,8 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 
+import { t } from '@/i18n';
+
 import { forgetUser } from './purchases';
 import { unregisterPush } from './push';
 import { getSupabase } from './supabase';
@@ -29,7 +31,7 @@ import { getSupabase } from './supabase';
 const APPLE_PRIVATE_RELAY = '@privaterelay.appleid.com';
 
 /** Matches the `char_length(display_name) between 1 and 60` check on event_members. */
-const MAX_NAME_LENGTH = 60;
+export const MAX_NAME_LENGTH = 60;
 
 /**
  * Backing out of a provider sheet is not a failure.
@@ -46,6 +48,35 @@ export class SignInCancelledError extends Error {
 
 export function isSignInCancelled(e: unknown): e is SignInCancelledError {
   return e instanceof SignInCancelledError;
+}
+
+/**
+ * A guest tried to link a provider account that already has a LEFT account of
+ * its own — typically someone who signed in before, then joined through the App
+ * Clip, whose anonymous session the app adopted (`lib/clip-handoff.ts`).
+ *
+ * Carries the token the provider just issued so `signInToExistingAccount()` can
+ * sign in without a second sheet.
+ */
+export class IdentityInUseError extends Error {
+  constructor(
+    readonly provider: 'google' | 'apple',
+    readonly token: string,
+    readonly nonce?: string
+  ) {
+    super('This account already belongs to another LEFT user');
+    this.name = 'IdentityInUseError';
+  }
+}
+
+export function isIdentityInUse(e: unknown): e is IdentityInUseError {
+  return e instanceof IdentityInUseError;
+}
+
+/** GoTrue's answer to linking an identity that belongs to another user. */
+function isIdentityTaken(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: string; message?: string };
+  return code === 'identity_already_exists' || /already/i.test(message ?? '');
 }
 
 /**
@@ -189,7 +220,7 @@ async function acquireAppleCredential(): Promise<{
     throw e;
   }
 
-  if (!credential.identityToken) throw new Error('Apple returned no identity token');
+  if (!credential.identityToken) throw new Error(t('errors.appleNoToken'));
 
   const name = [credential.fullName?.givenName, credential.fullName?.familyName]
     .filter(Boolean)
@@ -209,7 +240,7 @@ export async function signInWithGoogle(): Promise<Session> {
     token: idToken,
   });
   if (error) throw error;
-  if (!data.session) throw new Error('Google sign-in returned no session');
+  if (!data.session) throw new Error(t('errors.googleNoSession'));
 
   return data.session;
 }
@@ -223,7 +254,7 @@ export async function signInWithApple(): Promise<Session> {
     nonce: apple.rawNonce,
   });
   if (error) throw error;
-  if (!data.session) throw new Error('Apple sign-in returned no session');
+  if (!data.session) throw new Error(t('errors.appleNoSession'));
 
   /*
     Apple sends `fullName` on the *first* sign-in for this Apple ID and app pair,
@@ -272,10 +303,24 @@ export function resolveDisplayName(user: User): string | null {
 export async function setDisplayName(name: string): Promise<void> {
   const trimmed = name.trim();
   if (trimmed.length < 1 || trimmed.length > MAX_NAME_LENGTH) {
-    throw new Error(`Name must be between 1 and ${MAX_NAME_LENGTH} characters`);
+    throw new Error(t('errors.nameLength', { max: MAX_NAME_LENGTH }));
   }
 
   const { error } = await getSupabase().auth.updateUser({ data: { name: trimmed } });
+  if (error) throw error;
+}
+
+/**
+ * Change the name of an account that is already in events (20's "Your name").
+ *
+ * Two writes: the account, and then every roster the person is on
+ * (`set_my_display_name()`) — the roster is what a group sees, and clients
+ * cannot update it themselves. If the second fails the account already has
+ * the new name; saving again repairs it.
+ */
+export async function changeDisplayName(name: string): Promise<void> {
+  await setDisplayName(name);
+  const { error } = await getSupabase().rpc('set_my_display_name', { p_name: name.trim() });
   if (error) throw error;
 }
 
@@ -306,7 +351,7 @@ export async function signInAnonymously(): Promise<Session> {
 
   const { data, error } = await getSupabase().auth.signInAnonymously();
   if (error) throw error;
-  if (!data.session) throw new Error('Anonymous sign-in returned no session');
+  if (!data.session) throw new Error(t('errors.anonymousNoSession'));
 
   return data.session;
 }
@@ -349,17 +394,21 @@ export async function linkIdentity(provider: 'google' | 'apple'): Promise<void> 
   const auth = getSupabase().auth;
 
   const before = (await getSession())?.user.id;
-  if (!before) throw new Error('There is no session to link');
+  if (!before) throw new Error(t('errors.noSessionToLink'));
 
   let appleName = '';
+  let token: string;
+  let nonce: string | undefined;
   let result;
 
   if (provider === 'google') {
-    const token = await acquireGoogleIdToken();
+    token = await acquireGoogleIdToken();
     result = await auth.linkIdentity({ provider: 'google', token });
   } else {
     const apple = await acquireAppleCredential();
     appleName = apple.name;
+    token = apple.token;
+    nonce = apple.rawNonce;
     result = await auth.linkIdentity({
       provider: 'apple',
       token: apple.token,
@@ -382,12 +431,15 @@ export async function linkIdentity(provider: 'google' | 'apple'): Promise<void> 
       now.id === before &&
       !now.is_anonymous &&
       (now.identities ?? []).some((identity) => identity.provider === provider);
-    if (!linkedHere) throw result.error;
+    if (!linkedHere) {
+      if (isIdentityTaken(result.error)) throw new IdentityInUseError(provider, token, nonce);
+      throw result.error;
+    }
     user = now;
   }
 
   if (!user || user.id !== before || user.is_anonymous) {
-    throw new Error('Linking did not complete');
+    throw new Error(t('errors.linkIncomplete'));
   }
 
   // The link stands whether or not the name could be written.
@@ -398,6 +450,30 @@ export async function linkIdentity(provider: 'google' | 'apple'): Promise<void> 
       // `(auth)/name` asks for one when it is missing.
     }
   }
+}
+
+/**
+ * Leave the guest identity and sign in to the account the provider already
+ * belongs to — the way out of `IdentityInUseError`.
+ *
+ * Signs in before letting go of anything: if this fails the phone is still the
+ * guest, never signed out with nothing. On success the guest's session is gone
+ * from this phone, and with it whatever that guest joined (the prompt says so
+ * before this runs). The guest's push token is taken over by the account at the
+ * next `syncPush()`, and the caller `identify()`s purchases.
+ *
+ * The token from the failed link is tried first so no second sheet appears; if
+ * the server will not take it again, the provider's sheet opens once more.
+ */
+export async function signInToExistingAccount(e: IdentityInUseError): Promise<Session> {
+  const { data, error } = await getSupabase().auth.signInWithIdToken({
+    provider: e.provider,
+    token: e.token,
+    ...(e.nonce ? { nonce: e.nonce } : {}),
+  });
+  if (!error && data.session) return data.session;
+
+  return e.provider === 'google' ? signInWithGoogle() : signInWithApple();
 }
 
 export async function signOut() {

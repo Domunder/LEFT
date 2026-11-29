@@ -1,5 +1,5 @@
 /**
- * Which notifications someone wants — 20's two switches.
+ * Which notifications someone wants — 20's three switches.
  *
  * Kept in AsyncStorage, keyed by user id so a shared device does not carry one
  * person's choice into the next person's session — and copied to the server
@@ -8,13 +8,14 @@
  * a token (permission not asked yet, or refused) and survives the token
  * changing.
  *
- * Both default to on. A read that fails returns the defaults rather than
+ * All default to on. A read that fails returns the defaults rather than
  * silence: the cost of a lost preference is a notification someone did not
  * want, and the cost of guessing the other way is never being told the photos
  * are ready.
  *
- * Both are honoured by the server: `notification_recipients()` leaves out a
- * device whose owner switched that kind off.
+ * All are honoured by the server: `notification_recipients()` and
+ * `join_notice_recipients()` leave out a device whose owner switched that kind
+ * off.
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -26,11 +27,14 @@ export type NotificationPrefs = {
   developed: boolean;
   /** The reminder about an hour before an event ends, while there are shots left. */
   reminder: boolean;
+  /** "Markus joined …" — to the host of an event, batched by the server. */
+  joins: boolean;
 };
 
 export const DEFAULT_PREFS: NotificationPrefs = {
   developed: true,
   reminder: true,
+  joins: true,
 };
 
 function keyFor(userId: string, pref: keyof NotificationPrefs): string {
@@ -38,23 +42,25 @@ function keyFor(userId: string, pref: keyof NotificationPrefs): string {
 }
 
 /**
- * Read both switches.
+ * Read the switches.
  *
  * One key per preference rather than a serialised object: a half-written blob
- * would take both switches with it. Read together so the screen renders in one
+ * would take every switch with it. Read together so the screen renders in one
  * pass.
  */
 export async function readPrefs(userId: string): Promise<NotificationPrefs> {
   try {
-    const [developed, reminder] = await Promise.all([
+    const [developed, reminder, joins] = await Promise.all([
       AsyncStorage.getItem(keyFor(userId, 'developed')),
       AsyncStorage.getItem(keyFor(userId, 'reminder')),
+      AsyncStorage.getItem(keyFor(userId, 'joins')),
     ]);
 
     return {
       // Absent means never set, which is the default — only an explicit '0' is off.
       developed: developed === null ? DEFAULT_PREFS.developed : developed === '1',
       reminder: reminder === null ? DEFAULT_PREFS.reminder : reminder === '1',
+      joins: joins === null ? DEFAULT_PREFS.joins : joins === '1',
     };
   } catch {
     return DEFAULT_PREFS;

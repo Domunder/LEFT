@@ -20,17 +20,25 @@
 
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 import { CircleIconButton } from '@/components/ui/circle-back-button';
-import { MemberChip } from '@/components/ui/member-chip';
+import { MemberBubbles } from '@/components/ui/member-bubbles';
 import { PillButton } from '@/components/ui/pill-button';
 import { PressScale } from '@/components/ui/press-scale';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { StatusPill } from '@/components/ui/status-pill';
-import { Body, Display, Em, Label } from '@/components/ui/typography';
+import { Body, Label } from '@/components/ui/typography';
 import { Colors, Group, MissionsEditor, Press, Spacing } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import {
@@ -42,6 +50,10 @@ import {
   type Event,
   type EventMember,
 } from '@/lib/events';
+import { handMissionsEvent } from '@/lib/missions';
+import { t } from '@/i18n';
+import { formatEndDate, formatEndTime, formatTimeUntil } from '@/lib/event-end';
+import { askForPushOnce, claimPushExplainer } from '@/lib/push';
 
 type LoadState =
   | { kind: 'loading' }
@@ -50,12 +62,14 @@ type LoadState =
 
 /** The Missions row's status — "On · 1 per guest" or "Off". */
 function missionsStatus(perGuest: number | null): string {
-  return perGuest === null ? 'Off' : `On · ${perGuest} per guest`;
+  return perGuest === null ? t('missions.rowOff') : t('missions.rowOn', { count: perGuest });
 }
 
 export default function GroupScreen() {
   const router = useRouter();
-  const { eventId } = useLocalSearchParams<{ eventId?: string }>();
+  // `invite=1` from 05.1: the event was just created, so the QR sheet opens
+  // over this screen at once.
+  const { eventId, invite } = useLocalSearchParams<{ eventId?: string; invite?: string }>();
 
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   /*
@@ -145,6 +159,73 @@ export default function GroupScreen() {
     }, [liveEventId])
   );
 
+  const openInvite = useCallback(
+    (id: string) => router.push({ pathname: '/invite-sheet', params: { eventId: id } }),
+    [router]
+  );
+
+  /*
+    Straight from creating the event: the QR sheet comes up by itself, once,
+    as soon as there is an event to invite to. When the host has put it away
+    again they are asked about notifications — the QR code first, the question
+    after it (2026-11-29, the user; the other way round before).
+  */
+  const invited = useRef(false);
+  const notifyAfterInvite = useRef(false);
+  const eventName = event?.name;
+  useEffect(() => {
+    if (invite !== '1' || !liveEventId || invited.current) return;
+    invited.current = true;
+    notifyAfterInvite.current = true;
+    openInvite(liveEventId);
+  }, [invite, liveEventId, openInvite]);
+
+  useFocusEffect(
+    useCallback(() => {
+      // Back here with the sheet gone.
+      if (!notifyAfterInvite.current || !invited.current) return;
+      notifyAfterInvite.current = false;
+      let cancelled = false;
+      // A screen pushed while the sheet is still leaving does not open.
+      const timer = setTimeout(() => {
+        // Once per install, and only while the phone has not been asked
+        // (`app/notify.tsx`); otherwise the plain question, if it is still open.
+        void claimPushExplainer().then((explain) => {
+          if (cancelled) return;
+          if (!explain) {
+            askForPushOnce();
+            return;
+          }
+          router.push({ pathname: '/notify', params: { role: 'host', eventName: eventName ?? '' } });
+        });
+      }, Group.inviteAfterMs);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }, [eventName, router])
+  );
+
+  /*
+    The automatic start (2026-11-28): while one is planned, the event is read
+    again every few seconds — for the countdown, for a start moved in the
+    settings sheet, and to follow the event into the camera when the server
+    starts it.
+  */
+  const plannedStart = event?.status === 'setup' ? event.starts_at : null;
+  useEffect(() => {
+    if (!liveEventId || !plannedStart) return;
+    const timer = setInterval(() => {
+      getEvent(liveEventId)
+        .then((fresh) => {
+          if (fresh.status === 'setup') setState({ kind: 'ready', event: fresh });
+          else router.replace({ pathname: '/(capture)/camera', params: { eventId: fresh.id } });
+        })
+        .catch(() => {});
+    }, Group.startPollMs);
+    return () => clearInterval(timer);
+  }, [liveEventId, plannedStart, router]);
+
   const handleStart = useCallback(async () => {
     if (!event || starting) return;
 
@@ -157,8 +238,8 @@ export default function GroupScreen() {
     } catch (e) {
       setError(
         e instanceof Error && e.message.toLowerCase().includes('already ended')
-          ? 'This event has already ended.'
-          : "Couldn't start the event. Check your connection and try again."
+          ? t('host.alreadyEnded')
+          : t('host.startFailed')
       );
       setStarting(false);
     }
@@ -169,21 +250,27 @@ export default function GroupScreen() {
     if (!event || starting) return;
     const missions = event.missions_per_guest != null;
     Alert.alert(
-      'Start the event?',
-      missions
-        ? "Everyone can take photos from now on. The missions are handed out and can't be changed after this, and guests can no longer change their name."
-        : "Everyone can take photos from now on. This can't be undone.",
+      t('host.startTitle'),
+      missions ? t('host.startBodyMissions') : t('host.startBody'),
       [
-        { text: 'Not yet', style: 'cancel' },
-        { text: 'Start', onPress: () => void handleStart() },
+        { text: t('host.notYet'), style: 'cancel' },
+        { text: t('host.start'), onPress: () => void handleStart() },
       ]
     );
   }, [event, starting, handleStart]);
 
-  const count = members.length;
+  const shown = members.map((m) => ({ id: m.user_id, name: m.display_name }));
+  const count = shown.length;
   /** `max_members` is a hard cap: `join_event()` refuses the next guest. */
   const capacity = event?.max_members ?? 0;
   const spotsLeft = Math.max(capacity - count, 0);
+
+  const starts = plannedStart ? new Date(plannedStart) : null;
+  const startsIn = starts ? formatTimeUntil(starts) : null;
+
+  // Off, and still time to plan them: the row invites instead of reporting.
+  const offerMissions =
+    event != null && event.missions_per_guest == null && event.status === 'setup';
 
   return (
     <Screen transparent style={styles.screen}>
@@ -191,140 +278,145 @@ export default function GroupScreen() {
         style={styles.header}
         right={
           event ? (
-            // 09 opened on top of this screen (`from=group`): its "See who's
-            // joined" and its close button come back here instead of stacking
-            // another 10 — the loop of QR, group, QR, group the user hit.
-            <CircleIconButton
-              materialIcon="qrcode"
-              accessibilityLabel="Show the invite QR code"
-              onPress={() =>
-                router.push({
-                  pathname: '/(host)/invite',
-                  params: { eventId: event.id, from: 'group' },
-                })
-              }
-            />
+            // Both open a sheet over this screen (2026-11-28, the user): what
+            // was set while creating, and the invite.
+            <View style={styles.headerButtons}>
+              <CircleIconButton
+                icon="settings"
+                accessibilityLabel={t('host.settingsTitle')}
+                onPress={() =>
+                  router.push({ pathname: '/(host)/event-settings', params: { eventId: event.id } })
+                }
+              />
+              <CircleIconButton
+                materialIcon="qrcode"
+                accessibilityLabel={t('host.showQr')}
+                onPress={() => openInvite(event.id)}
+              />
+            </View>
           ) : undefined
         }
       />
 
-      <Label style={styles.eyebrow}>Your Group</Label>
-
       {/*
-        Held back until the roster is real. Flashing "0 people have joined." and
-        correcting it a moment later reads as a bug — the same "hidden until
-        known" call 09 made for its eyebrow.
+        A viewfinder (2026-11-28, the user: no "Your group" heading, something
+        of LEFT's own — the landing's frame marks): the event's name at its top
+        edge beside a waiting light, the number of people who joined in the
+        middle, what is left of the group under it.
       */}
-      {event ? (
-        <Display size="lg" style={styles.headline}>
-          <Em>{count}</Em>/{capacity} people
-          {'\n'}
-          {count === 1 ? 'has joined.' : 'have joined.'}
-        </Display>
-      ) : (
-        <View style={styles.headlineSpacer} />
-      )}
+      <View style={styles.finder}>
+        <View style={[styles.corner, styles.cornerTL]} />
+        <View style={[styles.corner, styles.cornerTR]} />
+        <View style={[styles.corner, styles.cornerBL]} />
+        <View style={[styles.corner, styles.cornerBR]} />
 
-      <View style={styles.chips}>
+        <View style={styles.tag}>
+          <WaitingLight on={state.kind === 'ready'} />
+          <Label small numberOfLines={1} style={styles.tagText}>
+            {event?.name ?? ' '}
+          </Label>
+        </View>
+
         {/*
-          Three states, and they have to look different from each other. The load
-          failing and the group being empty are not the same situation, and while
-          the event is still arriving neither claim is safe to make yet.
+          Three states, and they have to look different from each other: still
+          loading, failed, and the people — held back until the list is real.
         */}
-        {state.kind === 'loading' ? (
-          <View style={styles.waiting}>
-            <ActivityIndicator size="small" color={Colors.textMuted} />
-            <Body small color={Colors.textDim}>
-              Loading your group…
-            </Body>
-          </View>
-        ) : state.kind === 'error' ? (
-          <View style={styles.waiting}>
-            <Body small color={Colors.textDim} style={styles.centered}>
-              Couldn&rsquo;t load your group.{'\n'}Check your connection and try again.
-            </Body>
-          </View>
+        {state.kind === 'loading' || (state.kind === 'ready' && roster === null) ? (
+          <ActivityIndicator size="small" color={Colors.textMuted} />
+        ) : state.kind === 'error' || roster === null ? (
+          <Body small color={Colors.textDim} style={styles.centered}>
+            {t('host.groupLoadFailed')}
+          </Body>
         ) : (
           <>
-            <View style={styles.chipRow}>
-              {members.map((member) => (
-                <MemberChip
-                  key={member.user_id}
-                  name={member.display_name}
-                  arriving={roster !== null && !roster.seed.has(member.user_id)}
-                />
-              ))}
+            {/* Who joined, as bubbles around the centre (the user, 2026-11-28). */}
+            <MemberBubbles members={shown} seed={roster.seed} />
+
+            <View style={styles.finderFoot}>
+              {/* Alone on the list: a line says that this is waiting, not broken. */}
+              {count <= 1 ? (
+                <View style={styles.waitingLine}>
+                  <Body small color={Colors.textDim}>
+                    {t('host.waitingForMembers').replace(/[.…\s]+$/, '')}
+                  </Body>
+                  <WaitingDots />
+                </View>
+              ) : null}
+              {/*
+                The size is a real limit — it is what the host paid for, and
+                `join_event()` refuses whoever comes after the last spot.
+              */}
+              <StatusPill
+                label={t('host.joinedBadge', { count, capacity })}
+                dotColor={spotsLeft === 0 ? Colors.gold : Colors.green}
+              />
             </View>
-
-            {/*
-              Nobody but the host yet. The artboard has no such state — it draws
-              five people already assembled — but this is what the host sees
-              *first*, having arrived straight from sharing the invite, and a lone
-              chip under a live "Start the Event" button reads as broken rather
-              than as waiting.
-
-              Shown *below* the roster rather than instead of it: the host is a
-              real member and belongs on their own list, so replacing it would
-              hide them from a screen about who has joined.
-            */}
-            {count <= 1 ? (
-              <View style={styles.waiting}>
-                <ActivityIndicator size="small" color={Colors.textMuted} />
-                <Body small color={Colors.textDim}>
-                  Waiting for members…
-                </Body>
-              </View>
-            ) : null}
           </>
         )}
       </View>
 
-      <View style={styles.status}>
-        {event ? (
-          <>
-            {/*
-              The headline counts against the group's size ("3/50 people",
-              2026-11-16, the user's call); this says what is left of it. The
-              size is a real limit again — it is what the host paid for, and
-              `join_event()` refuses whoever comes after the last spot.
-            */}
-            <StatusPill
-              label={
-                spotsLeft === 0
-                  ? 'Group is full'
-                  : spotsLeft === 1
-                    ? '1 spot left'
-                    : `${spotsLeft} spots left`
-              }
-              dotColor={spotsLeft === 0 ? Colors.gold : Colors.green}
-            />
-          </>
-        ) : null}
-      </View>
+      {/*
+        When the event starts by itself (2026-11-28, the user). The button
+        under it still starts it at once.
+      */}
+      {starts && startsIn ? (
+        <View style={styles.startLine}>
+          <Feather name="clock" size={Group.start.icon} color={Colors.textMuted} />
+          <View style={styles.startText}>
+            <Text style={styles.startTitle}>{t('host.startsAuto', { until: startsIn })}</Text>
+            <Text style={styles.startWhen}>
+              {formatEndDate(starts)} · {formatEndTime(starts)}
+            </Text>
+          </View>
+        </View>
+      ) : null}
 
       {/*
         Missions (2026-11-17). Here, just above the start, because the start is
         what deals them and locks the list: the last thing to check before the
         tap. Opens read-only once the event is running.
+
+        While they are off and the event has not started, the row is an
+        invitation with an example (2026-11-28, the user: 05.1 no longer asks,
+        so this is where a host learns missions exist).
       */}
       {event ? (
         <PressScale
           accessibilityRole="button"
-          accessibilityLabel={`Missions, ${missionsStatus(event.missions_per_guest)}`}
-          onPress={() =>
-            router.push({ pathname: '/(host)/missions', params: { eventId: event.id } })
+          accessibilityLabel={
+            offerMissions
+              ? `${t('missions.rowAddTitle')}. ${t('missions.rowAddExample')}`
+              : t('missions.rowA11y', { status: missionsStatus(event.missions_per_guest) })
           }
+          onPress={() => {
+            // Off: the screen draws its mock from this event at once (only the
+            // host is on 10). On, it waits for the list rather than show it empty.
+            if (event.missions_per_guest === null) handMissionsEvent(event, event.host_id);
+            router.push({ pathname: '/(host)/missions', params: { eventId: event.id } });
+          }}
           scale={Press.cardScale}
           style={styles.missions}>
-          <Feather name="target" size={MissionsEditor.entry.iconSize} color={Colors.textMuted} />
-          <Text style={styles.missionsLabel}>Missions</Text>
-          <Text style={styles.missionsStatus} numberOfLines={1}>
-            {missionsStatus(event.missions_per_guest)}
-          </Text>
+          <View style={styles.missionsBadge}>
+            <Feather
+              name="target"
+              size={MissionsEditor.entry.iconSize}
+              color={offerMissions ? Colors.text : Colors.textMuted}
+            />
+          </View>
+          <View style={styles.missionsText}>
+            <Text style={styles.missionsLabel}>
+              {offerMissions ? t('missions.rowAddTitle') : t('missions.title')}
+            </Text>
+            <Text style={styles.missionsStatus} numberOfLines={2}>
+              {offerMissions
+                ? t('missions.rowAddExample')
+                : missionsStatus(event.missions_per_guest)}
+            </Text>
+          </View>
           <Feather
-            name="chevron-right"
+            name={offerMissions ? 'plus' : 'chevron-right'}
             size={MissionsEditor.entry.chevronSize}
-            color={Colors.textFaint}
+            color={offerMissions ? Colors.text : Colors.textFaint}
           />
         </PressScale>
       ) : null}
@@ -336,7 +428,9 @@ export default function GroupScreen() {
       ) : null}
 
       <PillButton
-        label={starting ? 'Starting…' : 'Start the Event'}
+        label={
+          starting ? t('host.starting') : startsIn ? t('host.startNow') : t('host.startEvent')
+        }
         icon="camera"
         disabled={!event || starting}
         onPress={confirmStart}
@@ -345,6 +439,49 @@ export default function GroupScreen() {
   );
 }
 
+/** The small light beside the event's name: breathing while guests can join. */
+function WaitingLight({ on }: { on: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const dim = useSharedValue(1);
+  useEffect(() => {
+    if (!on || reduceMotion) {
+      dim.value = 1;
+      return;
+    }
+    dim.value = withRepeat(withTiming(F.lightDim, { duration: F.lightMs }), -1, true);
+  }, [on, reduceMotion, dim]);
+  const style = useAnimatedStyle(() => ({ opacity: on ? dim.value : F.lightDim }));
+  return <Animated.View style={[styles.light, style]} />;
+}
+
+/** Three dots lighting up one after another: the wait is alive. */
+function WaitingDots() {
+  const reduceMotion = useReducedMotion();
+  const turn = useSharedValue(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    turn.value = withRepeat(withTiming(3, { duration: F.dots.ms }), -1, false);
+  }, [reduceMotion, turn]);
+  return (
+    <View style={styles.dots}>
+      <Dot index={0} turn={turn} />
+      <Dot index={1} turn={turn} />
+      <Dot index={2} turn={turn} />
+    </View>
+  );
+}
+
+function Dot({ index, turn }: { index: number; turn: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    // Brightest when the turn passes this dot, dim otherwise.
+    const distance = Math.abs(((turn.value - index + 4.5) % 3) - 1.5);
+    return { opacity: F.dots.dim + (1 - F.dots.dim) * Math.max(0, 1 - distance) };
+  });
+  return <Animated.View style={[styles.dot, style]} />;
+}
+
+const F = Group.finder;
+
 const styles = StyleSheet.create({
   screen: {
     paddingBottom: Group.paddingBottom,
@@ -352,44 +489,88 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: Group.headerGap,
   },
-  eyebrow: {
-    marginBottom: Group.eyebrowGap,
-  },
-  headline: {
-    marginBottom: Group.headlineGap,
-  },
-  headlineSpacer: {
-    // Two headline lines, so nothing below shifts when the real one arrives.
-    height: Group.headlineHeight,
-    marginBottom: Group.headlineGap,
-  },
-  chips: {
-    flex: 1,
-    justifyContent: 'center',
-    marginBottom: Group.chipsGap,
-  },
-  chipRow: {
+  headerButtons: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Group.chip.gap,
-    justifyContent: 'center',
+    gap: Group.headerButtonGap,
   },
-  waiting: {
+  // The frame: grows with the screen, its marks at the four corners.
+  finder: {
+    flex: 1,
+    minHeight: F.minHeight,
+    alignItems: 'center',
+    paddingTop: F.bodyTop,
+    marginBottom: F.bottom,
+  },
+  corner: {
+    position: 'absolute',
+    width: F.arm,
+    height: F.arm,
+    borderColor: F.color,
+  },
+  cornerTL: { top: 0, left: 0, borderTopWidth: F.stroke, borderLeftWidth: F.stroke },
+  cornerTR: { top: 0, right: 0, borderTopWidth: F.stroke, borderRightWidth: F.stroke },
+  cornerBL: { bottom: 0, left: 0, borderBottomWidth: F.stroke, borderLeftWidth: F.stroke },
+  cornerBR: { bottom: 0, right: 0, borderBottomWidth: F.stroke, borderRightWidth: F.stroke },
+  tag: {
+    position: 'absolute',
+    top: F.tagInset,
+    left: F.tagInset + F.arm,
+    right: F.tagInset + F.arm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Group.waiting.gap,
-    marginTop: Group.waiting.rosterGap,
+    gap: F.tagGap,
   },
-  status: {
+  tagText: {
+    flexShrink: 1,
+  },
+  light: {
+    width: F.light,
+    height: F.light,
+    borderRadius: F.light / 2,
+    backgroundColor: Colors.green,
+  },
+  // The badge, and the waiting line over it, at the frame's lower edge.
+  finderFoot: {
+    alignItems: 'center',
+    gap: F.footGap,
+    paddingBottom: F.footInset,
+  },
+  waitingLine: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: Group.status.rowGap,
-    marginBottom: Group.statusGap,
+    alignItems: 'center',
+    gap: F.dots.gap,
+  },
+  dots: {
+    flexDirection: 'row',
+    gap: F.dots.gap,
+  },
+  dot: {
+    width: F.dots.size,
+    height: F.dots.size,
+    borderRadius: F.dots.size / 2,
+    backgroundColor: Colors.textDim,
   },
   centered: {
     textAlign: 'center',
+  },
+  startLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Group.start.gap,
+    marginBottom: Group.start.bottom,
+  },
+  startText: {
+    alignItems: 'flex-start',
+  },
+  startTitle: {
+    ...Typography.settingsRow,
+    color: Colors.textStrong,
+  },
+  startWhen: {
+    ...Typography.metaMd,
+    color: Colors.textFaint,
   },
   missions: {
     flexDirection: 'row',
@@ -403,15 +584,25 @@ const styles = StyleSheet.create({
     backgroundColor: MissionsEditor.card.bg,
     marginBottom: MissionsEditor.entry.marginBottom,
   },
+  missionsBadge: {
+    width: MissionsEditor.entry.badge,
+    height: MissionsEditor.entry.badge,
+    borderRadius: MissionsEditor.entry.badge / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: MissionsEditor.entry.badgeBg,
+  },
+  missionsText: {
+    flex: 1,
+    gap: MissionsEditor.entry.textGap,
+  },
   missionsLabel: {
     ...Typography.settingsRow,
     color: Colors.textStrong,
-    flex: 1,
   },
   missionsStatus: {
     ...Typography.metaMd,
     color: Colors.textFaint,
-    flexShrink: 1,
   },
   error: {
     textAlign: 'center',

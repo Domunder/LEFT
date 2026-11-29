@@ -5,9 +5,10 @@ import SwiftUI
   (`components/ui/mission-chrome.tsx`, `mission-sheet.tsx`, `name-picker.tsx`)
   in SwiftUI. Same copy, same rules:
 
-  - "Missions 1/3" under the roll counter opens the list; tapping an open
-    mission arms the next shot, "Next photo: …" sits at the viewfinder's top
-    edge with an × to let it go.
+  - A compact capsule in the camera header's top right (a target and "1/3",
+    since 1.3.0; "Missions 1/3" under the roll counter before) opens the list;
+    tapping an open mission arms the next shot, "Next photo: …" sits directly
+    under the roll counter with an × to let it go.
   - In Your shots, a photo can be marked afterwards ("Which mission?").
   - 11 offers the names the host listed for personal missions.
   - No intro sheet in the clip (the user's call), and no haptics.
@@ -15,27 +16,30 @@ import SwiftUI
 
 // MARK: Camera chrome
 
-/// "Missions 1/3" — opens the list.
+/// "Missions 1/3" — opens the list. `compact`: the camera header's top right
+/// (1.3.0), a target and "1/3" only.
 struct MissionCapsule: View {
   let done: Int
   let total: Int
+  var compact = false
   let action: () -> Void
 
   private var all: Bool { total > 0 && done >= total }
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 5) {
+      HStack(spacing: CameraTokens.missionsGap) {
         Image(systemName: all ? "checkmark" : "scope")
-          .font(.system(size: 12, weight: .medium))
-        Text("Missions \(done)/\(total)")
-          .font(Fonts.medium(13))
+          .font(.system(size: CameraTokens.missionsIcon, weight: .medium))
+        Text(compact ? "\(done)/\(total)" : "Missions \(done)/\(total)")
+          .font(Fonts.medium(CameraTokens.missionsFont))
           .monospacedDigit()
+          .lineLimit(1)
           .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       }
       .foregroundStyle(all ? Theme.green : Theme.text)
-      .padding(.horizontal, 11)
-      .frame(height: 28)
+      .padding(.horizontal, CameraTokens.missionsPaddingX)
+      .frame(height: compact ? CameraTokens.missionsHeight : 28)
       .glass(Capsule(), interactive: true)
       .padding(8)
       .contentShape(Rectangle())
@@ -50,7 +54,7 @@ struct MissionCapsule: View {
 /// "Next photo: …" at the viewfinder's top edge, with an × to let it go.
 struct ArmedNote: View {
   let text: String
-  /// The capsule is hidden while a mission is armed; the note opens the list instead.
+  /// A tap on the note opens the list, as the capsule does.
   let open: () -> Void
   let clear: () -> Void
 
@@ -206,7 +210,7 @@ private struct SheetBody<Rows: View>: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        Headline(plain: plain, emphasis: emphasis, size: 30)
+        Headline(plain: plain, emphasis: emphasis, size: SheetTokens.headline)
         Text(lede)
           .font(Fonts.body(14))
           .foregroundStyle(Theme.textMuted)
@@ -221,9 +225,9 @@ private struct SheetBody<Rows: View>: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .background(Theme.card.ignoresSafeArea())
+    // The system's sheet on the app's surface: swipe down dismisses.
     .presentationDetents([.medium, .large])
-    .presentationDragIndicator(.visible)
-    .presentationBackground(Theme.card)
+    .sheetSurface()
   }
 }
 
@@ -264,7 +268,7 @@ private struct MissionRow<Trailing: View>: View {
       .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.hairline, lineWidth: 1))
       .contentShape(Rectangle())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.98))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.card))
   }
 }
 
@@ -288,7 +292,7 @@ private struct PlainRow<Trailing: View>: View {
       .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.hairline, lineWidth: 1))
       .contentShape(Rectangle())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.98))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.card))
     .accessibilityLabel(text)
   }
 }
@@ -363,20 +367,9 @@ struct NameList<Field: View>: View {
       .overlay(Capsule().stroke(selected ? Theme.text : Theme.hairlineStrong, lineWidth: 1))
       .contentShape(Capsule())
     }
-    .buttonStyle(PressScaleStyle(scale: 0.97))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.pill))
     .disabled(model.busy)
     .accessibilityLabel(label)
     .accessibilityAddTraits(selected ? .isSelected : [])
-  }
-}
-
-/// Gives on press-in, like the app's `PressScale`.
-struct PressScaleStyle: ButtonStyle {
-  var scale: CGFloat = 0.95
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed ? scale : 1)
-      .animation(.spring(response: 0.2, dampingFraction: 1), value: configuration.isPressed)
   }
 }

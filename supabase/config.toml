@@ -481,3 +481,10 @@ verify_jwt = true
 [functions.purge-expired-events]
 enabled = true
 verify_jwt = true
+
+# The host's settings sheet, when a new group or roll has to be paid for.
+# create-event's sibling: called with the host's JWT, reconciles the RevenueCat
+# transaction, then set_event_plan() spends it on the event. Keep the gate on.
+[functions.upgrade-event]
+enabled = true
+verify_jwt = true

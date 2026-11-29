@@ -32,6 +32,8 @@ import dinnerTable from '../assets/photos/dinner-table.jpg';
 import tripSunset from '../assets/photos/trip-sunset.jpg';
 import weddingToast from '../assets/photos/wedding-toast.jpg';
 import weddingChampagne from '../assets/photos/wedding-champagne.jpg';
+import weddingFriends from '../assets/photos/wedding-friends.jpg';
+import '@fontsource/caveat/500.css';
 import tripCar from '../assets/photos/trip-car.jpg';
 import tripFriends from '../assets/photos/trip-friends.jpg';
 import tripVan from '../assets/photos/trip-van.jpg';
@@ -39,11 +41,11 @@ import { iPhone17Pro as device } from '@mockifydev/react';
 // A relative path: the package's `exports` only names its entry point.
 import frame from '../../node_modules/@mockifydev/react/assets/devices/iPhone 17 Pro - Silver.png';
 import QRCode from 'qrcode';
-import { LENA_TOM, LENA_TOM_COVER, LENA_TOM_INVITE, LENA_TOM_SPOTLIGHT, isGraded } from '../store/lena-tom';
+import { LENA_TOM, LENA_TOM_COVER, LENA_TOM_INVITE, LENA_TOM_SPOTLIGHT, isGraded, lenaTom } from '../store/lena-tom';
 import { LOOKS, SITE } from '../site';
 
 type Props = {
-  screen: 'camera' | 'looks' | 'moments' | 'album' | 'invite' | 'developing' | 'missions' | 'viewer';
+  screen: 'camera' | 'looks' | 'moments' | 'album' | 'invite' | 'developing' | 'missions' | 'viewer' | 'guestbook' | 'reveal';
   label: string;
   /** The picture in the viewfinder / on the front print. */
   photo?: ImageMetadata;
@@ -66,10 +68,10 @@ type Props = {
   tile?: ImageMetadata;
   /** The album's prints under the hero. */
   prints?: Print[];
-  /** The rows on Moments, under the spotlight. */
-  moments?: Moment[];
-  /** The moment at the top of Moments. */
-  spotlight?: Spotlight;
+  /** The developed moments on Moments' table, as piles of prints. */
+  piles?: Pile[];
+  /** The running moment's camera card at the top of Moments. */
+  active?: Active;
   /** The album's two counts (the hero's "22 PHOTOS | 6 PEOPLE"). */
   albumStats?: { photos: number; people: number };
   /**
@@ -87,28 +89,12 @@ type Props = {
 type MissionItem = { body: string; state: 'done' | 'armed' | 'open'; personal?: boolean };
 
 type Print = { src: ImageMetadata; by: string };
-/** A row on Moments: name, counts, when, and a stack of up to three prints. */
-type Moment = {
-  title: string;
-  photos: number;
-  people: number;
-  /** "October", or "01d 04h left" for a running one. */
-  when: string;
-  live?: boolean;
-  /** Front print first. */
-  stack: ImageMetadata[];
-  /** Photos beyond the stack: the glass "+N" badge. */
-  more: number;
-};
-/** The moment in the spotlight at the top of Moments (`MomentHero`). */
-type Spotlight = {
-  title: string;
-  /** The event image, in the look. */
-  photo: ImageMetadata;
-  status: 'Developed' | 'Live now';
-  photos: number;
-  people: number;
-};
+/** A developed moment on the table: its name, its count and its top three prints (front first). */
+type Pile = { title: string; photos: number; prints: [ImageMetadata, ImageMetadata, ImageMetadata] };
+/** The camera card of a running moment (`TableCard`). */
+type Active = { title: string; photo: ImageMetadata; people: number; left: number; time: string };
+/** A guest book entry: a polaroid with a picture, or a note on its own. */
+type Entry = { src?: ImageMetadata; note: string; by: string };
 
 const {
   screen,
@@ -188,36 +174,54 @@ const albumStats = Astro.props.albumStats ?? (Astro.props.prints ? { photos: 412
 const lookClass = (image: ImageMetadata) => (isGraded(image) ? undefined : 'look-golden');
 
 /**
- * The developing state's five frames: with 412 photos taken, every frame holds
- * one, blurred (the app puts the viewer's own frames and stand-ins there).
+ * The gallery before the reveal: the viewer's own photos sharp, everyone
+ * else's a smudge of its colours (the blurhash) with the name on it.
  */
-const devFrames = [photo, weddingToast, sample3, dinnerCandle, weddingChampagne];
+const devFrames = [
+  { src: weddingToast, by: 'Lena' },
+  { src: photo, by: 'You', mine: true },
+  { src: sample3, by: 'Jonas' },
+  { src: dinnerCandle, by: 'Mia' },
+  { src: weddingChampagne, by: 'Tom' },
+  { src: partyToast, by: 'Aylin' },
+  { src: tripFriends, by: 'Marc' },
+  { src: friendsLaugh, by: 'You', mine: true },
+  { src: partyConfetti, by: 'Nina' },
+  { src: birthdayCandle, by: 'Lukas' },
+  { src: tripSunset, by: 'Sara' },
+  { src: partyDance, by: 'Jonas' },
+];
 
-/** Moments: the spotlight, then every other moment as a row. */
-const spotlight: Spotlight = Astro.props.spotlight ?? {
-  title: 'Lena & Tom',
-  photo: LENA_TOM_SPOTLIGHT,
-  status: 'Developed',
-  photos: LENA_TOM.length,
-  people: 6,
-};
-const moments: Moment[] = Astro.props.moments ?? [
-  { title: 'Lena’s 30th', photos: 57, people: 14, when: 'August', stack: [birthdayCandle, partyConfetti, partyToast], more: 54 },
-  { title: 'Lisbon', photos: 96, people: 7, when: 'July', stack: [tripSunset, tripCar, tripFriends], more: 93 },
-  { title: 'Housewarming', photos: 128, people: 21, when: 'June', stack: [dinnerTable, partyDance, tripVan], more: 125 },
+/** Moments: the running moment's card, then the developed piles. */
+const active: Active = Astro.props.active ?? { title: 'Mia’s 30th', photo: partyToast, people: 18, left: 17, time: '01d 04h' };
+const piles: Pile[] = Astro.props.piles ?? [
+  { title: 'Lena & Tom', photos: LENA_TOM.length, prints: [LENA_TOM_SPOTLIGHT, lenaTom(6), lenaTom(17)] },
+  { title: 'Lisbon', photos: 96, prints: [tripSunset, tripCar, tripFriends] },
+  { title: 'Lena’s 30th', photos: 57, prints: [birthdayCandle, partyConfetti, partyToast] },
+  { title: 'Housewarming', photos: 128, prints: [dinnerTable, partyDance, tripVan] },
 ];
-/** `Films.row.stack.prints`: back left, back right, front. */
-const STACK = [
-  { w: 64, h: 84, l: 4, t: 10, r: -9 },
-  { w: 64, h: 84, l: 50, t: 6, r: 8 },
-  { w: 68, h: 88, l: 26, t: 4, r: -1 },
+
+/** 03's three sample prints, front first. */
+const lookStack = [photo, weddingToast, weddingChampagne];
+
+/** The guest book: Lena & Tom's polaroids and one note without a picture. */
+const guestbook: Entry[] = [
+  { src: lenaTom(9), note: 'Best night ever.', by: 'Mia' },
+  { src: lenaTom(14), note: 'So happy for you two!', by: 'Jonas' },
+  { note: 'To many more years of dancing like that.', by: 'Grandma' },
+  { src: lenaTom(20), note: 'What a party.', by: 'Lukas' },
+  { src: lenaTom(3), note: 'Love you both.', by: 'Aylin' },
+  { note: 'See you at the next one!', by: 'Marc' },
 ];
-const stackSlots = (images: ImageMetadata[]) =>
-  images.length >= 3
-    ? [{ ...STACK[0], src: images[2] }, { ...STACK[1], src: images[1] }, { ...STACK[2], src: images[0] }]
-    : images.length === 2
-      ? [{ ...STACK[1], src: images[1] }, { ...STACK[2], src: images[0] }]
-      : [{ ...STACK[2], src: images[0] }];
+/** `Guestbook.tilt`, in this order. */
+const POL_TILT = [-2.2, 1.6, 1.2, -1.8, -0.8, 2.3];
+
+/** The reveal step's three sample guests. */
+const REVEAL_PRINTS = [
+  { src: weddingFriends, by: 'Anna' },
+  { src: weddingDance, by: 'Marco' },
+  { src: weddingToast, by: 'Lea' },
+];
 
 /** Feather icons (24 grid, stroked), the set the app uses. */
 const ICON = {
@@ -242,6 +246,12 @@ const ICON = {
   check: 'M20 6L9 17l-5-5',
   link: 'M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71',
   share: 'M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13',
+  user: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z',
+  book: 'M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2zM22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z',
+  lock: 'M5 11h14a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2v-7a2 2 0 012-2zM7 11V7a5 5 0 0110 0v4',
+  eye: 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z',
+  clock: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2',
+  sunrise: 'M17 18a5 5 0 00-10 0M12 2v7M4.22 10.22l1.42 1.42M1 18h2M21 18h2M18.36 11.64l1.42-1.42M23 22H1M8 6l4-4 4 4',
   more: 'M12 13a1 1 0 100-2 1 1 0 000 2zM19 13a1 1 0 100-2 1 1 0 000 2zM5 13a1 1 0 100-2 1 1 0 000 2z',
   flag: 'M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7',
   zapOff: 'M12.41 6.75L13 2l-2.43 2.92M18.57 12.91L21 10h-5.34M8 8l-5 6h9l-1 8 5-6M1 1l22 22',
@@ -284,20 +294,20 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
                 </span>
                 <span class="cam-title">
                   <span class="eyebrow-s">{title}</span>
-                  <span class="roll">
-                    <b data-count={screen === 'camera' ? shotsLeft : undefined}>{shotsLeft}</b>
+                  {/* `RollCounter`: orange from 3 left, red at the last one. */}
+                  <span class:list={['roll', { low: shotsLeft <= 3 && shotsLeft > 1, last: shotsLeft === 1 }]}>
+                    <b data-count={screen === 'camera' && shotsLeft > 3 ? shotsLeft : undefined}>{shotsLeft}</b>
                     <small>Left</small>
                   </span>
+                </span>
+                {/* 1.3.0: the top right is the missions (target and "1/3"); the countdown left the camera. */}
+                <span class="cam-right">
                   {mission && (
                     <span class="m-cap glass">
                       <svg viewBox="0 0 24 24"><path d={ICON.target} /></svg>
-                      Missions {mission.done}/{mission.total}
+                      {mission.done}/{mission.total}
                     </span>
                   )}
-                </span>
-                <span class="until">
-                  <b>01</b><small>D</small><b class="dim">04</b><small class="dim">H</small>
-                  <svg viewBox="0 0 24 24"><path d={ICON.next} /></svg>
                 </span>
               </div>
               {(screen === 'missions' ? armedInList : mission?.armed) && (
@@ -388,25 +398,32 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
                 <svg viewBox="0 0 24 24"><path d={ICON.back} /></svg>
               </span>
               <span class="steps">
-                <i class="done" /><i class="on" /><i /><i />
+                <i class="done" /><i class="on" /><i /><i /><i /><i />
               </span>
               <span class="round" />
             </div>
-            <span class="eyebrow-s wide">Film</span>
             <p class="headline">
-              Which film are<br /><em>you loading?</em>
+              Which look do<br /><em>you want to use?</em>
             </p>
-            <div class="cards">
-              {LOOKS.map((look, index) => (
-                <div class:list={['card', { on: index === 0 }]} style={`--n:${index}`}>
-                  <Image src={photo} alt="" width={px(340)} height={px(425)} fit="cover" quality={q(58)} loading={loading} class={`look-${look.id}`} />
-                  <span class="card-text">
-                    <b>{look.name}</b>
-                    <small>{look.blurb}</small>
-                  </span>
-                </div>
+            {/* `LookStack`: three sample prints in the chosen look, the front one tilted right. */}
+            <div class="look-stack">
+              {[lookStack[2], lookStack[1], lookStack[0]].map((image, index) => (
+                <span class:list={['ls-print', `ls-${2 - index}`]}>
+                  <Image src={image} alt="" width={px(240)} height={px(284)} fit="cover" quality={q(60)} loading={loading} class="look-golden" />
+                </span>
               ))}
             </div>
+            <div class="look-tiles">
+              {LOOKS.map((look, index) => (
+                <span class:list={['lt', { on: index === 0 }]}>
+                  <span class="lt-swatch">
+                    <Image src={photo} alt="" width={px(88)} height={px(88)} fit="cover" quality={q(50)} loading={loading} class={`look-${look.id}`} />
+                  </span>
+                  <b>{look.name}</b>
+                </span>
+              ))}
+            </div>
+            <p class="look-blurb">{LOOKS[0].blurb}</p>
             <span class="cta">
               <svg viewBox="0 0 24 24"><path d={ICON.arrow} /></svg>
               Continue
@@ -418,60 +435,47 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
       {
         screen === 'moments' && (
           <div class="s moments">
-            {/* `MomentHero`: full-bleed from the top edge, the header floating over it. */}
-            <div class="spot">
-              <Image src={spotlight.photo} alt="" width={px(720)} height={px(940)} fit="cover" quality={q(64)} loading={loading} class={lookClass(spotlight.photo)} />
-              <span class="spot-shade" />
-              <div class="spot-body">
-                <span class="spot-cap glass">
-                  {spotlight.status === 'Live now' && <i class="live-dot" />}
-                  {spotlight.status}
-                </span>
-                <p class="headline xs">{spotlight.title}</p>
-                <div class="spot-numbers">
-                  <span class="spot-stats">
-                    <span><b>{spotlight.photos}</b><small>photos</small></span>
-                    <span><b>{spotlight.people}</b><small>people</small></span>
-                  </span>
-                  <span class="gpill glass">
-                    <svg viewBox="0 0 24 24"><path d={ICON.image} /></svg>Open album
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div class="lib-head">
-              <p class="headline sm">Moments</p>
-              <span class="round lg glass bright">
-                <svg viewBox="0 0 24 24"><path d={ICON.settings} /></svg>
+            {/* 1.3.0: the logo and "LEFT", Join, the plus, the profile. */}
+            <div class="tb-head">
+              <span class="tb-brand">
+                <svg viewBox="0 0 32 32" class="tb-logo"><rect x="2" y="7" width="28" height="20" rx="5" /><circle cx="16" cy="17" r="5.5" /><path d="M10 7l2.4-3.4h7.2L22 7" /></svg>
+                LEFT
               </span>
-              <span class="round lg glass bright">
-                <svg viewBox="0 0 24 24"><path d={ICON.users} /></svg>
-              </span>
+              <span class="gpill glass">Join</span>
               <span class="round lg light">
                 <svg viewBox="0 0 24 24"><path d={ICON.plus} /></svg>
               </span>
+              <span class="round lg glass bright">
+                <svg viewBox="0 0 24 24"><path d={ICON.user} /></svg>
+              </span>
             </div>
-            <p class="section">Developed</p>
-            <div class="rows">
-              {moments.map((moment) => (
-                <div class="row">
-                  <span class="row-text">
-                    <b>{moment.title}</b>
-                    <span class="row-meta">{moment.photos} photos · {moment.people} people</span>
-                    <span class="row-meta">
-                      {moment.live && <i class="live-dot" />}
-                      {moment.when}
-                    </span>
-                  </span>
-                  <span class="stack">
-                    {stackSlots(moment.stack).map((slot, i, all) => (
-                      <span class:list={['print', { behind: i < all.length - 1 }]} style={`width:calc(var(--u) * ${slot.w});height:calc(var(--u) * ${slot.h});left:calc(var(--u) * ${slot.l});top:calc(var(--u) * ${slot.t});rotate:${slot.r}deg`}>
-                        <Image src={slot.src} alt="" width={px(140)} height={px(180)} fit="cover" quality={q(56)} loading={loading} class={lookClass(slot.src)} />
+            <p class="tb-label first">Active</p>
+            {/* `TableCard`: the event image drifting, a pill each side at the top, the name under it. */}
+            <div class="tb-card">
+              <Image src={active.photo} alt="" width={px(720)} height={px(640)} fit="cover" quality={q(64)} loading={loading} class={lookClass(active.photo)} />
+              <span class="tb-shade" />
+              <span class="tb-pill glass"><i class="live-dot" />Live · {active.time}<svg viewBox="0 0 24 24"><path d={ICON.next} /></svg></span>
+              <span class="tb-pill glass right">{active.left} left</span>
+              <span class="tb-copy">
+                <b>{active.title}</b>
+                <small>{active.people} people</small>
+              </span>
+            </div>
+            <p class="tb-label">Developed</p>
+            {/* `PrintPile`: three prints askew on off-white paper, two piles to a row. */}
+            <div class="piles">
+              {piles.map((pile) => (
+                <span class="pile">
+                  <span class="pile-prints">
+                    {[pile.prints[2], pile.prints[1], pile.prints[0]].map((image, index) => (
+                      <span class:list={['pp', `pp-${2 - index}`]}>
+                        <Image src={image} alt="" width={px(180)} height={px(216)} fit="cover" quality={q(58)} loading={loading} class={lookClass(image)} />
                       </span>
                     ))}
-                    {moment.more > 0 && <em class="glass">+{moment.more}</em>}
                   </span>
-                </div>
+                  <b>{pile.title}</b>
+                  <small>{pile.photos} photos</small>
+                </span>
               ))}
             </div>
             <span class="edge-bottom" />
@@ -502,6 +506,14 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
                 </span>
               </div>
             </div>
+            <span class="gb-teaser">
+              <span class="gb-icon"><svg viewBox="0 0 24 24"><path d={ICON.book} /></svg></span>
+              <span class="gb-copy">
+                <b>Guest book</b>
+                <small>7 entries · add yours</small>
+              </span>
+              <svg viewBox="0 0 24 24" class="gb-chev"><path d={ICON.next} /></svg>
+            </span>
             <div class="grid">
               {prints.slice(0, 12).map((print) => (
                 <span>
@@ -520,8 +532,9 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
                 <span class="gpill glass">
                   <svg viewBox="0 0 24 24"><path d={ICON.plus} /></svg>Add
                 </span>
+                {/* The host's album: event settings straight from here (2026-11-29). */}
                 <span class="round lg glass bright">
-                  <svg viewBox="0 0 24 24"><path d={ICON.more} /></svg>
+                  <svg viewBox="0 0 24 24"><path d={ICON.settings} /></svg>
                 </span>
               </span>
             </div>
@@ -532,44 +545,43 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
       {
         screen === 'invite' && (
           <div class="s invite">
-            {/* The event image in the moment's look, fading into the page well above the code. */}
-            <span class="inv-backdrop">
-              <Image src={LENA_TOM_INVITE} alt="" width={px(420)} height={px(380)} fit="cover" quality={q(60)} loading={loading} />
-            </span>
-            <div class="head">
-              <span class="round" />
-              <span class="round flat">
-                <svg viewBox="0 0 24 24"><path d={ICON.x} /></svg>
+            {/* 10 behind the sheet, stepped back (`SheetRecede`): the event's frame and the people who joined. */}
+            <div class="inv-behind">
+              <span class="inv-pic">
+                <Image src={LENA_TOM_INVITE} alt="" width={px(420)} height={px(300)} fit="cover" quality={q(56)} loading={loading} />
+              </span>
+              <span class="inv-name">{albumTitle}</span>
+              <span class="inv-bubbles">
+                {['L', 'T', 'M', 'J', 'A', 'N', 'S'].map((letter, index) => (
+                  <i style={`--n:${index}`}>{letter}</i>
+                ))}
               </span>
             </div>
-            <span class="eyebrow-s wide">{albumTitle}</span>
-            <p class="headline">
-              Invite your group.<br /><em>Let them in.</em>
-            </p>
-            <p class="meta">
-              Show them the QR or send the link —<br />once they’re in, the cameras can open.
-            </p>
-            <div class="qr-zone">
+            <span class="inv-dim" />
+            {/* `invite-sheet`: a native form sheet, fit to its contents. */}
+            <div class="inv-sheet">
+              <span class="grabber" />
+              <p class="headline sm">
+                Invite your <em>group.</em>
+              </p>
+              <p class="meta">
+                Show them the QR or send the link —<br />once they’re in, the cameras can open.
+              </p>
               <span class="qr-card">
                 <svg viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges">
                   <path d={qrPath} />
                 </svg>
               </span>
-              <span class="share-row">
-                <span class="share glass">
-                  <svg viewBox="0 0 24 24"><path d={ICON.link} /></svg>Share Link
+              <span class="inv-link">leftmoment.com/j/K7WQ2HXD</span>
+              <span class="inv-actions">
+                <span class="inv-btn fill">
+                  <svg viewBox="0 0 24 24"><path d={ICON.share} /></svg>Share Link
                 </span>
-                <span class="share glass">
+                <span class="inv-btn">
                   <svg viewBox="0 0 24 24"><path d={ICON.download} /></svg>Save QR
                 </span>
               </span>
-              {/* The status line under the buttons, reserved even when empty. */}
-              <span class="qr-status" />
             </div>
-            <span class="cta">
-              <svg viewBox="0 0 24 24"><path d={ICON.arrow} /></svg>
-              See who’s joined
-            </span>
           </div>
         )
       }
@@ -618,35 +630,129 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
       {
         screen === 'developing' && (
           <div class="s developing">
+            {/* `DevelopingHero`: the event image, the countdown, the count so far, Camera · Develop now. */}
+            <div class="hero-print dev-hero">
+              <Image src={photo} alt="" width={px(720)} height={px(900)} fit="cover" quality={q(64)} loading={loading} class={lookClass(photo)} />
+              <span class="shade" />
+              <div class="hero-text">
+                <p class="headline xl">{title}</p>
+                <p class="clock">
+                  <b>42</b><small>m</small><b data-tick>18</b><small>s</small>
+                </p>
+                <p class="meta">412 photos so far, from 38 people.<br />Everyone’s appear when the film is developed.</p>
+                <span class="hero-actions">
+                  <span class="gpill glass">
+                    <svg viewBox="0 0 24 24"><path d={ICON.camera} /></svg>Camera
+                  </span>
+                  <span class="gpill glass">
+                    <svg viewBox="0 0 24 24"><path d={ICON.sunrise} /></svg>Develop now
+                  </span>
+                </span>
+              </div>
+            </div>
+            {/* Everyone else's photo is its blurhash: a smudge with the name and the time left. */}
+            <div class="grid dev-grid">
+              {devFrames.map((frame) => (
+                <span class:list={{ mine: frame.mine }}>
+                  <Image src={frame.src} alt="" width={frame.mine ? px(260) : 12} height={frame.mine ? px(347) : 16} fit="cover" quality={frame.mine ? q(60) : 40} loading={loading} class={lookClass(frame.src)} />
+                  <em>{frame.by}</em>
+                  {!frame.mine && <small>42m</small>}
+                </span>
+              ))}
+            </div>
+            <span class="top-fade" />
             <div class="float">
               <span class="round lg glass bright">
                 <svg viewBox="0 0 24 24"><path d={ICON.back} /></svg>
               </span>
             </div>
-            <div class="dev-body">
-              <span class="eyebrow-s wide">{title}</span>
-              <p class="headline">
-                Nothing to see<br /><em>yet.</em>
-              </p>
-              {/* Two units, as `countdownParts()` gives them; under an hour they are minutes and seconds. */}
-              <p class="clock">
-                <b>42</b><small>m</small><b data-tick>18</b><small>s</small>
-              </p>
-              <p class="meta">
-                412 photos so far, from 38 people.<br />They appear together when the film is developed.
-              </p>
-              {/* A frame per photo that exists, blurred past recognition and dimmed. */}
-              <div class="frames">
-                {devFrames.map((image, index) => (
-                  <span style={`--n:${index}`}>
-                    <Image src={image} alt="" width={12} height={16} fit="cover" quality={40} loading={loading} />
-                  </span>
-                ))}
-              </div>
+          </div>
+        )
+      }
+
+      {
+        screen === 'guestbook' && (
+          <div class="s guestbook">
+            <div class="head gb-head">
+              <span class="round flat">
+                <svg viewBox="0 0 24 24"><path d={ICON.back} /></svg>
+              </span>
+              <span class="round flat">
+                <svg viewBox="0 0 24 24"><path d={ICON.plus} /></svg>
+              </span>
             </div>
+            <p class="headline">
+              The <em>guest book.</em>
+            </p>
+            <p class="meta">Leave one polaroid and one note. Everyone here sees it right away.</p>
+            {/* `Polaroid`: instant film, two to a row, slightly askew, written on by hand. */}
+            <div class="polaroids">
+              {guestbook.map((entry, index) => (
+                <span class:list={['pol', { text: !entry.src }]} style={`rotate:${POL_TILT[index % POL_TILT.length]}deg`}>
+                  {entry.src ? (
+                    <span class="pol-pic">
+                      <Image src={entry.src} alt="" width={px(200)} height={px(200)} fit="cover" quality={q(60)} loading={loading} class={lookClass(entry.src)} />
+                    </span>
+                  ) : null}
+                  <span class="pol-foot">
+                    <span class="pol-note">{entry.note}</span>
+                    <span class="pol-by">— {entry.by}</span>
+                  </span>
+                </span>
+              ))}
+            </div>
+            <span class="edge-bottom" />
+          </div>
+        )
+      }
+
+      {
+        screen === 'reveal' && (
+          <div class="s reveal">
+            <div class="head">
+              <span class="round flat">
+                <svg viewBox="0 0 24 24"><path d={ICON.back} /></svg>
+              </span>
+              <span class="steps">
+                <i class="done" /><i class="done" /><i class="done" /><i class="on" /><i /><i />
+              </span>
+              <span class="round" />
+            </div>
+            <p class="headline">
+              When should we<br /><em>reveal the photos?</em>
+            </p>
+            {/* What a guest sees of the others' photos: blurred with the time they show, sharp for a live reveal. */}
+            <div class="rv-cards">
+              {REVEAL_PRINTS.map((card) => (
+                <span class="rv-card">
+                  <Image src={card.src} alt="" width={px(150)} height={px(240)} fit="cover" quality={q(55)} loading={loading} class="look-golden" />
+                  <span class="rv-shade" />
+                  <span class="rv-lock"><svg viewBox="0 0 24 24"><path d={ICON.lock} /></svg>Sun 11:00</span>
+                  <b>{card.by}</b>
+                </span>
+              ))}
+            </div>
+            <p class="rv-caption">Hidden until Sun, 23 Nov, 11:00.</p>
+            <div class="rv-options">
+              <span class="rv-opt">
+                <svg viewBox="0 0 24 24"><path d={ICON.eye} /></svg>During the event
+              </span>
+              <span class="rv-opt">
+                <svg viewBox="0 0 24 24"><path d={ICON.lock} /></svg>When it ends
+              </span>
+              <span class="rv-opt on">
+                <svg viewBox="0 0 24 24"><path d={ICON.clock} /></svg>Later
+              </span>
+            </div>
+            {/* The delay: one capsule holding − · "+12 h" · +. */}
+            <span class="rv-delay">
+              <i><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></i>
+              <b>+12 h</b>
+              <i><svg viewBox="0 0 24 24"><path d={ICON.plus} /></svg></i>
+            </span>
             <span class="cta">
-              <svg viewBox="0 0 24 24"><path d={ICON.camera} /></svg>
-              Back to the camera
+              <svg viewBox="0 0 24 24"><path d={ICON.arrow} /></svg>
+              Continue
             </span>
           </div>
         )
@@ -1162,30 +1268,20 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     gap: calc(var(--u) * 2);
   }
 
-  .until {
+  .cam-right {
     display: flex;
     justify-content: flex-end;
-    align-items: baseline;
-    gap: calc(var(--u) * 2);
     /* Level with the close button's middle. */
-    padding-top: calc(var(--u) * 12);
+    padding-top: calc(var(--u) * 5);
   }
 
-  .until svg {
-    align-self: center;
-    width: calc(var(--u) * 12);
-    height: calc(var(--u) * 12);
-    color: rgba(240, 237, 232, 0.55);
-  }
-
-  /* "Missions 1/3" under the counter. */
+  /* The compact missions capsule, top right: target and "1/3". */
   .m-cap {
     display: flex;
     align-items: center;
     gap: calc(var(--u) * 5);
     height: calc(var(--u) * 28);
     padding-inline: calc(var(--u) * 11);
-    margin-top: calc(var(--u) * 6);
     border-radius: 999px;
     font-size: calc(var(--u) * 11);
     font-weight: 600;
@@ -1250,27 +1346,6 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     }
   }
 
-  .until b {
-    font-family: var(--numeral);
-    font-weight: 400;
-    font-size: calc(var(--u) * 16);
-  }
-
-  .until b.dim {
-    color: rgba(240, 237, 232, 0.55);
-    margin-left: calc(var(--u) * 6);
-  }
-
-  .until small {
-    font-size: calc(var(--u) * 9);
-    font-weight: 600;
-    color: rgba(240, 237, 232, 0.3);
-  }
-
-  .until small.dim {
-    color: rgba(240, 237, 232, 0.2);
-  }
-
   .roll {
     display: flex;
     align-items: baseline;
@@ -1283,6 +1358,15 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     font-size: calc(var(--u) * 34);
     line-height: calc(var(--u) * 38);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* `Camera.roll`: orange from three left, red at the last. */
+  .roll.low b {
+    color: rgba(240, 180, 120, 0.95);
+  }
+
+  .roll.last b {
+    color: #ff5a4d;
   }
 
   .roll small {
@@ -1468,245 +1552,286 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     background: #f0ede8;
   }
 
-  .looks .eyebrow-s {
+  .looks .headline {
     margin-top: calc(var(--u) * 52);
   }
 
-  .looks .headline {
-    margin-top: calc(var(--u) * 14);
-  }
-
-  .cards {
+  /* `LookPicker.print`: 1.18 tall, off-white edge, front / middle / back. */
+  .look-stack {
+    position: relative;
     flex: 1;
     min-height: 0;
-    margin-top: calc(var(--u) * 44);
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
-    gap: calc(var(--u) * 12);
+    margin-top: calc(var(--u) * 12);
   }
 
-  .card {
-    position: relative;
-    border-radius: calc(var(--u) * 18);
+  .ls-print {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 56%;
+    aspect-ratio: 1 / 1.18;
+    border-radius: calc(var(--u) * 22);
+    border: calc(var(--u) * 2) solid rgba(240, 237, 232, 0.92);
     overflow: hidden;
     background: #141316;
+    box-shadow: 0 calc(var(--u) * 8) calc(var(--u) * 16) rgba(0, 0, 0, 0.45);
   }
 
-  /* `LookCardState`: an unchosen look is dimmed lightly, its text steps back, its border is faint. */
-  .card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.28);
+  .ls-0 {
+    z-index: 3;
+    transform: translate(-50%, -50%) translate(20%, 13%) rotate(4deg);
   }
 
-  .card.on::before {
-    background: rgba(0, 0, 0, 0);
+  .ls-1 {
+    z-index: 2;
+    transform: translate(-50%, -50%) translate(-24%, 2%) rotate(-7deg) scale(0.94);
   }
 
-  .card::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    border: calc(var(--u) * 1) solid rgba(255, 255, 255, 0.07);
+  .ls-2 {
+    z-index: 1;
+    transform: translate(-50%, -50%) translate(3%, -20%) rotate(2deg) scale(0.9);
   }
 
-  .card.on::after {
-    border-color: rgba(255, 255, 255, 0.55);
-  }
-
-  .card-text {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: calc(var(--u) * 3);
-    padding: calc(var(--u) * 14);
-    background: linear-gradient(rgba(8, 8, 10, 0) 35%, rgba(8, 8, 10, 0.55) 70%, rgba(8, 8, 10, 0.9));
-  }
-
-  .card b {
-    font-family: var(--serif);
-    font-weight: 400;
-    font-size: calc(var(--u) * 19);
-    line-height: 1.15;
-    color: rgba(240, 237, 232, 0.72);
-  }
-
-  .card small {
-    font-size: calc(var(--u) * 11);
-    line-height: calc(var(--u) * 15);
-    color: rgba(240, 237, 232, 0.5);
-  }
-
-  .card.on b {
-    color: #f0ede8;
-  }
-
-  .card.on small {
-    color: rgba(240, 237, 232, 0.8);
-  }
-
-  .looks .cta {
-    margin-top: calc(var(--u) * 20);
-  }
-
-  /* The host trying each film in turn. */
-  .phone.live .card::before {
-    animation: pick-dim 10s linear infinite;
-    animation-delay: calc(var(--n) * 2.5s);
-  }
-
-  .phone.live .card::after {
-    animation: pick-ring 10s linear infinite;
-    animation-delay: calc(var(--n) * 2.5s);
-  }
-
-  .phone.live .card b {
-    animation: pick-name 10s linear infinite;
-    animation-delay: calc(var(--n) * 2.5s);
-  }
-
-  .phone.live .card small {
-    animation: pick-blurb 10s linear infinite;
-    animation-delay: calc(var(--n) * 2.5s);
-  }
-
-  @keyframes pick-dim {
-    0%,
-    23% {
-      background: rgba(0, 0, 0, 0);
-    }
-    27%,
-    100% {
-      background: rgba(0, 0, 0, 0.28);
-    }
-  }
-
-  @keyframes pick-ring {
-    0%,
-    23% {
-      border-color: rgba(255, 255, 255, 0.55);
-    }
-    27%,
-    100% {
-      border-color: rgba(255, 255, 255, 0.07);
-    }
-  }
-
-  @keyframes pick-name {
-    0%,
-    23% {
-      color: #f0ede8;
-    }
-    27%,
-    100% {
-      color: rgba(240, 237, 232, 0.72);
-    }
-  }
-
-  @keyframes pick-blurb {
-    0%,
-    23% {
-      color: rgba(240, 237, 232, 0.8);
-    }
-    27%,
-    100% {
-      color: rgba(240, 237, 232, 0.5);
-    }
-  }
-
-  /* ── 16 Moments: the spotlight full-bleed, then rows ──────────── */
-  .moments {
-    padding: 0;
-    background: #101010;
-  }
-
-  /* `Films.hero`: 60% of the window, at least 440. */
-  .spot {
-    position: relative;
-    height: calc(var(--u) * 524);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    overflow: hidden;
+  .look-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: calc(var(--u) * 8);
+    margin-top: calc(var(--u) * 18);
     flex: none;
   }
 
-  .spot > :global(img) {
-    position: absolute;
-    inset: 0;
-    transform: scale(1.02);
+  .lt {
+    display: grid;
+    justify-items: center;
+    gap: calc(var(--u) * 8);
+    padding: calc(var(--u) * 12) calc(var(--u) * 6);
+    border-radius: calc(var(--u) * 20);
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.07);
   }
 
-  .spot-shade {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      rgba(16, 16, 16, 0.55),
-      rgba(16, 16, 16, 0) 24%,
-      rgba(16, 16, 16, 0) 42%,
-      rgba(16, 16, 16, 0.78) 74%,
-      #101010
-    );
+  .lt.on {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(240, 237, 232, 0.7);
   }
 
-  .spot-body {
-    position: relative;
-    padding: 0 calc(var(--u) * 20) calc(var(--u) * 18);
+  .lt-swatch {
+    width: calc(var(--u) * 44);
+    height: calc(var(--u) * 44);
+    border-radius: calc(var(--u) * 12);
+    overflow: hidden;
   }
 
-  .spot-cap {
-    display: inline-flex;
+  .lt b {
+    font-weight: 500;
+    font-size: calc(var(--u) * 13);
+    color: rgba(240, 237, 232, 0.6);
+  }
+
+  .lt.on b {
+    color: #f0ede8;
+  }
+
+  .look-blurb {
+    margin-top: calc(var(--u) * 16);
+    min-height: calc(var(--u) * 40);
+    text-align: center;
+    color: rgba(240, 237, 232, 0.55);
+    font-size: calc(var(--u) * 13);
+    line-height: calc(var(--u) * 20);
+  }
+
+  .looks .cta {
+    margin-top: calc(var(--u) * 8);
+  }
+
+  /* ── 16 Moments: a table, a camera card and piles of prints ─── */
+  .moments {
+    padding: calc(var(--u) * 62) calc(var(--u) * 20) 0;
+    background: #101010;
+  }
+
+  .tb-head {
+    display: flex;
     align-items: center;
-    gap: calc(var(--u) * 7);
+    gap: calc(var(--u) * 10);
+    height: calc(var(--u) * 52);
+    flex: none;
+  }
+
+  .tb-brand {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 9);
+    margin-right: auto;
+    font-weight: 600;
+    font-size: calc(var(--u) * 27);
+    letter-spacing: calc(var(--u) * 1.5);
+  }
+
+  .s svg.tb-logo {
+    width: calc(var(--u) * 26);
     height: calc(var(--u) * 26);
-    padding-inline: calc(var(--u) * 10);
-    border-radius: 999px;
+    stroke-width: 2.4;
+  }
+
+  .tb-label {
+    margin: calc(var(--u) * 30) 0 calc(var(--u) * 10);
     font-size: calc(var(--u) * 11);
     font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(240, 237, 232, 0.32);
   }
 
-  .spot-body .headline {
+  .tb-label.first {
     margin-top: calc(var(--u) * 10);
   }
 
-  /* Display "xs": Newsreader at 26. */
-  .headline.xs {
-    font-size: calc(var(--u) * 26);
-    line-height: calc(var(--u) * 31);
+  /* `Table.card`: 0.9 of the width tall, radius 30. */
+  .tb-card {
+    position: relative;
+    flex: none;
+    aspect-ratio: 1 / 0.9;
+    border-radius: calc(var(--u) * 30);
+    overflow: hidden;
+    background: #17161a;
   }
 
-  .spot-numbers {
+  .tb-card > :global(img) {
+    position: absolute;
+    inset: 0;
+    transform: scale(1.06);
+  }
+
+  .phone.live .tb-card > :global(img) {
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    to {
+      transform: scale(1.13) translateX(-2%);
+    }
+  }
+
+  .tb-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(16, 16, 16, 0.28), rgba(16, 16, 16, 0) 38%, rgba(16, 16, 16, 0.82));
+  }
+
+  .tb-pill {
+    position: absolute;
+    top: calc(var(--u) * 14);
+    left: calc(var(--u) * 14);
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    margin-top: calc(var(--u) * 10);
+    align-items: center;
+    gap: calc(var(--u) * 7);
+    height: calc(var(--u) * 32);
+    padding-inline: calc(var(--u) * 13);
+    border-radius: 999px;
+    font-size: calc(var(--u) * 12);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
-  .spot-stats {
-    display: flex;
-    align-items: flex-end;
-    gap: calc(var(--u) * 22);
+  .tb-pill.right {
+    left: auto;
+    right: calc(var(--u) * 14);
   }
 
-  .spot-stats > span {
+  .s .tb-pill svg {
+    width: calc(var(--u) * 14);
+    height: calc(var(--u) * 14);
+    margin-left: calc(var(--u) * -3);
+    color: rgba(240, 237, 232, 0.55);
+  }
+
+  .tb-pill .live-dot {
+    width: calc(var(--u) * 7);
+    height: calc(var(--u) * 7);
+  }
+
+  .tb-copy {
+    position: absolute;
+    inset: auto calc(var(--u) * 18) calc(var(--u) * 18);
     display: grid;
+    gap: calc(var(--u) * 6);
   }
 
-  /* `heroCountdown`: DM Serif at 22 over `metaMd`. */
-  .spot-stats b {
-    font-family: var(--numeral);
-    font-weight: 400;
-    font-size: calc(var(--u) * 22);
-    line-height: calc(var(--u) * 27);
-    letter-spacing: -0.01em;
+  .tb-copy b {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: calc(var(--u) * 32);
+    line-height: calc(var(--u) * 36);
+    letter-spacing: -0.015em;
   }
 
-  .spot-stats small {
+  .tb-copy small {
+    font-size: calc(var(--u) * 13);
+    color: rgba(240, 237, 232, 0.7);
+  }
+
+  .piles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: calc(var(--u) * 10);
+    row-gap: calc(var(--u) * 26);
+  }
+
+  .pile {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+
+  /* `Table.pile`: the prints 0.62 of the column wide, 1.2 tall, with room for their corners. */
+  .pile-prints {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 0.94;
+  }
+
+  .pp {
+    position: absolute;
+    left: 19%;
+    top: 4%;
+    width: 62%;
+    aspect-ratio: 1 / 1.2;
+    border-radius: calc(var(--u) * 12);
+    border: calc(var(--u) * 3) solid #f0ede8;
+    overflow: hidden;
+    background: #232226;
+    box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 12) rgba(0, 0, 0, 0.5);
+  }
+
+  .pp-0 {
+    z-index: 3;
+    rotate: -4deg;
+  }
+
+  .pp-1 {
+    z-index: 2;
+    rotate: 7deg;
+    translate: calc(var(--u) * 14) calc(var(--u) * 4);
+  }
+
+  .pp-2 {
+    z-index: 1;
+    rotate: -11deg;
+    translate: calc(var(--u) * -16) calc(var(--u) * 6);
+  }
+
+  .pile b {
+    margin-top: calc(var(--u) * 8);
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: calc(var(--u) * 18);
+    line-height: calc(var(--u) * 22);
+  }
+
+  .pile small {
+    margin-top: calc(var(--u) * 2);
     font-size: calc(var(--u) * 12);
     color: rgba(240, 237, 232, 0.55);
   }
@@ -1729,112 +1854,6 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
   .s .gpill svg {
     width: calc(var(--u) * 16);
     height: calc(var(--u) * 16);
-  }
-
-  /* "Moments" and the buttons float over the spotlight. */
-  .lib-head {
-    position: absolute;
-    inset: calc(var(--u) * 62) 0 auto;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 10);
-    padding: 0 calc(var(--u) * 24);
-  }
-
-  .lib-head .headline {
-    margin-right: auto;
-    white-space: nowrap;
-  }
-
-  /* `Label small` above the developed rows, 28 under the spotlight. */
-  .section {
-    margin-top: calc(var(--u) * 28);
-    padding: calc(var(--u) * 14) calc(var(--u) * 20) calc(var(--u) * 2);
-    font-size: calc(var(--u) * 11);
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgba(240, 237, 232, 0.32);
-  }
-
-  .row {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 14);
-    padding: calc(var(--u) * 14) calc(var(--u) * 20);
-  }
-
-  /* The only line on the screen, inset to the text. */
-  .row + .row {
-    box-shadow: inset 0 calc(var(--u) * 0.5) 0 rgba(255, 255, 255, 0.1);
-    background-clip: content-box;
-  }
-
-  .row-text {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: calc(var(--u) * 4);
-  }
-
-  /* Display "card": Newsreader at 21. */
-  .row-text b {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: calc(var(--u) * 21);
-    line-height: calc(var(--u) * 26);
-    letter-spacing: -0.015em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .row-meta {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 6);
-    font-size: calc(var(--u) * 12);
-    color: rgba(240, 237, 232, 0.55);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Three prints, no frame: depth from the shadow and the dimmer ones behind. */
-  .stack {
-    position: relative;
-    width: calc(var(--u) * 118);
-    height: calc(var(--u) * 100);
-    flex: none;
-  }
-
-  .stack .print {
-    position: absolute;
-    border-radius: calc(var(--u) * 7);
-    overflow: hidden;
-    background: #1a1a1c;
-    box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 10) rgba(0, 0, 0, 0.55);
-  }
-
-  .stack .print.behind::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: rgba(8, 8, 10, 0.3);
-  }
-
-  .stack em {
-    position: absolute;
-    right: calc(var(--u) * -2);
-    bottom: calc(var(--u) * 2);
-    height: calc(var(--u) * 24);
-    padding-inline: calc(var(--u) * 9);
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    font-style: normal;
-    font-size: calc(var(--u) * 11);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
   }
 
   .live-dot {
@@ -1954,6 +1973,57 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     margin-top: calc(var(--u) * 22);
   }
 
+  /* `GuestbookTeaser`: a book on a sheet of the polaroids' paper, the count, a chevron. */
+  .gb-teaser {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 12);
+    margin: calc(var(--u) * 4) calc(var(--u) * 12) calc(var(--u) * 14);
+    padding: calc(var(--u) * 10);
+    border-radius: calc(var(--u) * 18);
+    background: rgba(255, 255, 255, 0.05);
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.1);
+    flex: none;
+  }
+
+  .gb-icon {
+    width: calc(var(--u) * 40);
+    height: calc(var(--u) * 40);
+    border-radius: calc(var(--u) * 10);
+    display: grid;
+    place-items: center;
+    background: #f6f3ec;
+    color: #23201c;
+    rotate: -6deg;
+    flex: none;
+  }
+
+  .s .gb-icon svg {
+    width: calc(var(--u) * 21);
+    height: calc(var(--u) * 21);
+  }
+
+  .gb-copy {
+    flex: 1;
+    display: grid;
+    gap: calc(var(--u) * 1);
+  }
+
+  .gb-copy b {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: calc(var(--u) * 17);
+  }
+
+  .gb-copy small {
+    font-size: calc(var(--u) * 12);
+    color: rgba(240, 237, 232, 0.55);
+  }
+
+  .s svg.gb-chev {
+    color: rgba(240, 237, 232, 0.55);
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -2004,72 +2074,137 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     gap: calc(var(--u) * 10);
   }
 
-  /* ── 09 Invite ────────────────────────────────────────────────── */
-  /*
-    The host layout's glow (`invite`): 520 wide, 0.12, centred above the
-    screen. The screen pads 46 above the home indicator's 34.
-  */
+  /* ── The invite sheet over 10 ───────────────────────────────── */
   .invite {
-    padding-inline: calc(var(--u) * 28);
-    padding-bottom: calc(var(--u) * 80);
-    background:
-      radial-gradient(
-          circle calc(var(--u) * 351) at 50% calc(var(--u) * -166),
-          rgba(240, 237, 232, 0.12),
-          rgba(240, 237, 232, 0.04) 42%,
-          rgba(240, 237, 232, 0) 74%
-        ),
-      #101010;
+    padding: 0;
+    background: #000;
   }
 
-  .invite .eyebrow-s {
-    margin-top: calc(var(--u) * 52);
-  }
-
-  /* `Invite.backdrop`: 42% of the window, the image in the look, then the page. */
-  .inv-backdrop {
+  /* 10, stepped back behind the sheet: 0.93, rounded, dimmed. */
+  .inv-behind {
     position: absolute;
-    inset: 0 0 auto;
-    height: calc(var(--u) * 367);
+    inset: calc(var(--u) * 44) 0 0;
+    border-radius: calc(var(--u) * 34) calc(var(--u) * 34) 0 0;
     overflow: hidden;
-  }
-
-  .inv-backdrop::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(rgba(16, 16, 16, 0.35), rgba(16, 16, 16, 0.55) 40%, rgba(16, 16, 16, 0.9) 80%, #101010);
-  }
-
-  .invite > :not(.inv-backdrop) {
-    position: relative;
-  }
-
-  /* Display "lg": Newsreader at 34. */
-  .invite .headline {
-    margin-top: calc(var(--u) * 10);
-    font-size: calc(var(--u) * 34);
-    line-height: calc(var(--u) * 39);
-  }
-
-  .invite .meta {
-    margin-top: calc(var(--u) * 10);
-    color: rgba(240, 237, 232, 0.38);
-    font-size: calc(var(--u) * 14);
-    line-height: calc(var(--u) * 22);
-  }
-
-  .qr-zone {
-    flex: 1;
+    background: #101010;
+    transform: scale(0.93);
+    transform-origin: 50% 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    margin-top: calc(var(--u) * 36);
+    padding: calc(var(--u) * 58) calc(var(--u) * 28) 0;
   }
 
-  .qr-status {
-    height: calc(var(--u) * 20);
+  .inv-pic {
+    width: 100%;
+    height: calc(var(--u) * 200);
+    border-radius: calc(var(--u) * 22);
+    overflow: hidden;
+    opacity: 0.8;
+  }
+
+  .inv-name {
+    margin-top: calc(var(--u) * 18);
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: calc(var(--u) * 30);
+  }
+
+  .inv-bubbles {
+    margin-top: calc(var(--u) * 22);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: calc(var(--u) * 10);
+    width: calc(var(--u) * 240);
+  }
+
+  .inv-bubbles i {
+    width: calc(var(--u) * 54);
+    height: calc(var(--u) * 54);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.18);
+    font-style: normal;
+    font-weight: 600;
+    font-size: calc(var(--u) * 17);
+    color: rgba(240, 237, 232, 0.8);
+  }
+
+  .inv-dim {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.42);
+  }
+
+  /* `InviteSheet`: fit to its contents, on the system's sheet surface. */
+  .inv-sheet {
+    position: absolute;
+    inset: auto calc(var(--u) * 8) calc(var(--u) * 8);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: calc(var(--u) * 30) calc(var(--u) * 24) calc(var(--u) * 34);
+    border-radius: calc(var(--u) * 44);
+    background: #1c1b1d;
+    box-shadow: inset 0 calc(var(--u) * 1) 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .inv-sheet .grabber {
+    position: absolute;
+    top: calc(var(--u) * 8);
+  }
+
+  .inv-sheet .headline {
+    margin-top: calc(var(--u) * 6);
+  }
+
+  .inv-sheet .meta {
+    margin-top: calc(var(--u) * 8);
+  }
+
+  .inv-sheet .qr-card {
+    margin: calc(var(--u) * 22) 0 0;
+  }
+
+  .inv-link {
+    margin-top: calc(var(--u) * 14);
+    font-size: calc(var(--u) * 13);
+    color: rgba(240, 237, 232, 0.55);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .inv-actions {
+    align-self: stretch;
+    display: flex;
+    gap: calc(var(--u) * 10);
+    margin-top: calc(var(--u) * 20);
+  }
+
+  .inv-btn {
+    flex: 1;
+    height: calc(var(--u) * 52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--u) * 8);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: calc(var(--u) * 15);
+    font-weight: 500;
+  }
+
+  .inv-btn.fill {
+    background: #f0ede8;
+    color: #0b0b0c;
+  }
+
+  .s .inv-btn svg {
+    width: calc(var(--u) * 17);
+    height: calc(var(--u) * 17);
   }
 
   .qr-card {
@@ -2096,29 +2231,6 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     50% {
       transform: scale(1.025);
     }
-  }
-
-  .share-row {
-    align-self: stretch;
-    display: flex;
-    gap: calc(var(--u) * 10);
-  }
-
-  .share {
-    flex: 1;
-    height: calc(var(--u) * 54);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: calc(var(--u) * 8);
-    border-radius: 999px;
-    font-size: calc(var(--u) * 14);
-    font-weight: 500;
-  }
-
-  .share svg {
-    width: calc(var(--u) * 15);
-    height: calc(var(--u) * 15);
   }
 
   /* ── The album viewer ─────────────────────────────────────────── */
@@ -2365,11 +2477,77 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
     animation-delay: calc(var(--n) * 140ms + 200ms);
   }
 
-  /* ── album/[id], not developed yet ────────────────────────────── */
-  /* The library's glow shows through: the album's screen is transparent. */
+  /* ── album/[id] before the reveal: a gallery of smudges ──────── */
   .developing {
+    padding: 0;
+  }
+
+  .dev-hero {
+    height: calc(var(--u) * 520);
+  }
+
+  .clock {
+    margin-top: calc(var(--u) * 16);
+    display: flex;
+    align-items: baseline;
+  }
+
+  .clock b {
+    font-family: var(--numeral);
+    font-weight: 400;
+    font-size: calc(var(--u) * 56);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clock small {
+    font-size: calc(var(--u) * 15);
+    color: rgba(240, 237, 232, 0.55);
+    margin: 0 calc(var(--u) * 16) 0 calc(var(--u) * 5);
+  }
+
+  .clock small:last-child {
+    margin-right: 0;
+  }
+
+  .developing .meta {
+    margin-top: calc(var(--u) * 12);
+  }
+
+  .developing .hero-actions {
+    margin-top: calc(var(--u) * 18);
+  }
+
+  .dev-grid > span:not(.mine) :global(img) {
+    filter: blur(calc(var(--u) * 10)) saturate(1.2);
+    transform: scale(1.5);
+  }
+
+  .dev-grid > span:not(.mine)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 8, 10, 0.18);
+  }
+
+  .dev-grid small {
+    position: absolute;
+    z-index: 2;
+    top: calc(var(--u) * 6);
+    right: calc(var(--u) * 6);
+    padding: calc(var(--u) * 2) calc(var(--u) * 7);
+    border-radius: 999px;
+    background: rgba(16, 16, 16, 0.5);
+    font-size: calc(var(--u) * 10);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: rgba(240, 237, 232, 0.8);
+  }
+
+  /* ── The guest book: polaroids two to a row ───────────────────── */
+  .guestbook {
     padding-inline: calc(var(--u) * 28);
-    padding-bottom: calc(var(--u) * 46);
     background:
       radial-gradient(
           circle calc(var(--u) * 351) at 50% calc(var(--u) * -166),
@@ -2380,82 +2558,231 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
       #101010;
   }
 
-  .developing .float {
-    inset-inline: calc(var(--u) * 12);
+  .gb-head {
+    margin-inline: calc(var(--u) * -12);
   }
 
-  .dev-body {
-    flex: 1;
+  .guestbook .headline {
+    margin-top: calc(var(--u) * 20);
+  }
+
+  .guestbook .meta {
+    margin-top: calc(var(--u) * 10);
+  }
+
+  .polaroids {
+    margin-top: calc(var(--u) * 28);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: calc(var(--u) * 18);
+    align-items: start;
+  }
+
+  /* `Polaroid`: warm paper, a fine edge, the picture seated, a wide foot written by hand. */
+  .pol {
+    --w: calc(var(--u) * 164);
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--w) * 0.062) calc(var(--w) * 0.062) 0;
+    border-radius: calc(var(--u) * 4);
+    background: #f6f3ec;
+    box-shadow:
+      inset 0 0 0 calc(var(--u) * 0.5) #dcd7cc,
+      0 calc(var(--u) * 5) calc(var(--u) * 9) rgba(0, 0, 0, 0.35);
+    color: #23201c;
+  }
+
+  .pol-pic {
+    aspect-ratio: 1;
+    border-radius: calc(var(--u) * 2);
+    overflow: hidden;
+    background: #d9d5cc;
+    box-shadow: inset 0 0 0 calc(var(--u) * 0.5) rgba(0, 0, 0, 0.14);
+  }
+
+  .pol-foot {
+    min-height: calc(var(--w) * 0.3);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding-top: calc(var(--u) * 56);
+    padding: calc(var(--u) * 4) 0 calc(var(--u) * 6);
   }
 
-  .developing .headline {
-    margin-top: calc(var(--u) * 14);
+  .pol.text .pol-foot {
+    aspect-ratio: 1 / 1.24;
+    padding-inline: calc(var(--u) * 6);
   }
 
-  .clock {
-    margin-top: calc(var(--u) * 36);
-    display: flex;
-    align-items: baseline;
+  .pol-note {
+    font-family: 'Caveat', var(--serif);
+    font-weight: 500;
+    font-size: calc(var(--w) * 0.115);
+    line-height: 1.08;
   }
 
-  .clock b {
-    font-family: var(--numeral);
-    font-weight: 400;
-    font-size: calc(var(--u) * 60);
-    line-height: 1;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+  .pol.text .pol-note {
+    font-size: calc(var(--w) * 0.135);
   }
 
-  .clock small {
-    font-size: calc(var(--u) * 15);
-    color: rgba(240, 237, 232, 0.55);
-    margin: 0 calc(var(--u) * 18) 0 calc(var(--u) * 6);
+  .pol-by {
+    font-family: 'Caveat', var(--serif);
+    font-weight: 500;
+    font-size: calc(var(--w) * 0.085);
+    color: rgba(35, 32, 28, 0.5);
   }
 
-  .clock small:last-child {
-    margin-right: 0;
+  /* ── 04.2 Reveal: when everyone's photos show ─────────────────── */
+  .reveal {
+    padding-inline: calc(var(--u) * 28);
+    padding-bottom: calc(var(--u) * 46);
+    background:
+      radial-gradient(
+          circle calc(var(--u) * 378) at calc(var(--u) * 360) calc(var(--u) * -200),
+          rgba(240, 237, 232, 0.14),
+          rgba(240, 237, 232, 0.046) 42%,
+          rgba(240, 237, 232, 0) 74%
+        ),
+      #101010;
   }
 
-  .developing .meta {
-    margin-top: calc(var(--u) * 20);
+  .reveal .headline {
+    margin-top: calc(var(--u) * 44);
   }
 
-  .frames {
-    align-self: stretch;
-    margin-top: calc(var(--u) * 40);
-    display: flex;
-    gap: calc(var(--u) * 6);
+  .rv-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(var(--u) * 8);
+    margin-top: calc(var(--u) * 28);
   }
 
-  /* A frame per photo: the picture blurred past recognition, dimmed, in a hairline. */
-  .frames span {
+  .rv-card {
     position: relative;
-    flex: 1;
-    aspect-ratio: 3 / 4;
-    border-radius: calc(var(--u) * 4);
+    aspect-ratio: 0.62;
+    border-radius: calc(var(--u) * 22);
     overflow: hidden;
-    background: rgba(255, 255, 255, 0.035);
+    background: #141316;
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.14);
   }
 
-  .frames span :global(img) {
-    filter: blur(calc(var(--u) * 12));
-    transform: scale(1.6);
-  }
-
-  .frames span::after {
-    content: '';
+  .rv-card > :global(img) {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
-    background: rgba(8, 8, 10, 0.35);
-    box-shadow: inset 0 0 0 calc(var(--u) * 0.5) rgba(255, 255, 255, 0.1);
+    filter: blur(calc(var(--u) * 14));
+    transform: scale(1.4);
   }
 
+  .rv-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(16, 16, 16, 0.55), rgba(16, 16, 16, 0) 32%, rgba(16, 16, 16, 0) 60%, rgba(16, 16, 16, 0.6));
+  }
+
+  .rv-lock {
+    position: absolute;
+    top: calc(var(--u) * 10);
+    left: calc(var(--u) * 10);
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 5);
+    font-size: calc(var(--u) * 11);
+    line-height: calc(var(--u) * 14);
+    font-weight: 600;
+  }
+
+  .s .rv-lock svg {
+    width: calc(var(--u) * 12);
+    height: calc(var(--u) * 12);
+  }
+
+  .rv-card b {
+    position: absolute;
+    left: calc(var(--u) * 10);
+    bottom: calc(var(--u) * 10);
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 300;
+    font-size: calc(var(--u) * 19);
+  }
+
+  .rv-caption {
+    margin-top: calc(var(--u) * 16);
+    min-height: calc(var(--u) * 40);
+    color: rgba(240, 237, 232, 0.55);
+    font-size: calc(var(--u) * 13);
+    line-height: calc(var(--u) * 20);
+  }
+
+  .rv-options {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: calc(var(--u) * 8);
+    margin-top: calc(var(--u) * 2);
+  }
+
+  .rv-opt {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(var(--u) * 104);
+    padding: calc(var(--u) * 14);
+    border-radius: calc(var(--u) * 20);
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.1);
+    font-size: calc(var(--u) * 14);
+    line-height: calc(var(--u) * 18);
+    font-weight: 500;
+    color: rgba(240, 237, 232, 0.6);
+  }
+
+  .rv-opt.on {
+    background: rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(240, 237, 232, 0.85);
+    color: #f0ede8;
+  }
+
+  .s .rv-opt svg {
+    width: calc(var(--u) * 18);
+    height: calc(var(--u) * 18);
+  }
+
+  .rv-delay {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 6);
+    margin-top: calc(var(--u) * 14);
+    padding: calc(var(--u) * 6);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 0 0 calc(var(--u) * 1) rgba(255, 255, 255, 0.1);
+  }
+
+  .rv-delay i {
+    width: calc(var(--u) * 44);
+    height: calc(var(--u) * 44);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(240, 237, 232, 0.12);
+  }
+
+  .s .rv-delay svg {
+    width: calc(var(--u) * 18);
+    height: calc(var(--u) * 18);
+  }
+
+  .rv-delay b {
+    min-width: calc(var(--u) * 104);
+    text-align: center;
+    font-family: var(--numeral);
+    font-weight: 400;
+    font-size: calc(var(--u) * 26);
+  }
+
+  .reveal .cta {
+    margin-top: auto;
+  }
 </style>

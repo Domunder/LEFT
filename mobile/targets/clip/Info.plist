@@ -47,6 +47,8 @@
 		<string>Inter_400Regular.ttf</string>
 		<string>Inter_500Medium.ttf</string>
 		<string>DMSerifDisplay_400Regular.ttf</string>
+		<string>Caveat_500Medium.ttf</string>
+		<string>Caveat_400Regular.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>

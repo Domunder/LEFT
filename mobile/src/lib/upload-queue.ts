@@ -132,9 +132,11 @@ export type QueueEvent =
   | { type: 'refused'; eventId: string; reason: 'roll_empty' | 'event_closed' }
   /**
    * A mission tag reached the server, or was dropped. What the server holds
-   * changed — re-read the missions.
+   * changed — re-read the missions. `tag` is what the server now holds, when
+   * it took one: listeners lay it over their copy at once, so the mission does
+   * not read as open between the queue letting go and the re-read arriving.
    */
-  | { type: 'mission'; eventId: string };
+  | { type: 'mission'; eventId: string; tag?: { photoId: string; missionId: string | null } };
 
 type Listener = (event: QueueEvent) => void;
 
@@ -240,6 +242,47 @@ export function localShots(eventId: string): LocalShot[] {
     }));
 }
 
+/**
+ * The capture itself, before the look is baked — for the print that flies
+ * into the camera's tile the moment a photo is taken (2026-11-29). Nothing
+ * else shows it: see `localShots()`.
+ */
+export function rawShotUri(id: string): string {
+  return rawFile(id).uri;
+}
+
+/** Whether a frame of this event is still waiting to be developed. */
+export function hasUndeveloped(eventId: string): boolean {
+  return items.some((item) => item.eventId === eventId && !item.developed);
+}
+
+/** The developed thumbnail of one queued frame, as soon as there is one; null after `timeoutMs`. */
+export function whenDeveloped(eventId: string, id: string, timeoutMs: number): Promise<string | null> {
+  return new Promise((resolve) => {
+    const find = () => localShots(eventId).find((shot) => shot.id === id)?.thumbUri ?? null;
+    const now = find();
+    if (now) {
+      resolve(now);
+      return;
+    }
+    const stop = () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+    const unsubscribe = subscribeToQueue(() => {
+      const uri = find();
+      if (uri) {
+        stop();
+        resolve(uri);
+      }
+    });
+    const timer = setTimeout(() => {
+      stop();
+      resolve(null);
+    }, timeoutMs);
+  });
+}
+
 // --- persistence -----------------------------------------------------------
 
 let writes: Promise<void> = Promise.resolve();
@@ -304,6 +347,8 @@ export async function enqueueShot(shot: {
   cropAspect?: number;
   /** From the library: kept as it is, no look. */
   imported?: boolean;
+  /** Let the shutter's feedback play before developing takes the JS thread. */
+  drainDelayMs?: number;
 }): Promise<string> {
   const id = Crypto.randomUUID();
 
@@ -334,7 +379,8 @@ export async function enqueueShot(shot: {
 
   track('photo_taken', { look: shot.look, imported: shot.imported === true });
 
-  void drain();
+  if (shot.drainDelayMs) setTimeout(() => void drain(), shot.drainDelayMs);
+  else void drain();
   return id;
 }
 
@@ -362,7 +408,7 @@ export async function setShotMission(
   const item = current(photoId);
   if (!item) {
     await setPhotoMission(photoId, missionId);
-    emit({ type: 'mission', eventId });
+    emit({ type: 'mission', eventId, tag: { photoId, missionId } });
     return 'sent';
   }
 
@@ -463,8 +509,9 @@ async function tag(id: string): Promise<TagOutcome> {
     }
 
     if (unchanged()) {
+      // Before the entry stops owing it: no moment in which neither holds the tag.
+      emit({ type: 'mission', eventId: item.eventId, tag: { photoId: item.id, missionId } });
       await update(id, { missionTagged: true, tagAttempts: 0 });
-      emit({ type: 'mission', eventId: item.eventId });
       emit({ type: 'changed' });
       return { refused: false };
     }

@@ -95,9 +95,39 @@ export async function listMembers(eventId: string): Promise<Member[]> {
   return data ?? [];
 }
 
-/** As `is_event_developed()` decides it: by status or by the clock. */
-export function isDeveloped(event: Pick<Event, 'status' | 'ends_at'>, now = Date.now()): boolean {
+type RevealFields = Pick<Event, 'status' | 'ends_at'> &
+  Partial<Pick<Event, 'reveal_mode' | 'reveal_delay_hours'>>;
+
+/** "The event is over": the cameras' end, by status or by the clock. */
+export function isOver(event: RevealFields, now = Date.now()): boolean {
   return event.status === 'developed' || new Date(event.ends_at).getTime() <= now;
+}
+
+/**
+ * When everyone's photos show (reveal modes, 1.3.0): the end, or — for a
+ * delayed reveal — `reveal_delay_hours` after it ("Develop now" sets the delay
+ * to 0). On a server from before the migration the fields are missing and
+ * this is the end. For a live reveal it is still the end that is counted down
+ * to: the photos are there already.
+ */
+export function albumOpensAt(event: RevealFields): number {
+  const end = new Date(event.ends_at).getTime();
+  return event.reveal_mode === 'delayed' ? end + (event.reveal_delay_hours ?? 0) * 3_600_000 : end;
+}
+
+/**
+ * "Members may read everyone's photos" — the server's `is_event_revealed()`:
+ * at the end, a delay after it, or (a live reveal) as soon as the event runs.
+ */
+export function isRevealed(event: RevealFields, now = Date.now()): boolean {
+  if (event.reveal_mode === 'live') return event.status !== 'setup';
+  if (event.reveal_mode === 'delayed') return isOver(event, now) && albumOpensAt(event) <= now;
+  return isOver(event, now);
+}
+
+/** A live reveal while the event still runs: the album is open and the cameras are too. */
+export function isLiveReveal(event: RevealFields, now = Date.now()): boolean {
+  return event.reveal_mode === 'live' && event.status === 'live' && !isOver(event, now);
 }
 
 export class RollEmptyError extends Error {
@@ -275,6 +305,12 @@ export async function signedUrls(paths: readonly string[], seconds = 3600) {
  */
 export const SAMPLE_PHOTOS: readonly string[] = [1, 2, 3, 4, 5, 6].map((n) => `/shoot/sample-${n}.jpg`);
 
+/**
+ * What `events.cover = 'sample-N'` can name: the six above, and since the
+ * app's 1.3.0 a seventh that is only ever chosen, never seeded.
+ */
+const COVER_PHOTOS: readonly string[] = [...SAMPLE_PHOTOS, '/shoot/sample-7.jpg'];
+
 /** The app's `look-sample.jpg`, which its `LookPreview` draws by default. */
 export const LOOK_SAMPLE = '/shoot/look-sample.jpg';
 
@@ -306,7 +342,7 @@ export async function eventCoverUrl(event: Pick<Event, 'id' | 'cover'>): Promise
     }
   }
   const n = /^sample-(\d+)$/.exec(event.cover ?? '')?.[1];
-  return (n && SAMPLE_PHOTOS[Number(n) - 1]) || fallback;
+  return (n && COVER_PHOTOS[Number(n) - 1]) || fallback;
 }
 
 /** The owner's own photo (or the host's moderation). Files first, then the row. */
@@ -423,4 +459,156 @@ export function messageFor(e: unknown): string {
     if (err.message) return err.message;
   }
   return 'Something went wrong. Try again.';
+}
+
+// ---------------------------------------------------------------------------
+// The invitation (1.3.0) — what a non-member may know before joining
+// ---------------------------------------------------------------------------
+
+export type InvitePreview = {
+  event_id: string;
+  name: string;
+  host_name: string | null;
+  look: FilmLook;
+  cover: string | null;
+  ends_at: string;
+  roll_size: number | null;
+  status: Event['status'];
+  reveal_mode?: Event['reveal_mode'] | null;
+  reveal_delay_hours?: number | null;
+  starts_at?: string | null;
+};
+
+/**
+ * `invite_preview(code)`: name, host, picture, end, roll — for the join form.
+ * Null on a server without it, for a code that does not exist, or offline:
+ * the form is then the plain one.
+ */
+export async function invitePreview(code: string): Promise<InvitePreview | null> {
+  try {
+    const { data, error } = await untyped().rpc('invite_preview', { p_invite_code: code });
+    if (error) return null;
+    const row = (Array.isArray(data) ? data[0] : data) as InvitePreview | null;
+    return row?.event_id ? row : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A non-member may read `{event}/cover.jpg` (a policy of its own); else a stock picture. */
+export function previewCoverUrl(preview: InvitePreview): Promise<string> {
+  return eventCoverUrl({ id: preview.event_id, cover: preview.cover });
+}
+
+// ---------------------------------------------------------------------------
+// The guest book (1.3.0) — polaroids and notes, visible to every member at once
+// ---------------------------------------------------------------------------
+
+export const GUESTBOOK_NOTE_MAX = 150;
+
+export type GuestbookEntry = {
+  id: string;
+  userId: string;
+  author: string | null;
+  note: string | null;
+  /** A signed URL, or null for a note without a picture. */
+  photo: string | null;
+  mine: boolean;
+};
+
+export type Guestbook = {
+  entries: GuestbookEntry[];
+  /** One polaroid and one note each (`add_guestbook_entry()` is the judge). */
+  canPhoto: boolean;
+  canNote: boolean;
+};
+
+type GuestbookRow = {
+  id: string;
+  user_id: string;
+  note: string | null;
+  has_photo: boolean;
+  status: string;
+  created_at: string;
+};
+
+/** `events.guestbook`; false on a server without the guest book. */
+export function hasGuestbook(event: Event | null): boolean {
+  return (event as (Event & { guestbook?: boolean | null }) | null)?.guestbook === true;
+}
+
+export function guestbookPath(eventId: string, entryId: string): string {
+  return `${eventId}/guestbook/${entryId}.jpg`;
+}
+
+/** The whole book, newest first. Entries still uploading are left out. */
+export async function loadGuestbook(eventId: string, userId: string): Promise<Guestbook> {
+  const [{ data, error }, members] = await Promise.all([
+    untyped().from('guestbook_entries').select('*').eq('event_id', eventId).order('created_at', { ascending: false }),
+    listMembers(eventId),
+  ]);
+  if (error) throw error;
+  const rows = (data ?? []) as GuestbookRow[];
+  const ready = rows.filter((row) => row.status === 'ready');
+  const urls = await signedUrls(ready.filter((row) => row.has_photo).map((row) => guestbookPath(eventId, row.id))).catch(
+    () => new Map<string, string>()
+  );
+  const names = new Map(members.map((m) => [m.user_id, m.display_name]));
+  const own = rows.filter((row) => row.user_id === userId);
+  return {
+    entries: ready.map((row) => ({
+      id: row.id,
+      userId: row.user_id,
+      author: names.get(row.user_id) ?? null,
+      note: row.note,
+      photo: row.has_photo ? (urls.get(guestbookPath(eventId, row.id)) ?? null) : null,
+      mine: row.user_id === userId,
+    })),
+    canPhoto: !own.some((row) => row.has_photo),
+    canNote: !own.some((row) => !row.has_photo),
+  };
+}
+
+/** A note, a picture, or both. A failed upload takes the entry back. */
+export async function addGuestbookEntry(eventId: string, note: string, photo: { blob: Blob; size: number } | null) {
+  const id = crypto.randomUUID();
+  const text = note.trim();
+  const { error } = await untyped().rpc('add_guestbook_entry', {
+    p_event_id: eventId,
+    p_entry_id: id,
+    p_note: text.length > 0 ? text : null,
+    p_has_photo: photo !== null,
+  });
+  if (error) throw error;
+  if (!photo) return;
+  try {
+    await uploadJpeg(guestbookPath(eventId, id), photo.blob);
+    const { error: marked } = await untyped().rpc('mark_guestbook_uploaded', {
+      p_entry_id: id,
+      p_width: photo.size,
+      p_height: photo.size,
+    });
+    if (marked) throw marked;
+  } catch (e) {
+    await untyped().rpc('delete_guestbook_entry', { p_entry_id: id }).then(
+      () => undefined,
+      () => undefined
+    );
+    throw e;
+  }
+}
+
+/** The author changes their words. */
+export async function editGuestbookEntry(entryId: string, note: string): Promise<void> {
+  const { error } = await untyped().rpc('edit_guestbook_entry', { p_entry_id: entryId, p_note: note.trim() });
+  if (error) throw error;
+}
+
+/** The author takes an entry back; the host removes any. The file first, best effort. */
+export async function deleteGuestbookEntry(eventId: string, entry: GuestbookEntry): Promise<void> {
+  if (entry.photo) {
+    await db().storage.from(PHOTO_BUCKET).remove([guestbookPath(eventId, entry.id)]).catch(() => undefined);
+  }
+  const { error } = await untyped().rpc('delete_guestbook_entry', { p_entry_id: entry.id });
+  if (error) throw error;
 }

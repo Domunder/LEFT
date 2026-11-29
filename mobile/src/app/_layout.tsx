@@ -4,16 +4,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { SheetRecede } from '@/components/ui/sheet-recede';
 import { ToastProvider } from '@/components/ui/toast-host';
 import { startAnalytics } from '@/lib/analytics';
 import { getSession } from '@/lib/auth';
 import { adoptClipSession } from '@/lib/clip-handoff';
+import { getEvent } from '@/lib/events';
 import { OnboardingProvider } from '@/lib/onboarding-draft';
 import { onPushOpened, syncPush } from '@/lib/push';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { startUploadQueue } from '@/lib/upload-queue';
-import { Colors } from '@/constants/theme';
+import { Colors, Radii } from '@/constants/theme';
 import { useAppFonts } from '@/hooks/use-app-fonts';
+import { initLanguage, useLanguage } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -57,6 +60,19 @@ export default function RootLayout() {
    * screen, so a user whose session could not be read can simply sign in again.
    */
   const [sessionChecked, setSessionChecked] = useState(false);
+
+  /*
+    The saved language (1.3.0) is read before anything renders, so no screen
+    shows in the phone's language first and then switches. `language` keys the
+    Stack below: picking another in Settings remounts every screen, which is
+    what lets the whole app call a plain `t()`.
+  */
+  const [languageReady, setLanguageReady] = useState(false);
+  const language = useLanguage();
+
+  useEffect(() => {
+    void initLanguage().finally(() => setLanguageReady(true));
+  }, []);
 
   /*
     Where the session read is *remembered*, as opposed to acted on.
@@ -160,12 +176,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     // Both gates must settle, or the redirect flashes Landing on the way past.
-    if (fontsSettled && sessionChecked) {
+    if (fontsSettled && sessionChecked && languageReady) {
       SplashScreen.hideAsync();
     }
-  }, [fontsSettled, sessionChecked]);
+  }, [fontsSettled, sessionChecked, languageReady]);
 
-  const ready = fontsSettled && sessionChecked;
+  const ready = fontsSettled && sessionChecked && languageReady;
 
   /*
     The redirect, run only once the Stack below is actually mounted.
@@ -183,7 +199,10 @@ export default function RootLayout() {
 
   /*
     A tapped notification opens what it was about: the album for "developed",
-    the camera for the reminder. Subscribed only once the Stack is mounted, for
+    the camera for the reminder, and for "Markus joined …" the host's group
+    while the event waits to start — the camera once it runs. That one has to
+    ask where the event stands; if it cannot, the camera is the answer, and it
+    knows what to do with an event in any state. Subscribed only once the Stack is mounted, for
     the reason given on `redirectTo`; a notification that launched the app is
     delivered here too, after the returning-user redirect, so it lands on top.
   */
@@ -193,6 +212,17 @@ export default function RootLayout() {
     return onPushOpened(({ eventId, kind }) => {
       if (kind === 'developed') {
         router.push({ pathname: '/(library)/album/[id]', params: { id: eventId } });
+      } else if (kind === 'member_joined') {
+        void getEvent(eventId)
+          .then((event) => event.status === 'setup')
+          .catch(() => false)
+          .then((waiting) => {
+            router.push(
+              waiting
+                ? { pathname: '/(host)/group', params: { eventId } }
+                : { pathname: '/(capture)/camera', params: { eventId } }
+            );
+          });
       } else {
         router.push({ pathname: '/(capture)/camera', params: { eventId } });
       }
@@ -221,7 +251,10 @@ export default function RootLayout() {
             and a notification cancelled by a screen change is not one.
           */}
           <ToastProvider>
+            {/* The app steps back while one of the native sheets below is up. */}
+            <SheetRecede>
             <Stack
+              key={language}
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: Colors.bg },
@@ -237,6 +270,52 @@ export default function RootLayout() {
               <Stack.Screen name="(library)" />
               <Stack.Screen name="(legal)" />
               <Stack.Screen name="settings" />
+              {/* In front of the system's notification dialog; it leaves by its buttons. */}
+              <Stack.Screen name="notify" options={{ animation: 'fade', gestureEnabled: false }} />
+              {/*
+                04's time picker: the system's own sheet — as tall as its
+                content, a grabber, swipe down or tap outside to dismiss.
+              */}
+              <Stack.Screen
+                name="time-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
+              <Stack.Screen
+                name="invite-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
+              <Stack.Screen
+                name="language-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
+              <Stack.Screen
+                name="name-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
               <Stack.Screen
                 name="(modals)"
                 options={{
@@ -245,6 +324,7 @@ export default function RootLayout() {
                 }}
               />
             </Stack>
+            </SheetRecede>
           </ToastProvider>
         </OnboardingProvider>
       </ThemeProvider>

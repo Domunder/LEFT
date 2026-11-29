@@ -27,7 +27,7 @@ export type Guide = {
   eyebrow: string;
   h1: [string, string];
   lede: string;
-  photo: { src: ImageMetadata; alt: string; look: 'golden' | 'chrome' | 'faded' | 'mono' };
+  photo: { src: ImageMetadata; alt: string; look: 'golden' | 'original' | 'chrome' | 'faded' | 'mono' };
   points: { title: string; text: string }[];
   /** A numbered list: setup steps, or ideas. */
   list: { title: string; items: string[] };
@@ -113,7 +113,7 @@ export const GUIDES: Guide[] = [
     eyebrow: 'Parties',
     h1: ['A disposable camera', 'for the whole party.'],
     lede: 'Ten shots each, nobody sees anything, and the photos develop the morning after.',
-    photo: { src: partyDance, alt: 'Friends dancing at a party, lit by flash', look: 'chrome' },
+    photo: { src: partyDance, alt: 'Friends dancing at a party, lit by flash', look: 'original' },
     points: [
       { title: 'Fewer phones out', text: 'A small roll means one good shot, then back to the party.' },
       { title: 'The morning after', text: 'The best part of the night arrives with breakfast: everyone’s photos at once.' },
@@ -122,7 +122,7 @@ export const GUIDES: Guide[] = [
     list: {
       title: 'Set it up in a minute',
       items: [
-        'Create the event and pick a look: Chrome or Mono suit a night out.',
+        'Create the event and pick a look: Original or Mono suit a night out.',
         'Pick 10 or 16 shots per guest.',
         'Drop the link in the group chat.',
         'Set the reveal for 10 am the next day.',
@@ -240,7 +240,7 @@ export const GUIDES: Guide[] = [
     photo: { src: friendsLaugh, alt: 'Friends laughing together outdoors', look: 'faded' },
     points: [
       { title: 'A counter, not a camera roll', text: 'The camera shows how many shots you have left. When it hits zero, you’re done.' },
-      { title: 'Four film looks', text: 'Golden, Chrome, Faded or Mono, already in the viewfinder.' },
+      { title: 'Four film looks', text: 'Golden, Original, Faded or Mono, already in the viewfinder.' },
       { title: 'No peeking', text: 'Nobody sees the group’s photos until the film is developed.' },
     ],
     list: {

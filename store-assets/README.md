@@ -16,9 +16,11 @@ phone mocks (`web/src/store/Shot.astro`, `web/scripts/store-assets.mjs`).
 | `android/feature-graphic-1024x500.png` | 1024×500 | Main store listing → Feature graphic. Required. |
 | `android/icon-512.png` | 512×512 | Main store listing → App icon. Required. |
 
-Upload the screenshots in their numbered order: camera, missions, album,
-mission-photo (a print in the viewer with its mission), invite, film,
-developing, moments (2026-11-18; the name screen is no longer shown). Each is a
+Upload the screenshots in their numbered order (1.3.0, 2026-11-29): camera,
+album, guestbook, missions, invite (the QR sheet), reveal (when the photos
+show), film (with Original), moments (the table). The header and the search
+picture are three large iPhones — camera, album, guest book — under one small
+line with the logo; the text no longer competes with the app. Each screenshot is a
 composition under the headline (2026-11-19): a phone tilted a few degrees,
 sometimes a second one behind it, and prints floating beside or above it —
 placed in `SHOTS` in `Shot.astro`. The texts for the listings are in `docs/LAUNCH.md` §10.

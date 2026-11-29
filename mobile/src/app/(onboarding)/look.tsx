@@ -5,45 +5,45 @@
  * Every photo is developed with it, so the album reads as one roll rather than
  * as a hundred different filters, which is also what a photo book needs later.
  *
- * **Not in the prototype.** This slot was "Format" (portrait or landscape video)
- * until LEFT became a photo app. It is designed in the existing language — same
- * header, eyebrow, headline rhythm and Continue pill as 02 and 04 — with four
- * cards in a two-by-two grid.
+ * **Rebuilt 2026-11-28 (the user, from a reference)**, replacing the two-by-two
+ * grid of cards: three sample prints stacked at the top, drawn in the chosen
+ * look (`LookStack`), the looks as a row of tiles under them, and one line
+ * about the chosen look. Picking a look reshuffles the stack.
  *
- * The cards are real previews: one bundled sample photo run through the same
- * shader the camera bakes into every JPEG (`lib/look-shader.ts`).
+ * Everything is a real preview: the prints and the tiles' swatches run through
+ * the same shader the camera bakes into every JPEG (`lib/look-shader.ts`).
  *
  * The ambient glow is not rendered here; it lives in (onboarding)/_layout.tsx so
  * it can travel between screens. `useGlow` just claims this screen's position.
  */
 
-import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { LookCard } from '@/components/ui/look-card';
+import { LookPreview } from '@/components/ui/look-preview';
+import { LookStack } from '@/components/ui/look-stack';
 import { PillButton } from '@/components/ui/pill-button';
+import { PressScale } from '@/components/ui/press-scale';
+import { Rise } from '@/components/ui/rise';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import { Display, Em, Label } from '@/components/ui/typography';
-import { DEFAULT_LOOK, LOOKS } from '@/constants/looks';
-import { LookCard as Tokens, Motion, Spacing } from '@/constants/theme';
+import { em } from '@/components/ui/rich';
+import { Body, Display } from '@/components/ui/typography';
+import { DEFAULT_LOOK, OFFERED_LOOKS, type LookOption } from '@/constants/looks';
+import { LookPicker as T, Spacing } from '@/constants/theme';
+import { FontFamily } from '@/constants/typography';
+import { t } from '@/i18n';
 import type { FilmLook } from '@/lib/events';
+import { haptic } from '@/lib/haptics';
+import { LOOK_STAGE_PHOTOS } from '@/lib/look-images';
+import { useEventEdit } from '@/lib/event-edit';
+import { setEventLook } from '@/lib/events';
 import { useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
 
-const EASING = Easing.bezier(...Motion.bezier).factory();
-
-/** Cards arrive in reading order, a beat apart. */
-const ENTER_BASE = 120;
-const ENTER_STAGGER = 50;
-
-function entering(index: number) {
-  return FadeInDown.duration(Motion.duration)
-    .easing(EASING)
-    .delay(ENTER_BASE + index * ENTER_STAGGER);
-}
+/** The tiles’ swatch: the friends’ picture, in each look (the user: people, not a landscape). */
+const SWATCH = LOOK_STAGE_PHOTOS[0];
 
 export default function LookScreen() {
   const router = useRouter();
@@ -54,110 +54,159 @@ export default function LookScreen() {
   // Preselected, so there is no empty state and Continue is always available.
   // Returning to this screen restores the earlier choice.
   const [look, setLook] = useState<FilmLook>(draft.look ?? DEFAULT_LOOK);
+  /** Counts the choices made here; each one reshuffles the stack. */
+  const [turn, setTurn] = useState(0);
+  const [stage, setStage] = useState({ width: 0, height: 0 });
 
-  /*
-    Both rows must be on screen at once — a host compares the four looks, and a
-    card below the fold is a look nobody picks. So the cards take their height
-    from the space that is left rather than from their width: the print's 4:5
-    where there is room, shorter where there is not, and never below
-    `minHeight`, at which point the grid scrolls after all.
-  */
-  const [area, setArea] = useState({ width: 0, height: 0 });
-  const cellWidth = (area.width - Tokens.gap) / 2;
-  const cardHeight =
-    area.height > 0
-      ? Math.max(
-          Tokens.minHeight,
-          Math.min(cellWidth / Tokens.aspectRatio, (area.height - Tokens.gap) / 2)
-        )
-      : undefined;
+  const chosen = OFFERED_LOOKS.find((option) => option.id === look) ?? OFFERED_LOOKS[0];
 
   function select(next: FilmLook) {
-    if (next === look) return;
-    // Web has no haptics engine; calling through is a no-op but noisy in logs.
-    void Haptics.selectionAsync();
+    haptic.select();
+    // The chosen look again just turns the stack, to see the other pictures in it.
     setLook(next);
+    setTurn((current) => current + 1);
   }
 
+  const { edit, saving, save } = useEventEdit();
+
   function handleContinue() {
+    if (edit) {
+      void save(() => setEventLook(edit.eventId, look));
+      return;
+    }
     patch({ look });
-    router.push('/(onboarding)/cover');
+    router.push('/(onboarding)/ending');
   }
 
   return (
     <Screen transparent>
       <ScreenHeader style={styles.header} />
 
-      <Label style={styles.eyebrow}>Film</Label>
+      <Rise>
+        <Display size="xl" style={styles.headline}>
+          {em(t('onboarding.lookHeadline'))}
+        </Display>
+      </Rise>
 
-      <Display size="xl" style={styles.headline}>
-        Which film are{'\n'}
-        <Em>you loading?</Em>
-      </Display>
+      {/* The stack takes whatever room is left between the headline and the tiles. */}
+      <Rise
+        index={1}
+        style={styles.stage}>
+        <View
+          style={StyleSheet.absoluteFill}
+          onLayout={(e) => {
+            const { width, height } = e.nativeEvent.layout;
+            setStage({ width, height });
+          }}>
+          <LookStack look={look} turn={turn} width={stage.width} height={stage.height} />
+        </View>
+      </Rise>
 
-      {/*
-        Scrolls only when the cards have hit their minimum height: a small phone
-        at a large text size must not push the last row under the button.
-      */}
-      <ScrollView
-        style={styles.scroll}
-        onLayout={(e) => {
-          const { width, height } = e.nativeEvent.layout;
-          setArea({ width, height });
-        }}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        bounces={false}>
-        <View style={styles.grid} accessibilityRole="radiogroup">
-          {LOOKS.map((option, index) => (
-            <Animated.View key={option.id} entering={entering(index)} style={styles.cell}>
-              <LookCard
-                look={option}
-                selected={option.id === look}
-                onPress={() => select(option.id)}
-                style={cardHeight ? { aspectRatio: undefined, height: cardHeight } : undefined}
-              />
-            </Animated.View>
+      <Rise index={2}>
+        <View style={styles.tiles} accessibilityRole="radiogroup">
+          {OFFERED_LOOKS.map((option) => (
+            <LookTile
+              key={option.id}
+              option={option}
+              selected={option.id === look}
+              onPress={() => select(option.id)}
+            />
           ))}
         </View>
-      </ScrollView>
+
+        {/* Keyed on the look, so the line about it fades in afresh. */}
+        <Animated.View key={look} entering={FadeIn.duration(T.blurb.fadeMs)} style={styles.blurb}>
+          <Body small style={styles.blurbText}>
+            {t(chosen.blurbKey)}
+          </Body>
+        </Animated.View>
+      </Rise>
 
       <PillButton
-        label="Continue"
-        icon="arrow-right"
+        label={edit ? t('common.save') : t('common.continue')}
+        icon={edit ? undefined : 'arrow-right'}
         onPress={handleContinue}
+        disabled={saving}
         style={styles.cta}
       />
     </Screen>
   );
 }
 
+type LookTileProps = {
+  option: LookOption;
+  selected: boolean;
+  onPress: () => void;
+};
+
+/** One look: a small swatch of the sample photo in it, and its name. */
+function LookTile({ option, selected, onPress }: LookTileProps) {
+  const state = selected ? 1 : 0;
+  return (
+    <PressScale
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${option.name}. ${t(option.blurbKey)}`}
+      onPress={onPress}
+      style={[
+        styles.tile,
+        { backgroundColor: T.tiles.bg[state], borderColor: T.tiles.border[state] },
+      ]}>
+      <View style={styles.swatch}>
+        <LookPreview look={option.id} source={SWATCH} />
+      </View>
+      <Text
+        style={[styles.tileLabel, { color: T.tiles.label[state] }]}
+        numberOfLines={1}
+        adjustsFontSizeToFit>
+        {option.name}
+      </Text>
+    </PressScale>
+  );
+}
+
 const styles = StyleSheet.create({
   header: {
-    marginBottom: Tokens.headerGap,
-  },
-  eyebrow: {
-    marginBottom: Tokens.eyebrowGap,
+    marginBottom: T.headerGap,
   },
   headline: {
-    marginBottom: Spacing.xxl,
+    textAlign: 'center',
+    marginBottom: T.headlineGap,
   },
-  scroll: {
+  stage: {
     flex: 1,
   },
-  scrollContent: {
-    flexGrow: 1,
+  tiles: {
+    flexDirection: 'row',
+    gap: T.tiles.gap,
+    marginTop: T.tiles.top,
+  },
+  tile: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: T.tiles.paddingY,
+    paddingHorizontal: T.tiles.paddingX,
+    borderRadius: T.tiles.radius,
+    borderWidth: 1,
+  },
+  swatch: {
+    width: T.tiles.swatch,
+    height: T.tiles.swatch,
+    borderRadius: T.tiles.swatchRadius,
+    overflow: 'hidden',
+    marginBottom: T.tiles.labelGap,
+  },
+  tileLabel: {
+    fontFamily: FontFamily.medium,
+    fontSize: T.tiles.labelSize,
+  },
+  blurb: {
+    marginTop: T.blurb.top,
+    minHeight: T.blurb.minHeight,
     justifyContent: 'center',
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Tokens.gap,
-  },
-  // Two per row. `flexBasis` under half so the gap fits; `flexGrow` takes up the rest.
-  cell: {
-    flexBasis: '45%',
-    flexGrow: 1,
+  blurbText: {
+    textAlign: 'center',
   },
   cta: {
     marginTop: Spacing.lg,
