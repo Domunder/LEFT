@@ -396,19 +396,17 @@ private enum WaitingTokens {
   static let pingScale: CGFloat = 2.4
   static let pingOpacity: Double = 0.45
   static let pingDuration: Double = 2
-  static let chipsTop: CGFloat = 20
-  static let chipGap: CGFloat = 8
-  static let chipHeight: CGFloat = 34
-  static let chipPaddingX: CGFloat = 13
-  static let chipIcon: CGFloat = 13
-  static let footTop: CGFloat = 28
+  static let factsTop: CGFloat = 12
+  static let factGap: CGFloat = 12
+  static let factIcon: CGFloat = 15
+  static let footTop: CGFloat = 36
   static let footGap: CGFloat = 10
   static let chromeInset: CGFloat = 8
 }
 
 /// The app's `(guest)/waiting.tsx`, redone 2026-11-29 (the user): the event
-/// image in the moment's look over most of the screen, the wait and two
-/// facts as glass chips over its foot, and two glass capsules side by side —
+/// image in the moment's look over most of the screen, the wait and the
+/// facts as plain lines with icons under it, and two glass capsules centred —
 /// "How it works" (replays the intro) and, with a host's list of names,
 /// "On the list?" / "Change name". A glass QR button top right invites more
 /// people.
@@ -484,59 +482,63 @@ struct WaitingScreen: View {
       .padding(.top, WaitingTokens.headlineGap)
       .padding(.leading, -WaitingTokens.pingSize * (WaitingTokens.pingScale - 1) / 2)
 
-      FlowLayout(spacing: WaitingTokens.chipGap) {
+      // The facts as plain lines under the wait, one per line, each with
+      // its icon — as chips they read as buttons (the user, 2026-11-29).
+      VStack(alignment: .leading, spacing: WaitingTokens.factGap) {
         // A planned start (1.3.0): the cameras open on their own.
         if let start = event.startsAt, start > Date() {
-          chip("play.circle", "Starts \(EndFormat.date(start)), \(EndFormat.time(start))")
+          fact("play.circle", "Starts \(EndFormat.date(start)), \(EndFormat.time(start))")
         }
-        chip("camera", event.rollSize.map { "\($0) photos" } ?? "Unlimited")
-        chip(event.revealMode == "live" ? "eye" : "lock", showsLine)
+        fact("camera", event.rollSize.map { "\($0) photos each" } ?? "Unlimited photos")
+        fact(event.revealMode == "live" ? "eye" : "lock", showsLine)
       }
-      .padding(.top, WaitingTokens.chipsTop)
+      .padding(.top, WaitingTokens.factsTop)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   /// When the photos show, by the host's reveal mode.
   private var showsLine: String {
-    if event.revealMode == "live" { return "Photos show live" }
+    if event.revealMode == "live" { return "Photos show as they’re taken" }
     let at = event.delayedRevealAt ?? event.endsAt
-    return "\(EndFormat.date(at)), \(EndFormat.time(at))"
+    return "Developed \(EndFormat.date(at)), \(EndFormat.time(at))"
   }
 
-  /// A fact as a small glass chip over the picture's foot.
-  private func chip(_ icon: String, _ label: String) -> some View {
-    HStack(spacing: 6) {
+  /// A fact: an icon in the ping's column, then the line.
+  private func fact(_ icon: String, _ label: String) -> some View {
+    HStack(spacing: WaitingTokens.pingGap) {
       Image(systemName: icon)
-        .font(.system(size: WaitingTokens.chipIcon, weight: .medium))
+        .font(.system(size: WaitingTokens.factIcon, weight: .regular))
+        .foregroundStyle(Theme.textDim)
+        .frame(width: WaitingTokens.pingSize * WaitingTokens.pingScale)
         .accessibilityHidden(true)
       Text(label)
-        .font(Fonts.medium(13))
+        .font(Fonts.body(16))
+        .foregroundStyle(Theme.text)
         .monospacedDigit()
-        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .foregroundStyle(Theme.text)
-    .padding(.horizontal, WaitingTokens.chipPaddingX)
-    .frame(height: WaitingTokens.chipHeight)
-    .glass(Capsule())
+    // The same column as the ping above: icons under its dot, words under its words.
+    .padding(.leading, -WaitingTokens.pingSize * (WaitingTokens.pingScale - 1) / 2)
   }
 
-  /// Two glass capsules side by side, never stacked full-width outlines.
+  /// Two larger glass capsules, centred at the foot — the only buttons here.
   private var foot: some View {
     HStack(spacing: WaitingTokens.footGap) {
-      GlassButton(icon: "info.circle", title: "How it works", label: "How it works") {
+      GlassButton(icon: "info.circle", title: "How it works", large: true, label: "How it works") {
         model.replayIntro()
       }
       if !model.names.isEmpty {
         GlassButton(icon: mine == nil ? "person.crop.circle.badge.questionmark" : "pencil",
                     title: mine == nil ? "On the list?" : "Change name",
+                    large: true,
                     label: mine == nil ? "Are you on the host’s list?" : "Change your name") {
           model.changeName()
         }
         .transition(.opacity)
       }
-      Spacer(minLength: 0)
     }
+    .frame(maxWidth: .infinity)
     .padding(.top, WaitingTokens.footTop)
   }
 

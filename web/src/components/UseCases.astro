@@ -12,7 +12,6 @@ import Phone from './Phone.astro';
 import weddingDance from '../assets/photos/wedding-dance.jpg';
 import weddingToast from '../assets/photos/wedding-toast.jpg';
 import birthdayCandle from '../assets/photos/birthday-candle.jpg';
-import partyConfetti from '../assets/photos/party-confetti.jpg';
 import partyToast from '../assets/photos/party-toast.jpg';
 import partyWine from '../assets/photos/party-wine.jpg';
 import partyFlash from '../assets/photos/party-flash.jpg';
@@ -26,7 +25,6 @@ import tripCar from '../assets/photos/trip-car.jpg';
 import tripFriends from '../assets/photos/trip-friends.jpg';
 import tripVan from '../assets/photos/trip-van.jpg';
 import tripTrunk from '../assets/photos/trip-trunk.jpg';
-import dinnerTable from '../assets/photos/dinner-table.jpg';
 import dinnerCandle from '../assets/photos/dinner-candle.jpg';
 
 type Print = { src: ImageMetadata; by: string };
@@ -52,12 +50,12 @@ const CASES: Case[] = [
     name: 'Birthday',
     line: ['Every candle,', 'every face.'],
     title: 'Mia’s 30th',
-    camera: birthdayCandle,
-    tile: partyConfetti,
+    camera: partyToast,
+    tile: birthdayCandle,
     left: 9,
     album: {
-      photo: partyConfetti,
-      prints: by([birthdayCandle, partyToast, friendsLaugh, partyWine, partyConfetti, partyFlash, partyDance, grandpaDance, dinnerCandle]),
+      photo: birthdayCandle,
+      prints: by([partyToast, birthdayCandle, friendsLaugh, partyWine, partyFlash, partyDance, grandpaDance, dinnerCandle, partyFloor]),
       photos: 214,
       people: 26,
     },
@@ -72,7 +70,7 @@ const CASES: Case[] = [
     left: 21,
     album: {
       photo: tripSunset,
-      prints: by([tripCar, tripFriends, tripVan, tripSurf, tripTrunk, tripSunset, friendsLaugh, dinnerTable, partyWine]),
+      prints: by([tripCar, tripFriends, tripVan, tripSurf, tripTrunk, tripSunset, friendsLaugh, dinnerCandle, partyWine]),
       photos: 96,
       people: 6,
     },
@@ -83,11 +81,11 @@ const CASES: Case[] = [
     line: ['The night,', 'as everyone saw it.'],
     title: 'Summer party',
     camera: partyFlash,
-    tile: partyDance,
+    tile: partyFloor,
     left: 6,
     album: {
-      photo: partyFloor,
-      prints: by([partyDance, partyToast, partyFloor, partyConfetti, partyWine, partyFlash, friendsLaugh, grandpaDance, birthdayCandle]),
+      photo: partyDance,
+      prints: by([partyFlash, partyToast, partyDance, partyFloor, partyWine, friendsLaugh, grandpaDance, birthdayCandle, tripSunset]),
       photos: 342,
       people: 41,
     },
@@ -96,13 +94,13 @@ const CASES: Case[] = [
     id: 'everyday',
     name: 'Everyday',
     line: ['A Sunday dinner', 'is a moment too.'],
-    title: 'Sunday dinner',
-    camera: dinnerTable,
-    tile: dinnerCandle,
+    title: 'Sunday at Grandma’s',
+    camera: dinnerCandle,
+    tile: friendsLaugh,
     left: 12,
     album: {
-      photo: dinnerCandle,
-      prints: by([dinnerTable, friendsLaugh, dinnerCandle, partyWine, partyToast, tripTrunk, tripFriends, grandpaDance, partyConfetti]),
+      photo: grandpaDance,
+      prints: by([dinnerCandle, grandpaDance, friendsLaugh, partyWine, partyToast, tripTrunk, tripFriends, birthdayCandle, tripCar]),
       photos: 58,
       people: 8,
     },

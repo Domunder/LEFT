@@ -49,6 +49,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Glass, GlassButton } from './glass';
+import { PressScale } from './press-scale';
 import {
   Colors,
   Glass as GlassTokens,
@@ -90,6 +91,8 @@ type PhotoViewerProps = {
   renderActions?: (photo: ViewerPhoto, index: number) => ReactNode;
   /** One glass control for the top right corner, opposite the close button — delete, report. */
   renderCorner?: (photo: ViewerPhoto, index: number) => ReactNode;
+  /** What a tap on the mission caption does (change the mission), or null when it is only a caption. */
+  missionAction?: (photo: ViewerPhoto, index: number) => (() => void) | null;
 };
 
 const DEFAULT_ASPECT = 3 / 4;
@@ -130,6 +133,7 @@ export function PhotoViewer({
   onClose,
   renderActions,
   renderCorner,
+  missionAction,
 }: PhotoViewerProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -632,31 +636,50 @@ export function PhotoViewer({
         <View style={styles.spacer}>{photo && renderCorner ? renderCorner(photo, index) : null}</View>
       </Animated.View>
 
-      {photo && (renderActions || photo.mission) ? (
+      {photo && (renderActions || photo.mission) ? (() => {
+        const onMissionPress = photo.mission ? missionAction?.(photo, index) : null;
+        return (
         <Animated.View
           style={[styles.bottom, { bottom: insets.bottom + T.chromeInset }, chromeStyle]}
           pointerEvents={chromeShown ? 'box-none' : 'none'}>
           {photo.mission ? (
-            <Glass radius={MissionTokens.caption.radius} style={styles.mission}>
-              <Feather
-                name="target"
-                size={MissionTokens.caption.iconSize}
-                color={Colors.textMuted}
-              />
-              <Text
-                style={styles.missionText}
-                numberOfLines={MissionTokens.caption.lines}
-                accessibilityLabel={t('album.missionA11y', { mission: photo.mission })}>
-                <Text style={styles.missionLabel}>{t('album.missionLabel')}</Text>
-                {photo.mission}
-              </Text>
-            </Glass>
+            // With `onMissionPress` the caption is the control: a tap opens the
+            // picker, and the separate "Mission" button stays away (the user, 2026-11-29).
+            <PressScale
+              disabled={!onMissionPress}
+              onPress={() => onMissionPress?.()}
+              accessibilityRole={onMissionPress ? 'button' : 'text'}
+              accessibilityLabel={
+                onMissionPress
+                  ? t('camera.missionChangeA11y', { mission: photo.mission })
+                  : t('album.missionA11y', { mission: photo.mission })
+              }>
+              <Glass radius={MissionTokens.caption.radius} style={styles.mission}>
+                <Feather
+                  name="target"
+                  size={MissionTokens.caption.iconSize}
+                  color={Colors.textMuted}
+                />
+                <Text style={styles.missionText} numberOfLines={MissionTokens.caption.lines}>
+                  <Text style={styles.missionLabel}>{t('album.missionLabel')}</Text>
+                  {photo.mission}
+                </Text>
+                {onMissionPress ? (
+                  <Feather
+                    name="chevron-down"
+                    size={MissionTokens.caption.iconSize}
+                    color={Colors.textMuted}
+                  />
+                ) : null}
+              </Glass>
+            </PressScale>
           ) : null}
           {renderActions ? (
             <View style={styles.actions}>{renderActions(photo, index)}</View>
           ) : null}
         </Animated.View>
-      ) : null}
+        );
+      })() : null}
     </Animated.View>
   );
 }

@@ -260,7 +260,7 @@ struct CameraScreen: View {
     ZStack {
       Shutter(enabled: canShoot, action: shoot)
       HStack {
-        LastShotTile(url: model.shots.last?.thumb, tilt: tilt) { model.showDeveloping(focusMine: true) }
+        LastShotTile(url: model.shots.last?.thumb, tilt: tilt) { model.showDeveloping() } // opens at the header; the guest scrolls to the photos (the user, 2026-11-29)
         Spacer(minLength: 0)
         let pending = model.shots.filter(\.queued).count
         if pending > 0 {

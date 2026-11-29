@@ -999,6 +999,18 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
   `camera.aperture` symbol, in the Dynamic Island and beside the event's
   name on the Lock Screen. The clip's home-screen and notification icon was
   already the app's `icon.png`.
+- **Four clip changes after the DEVTEST run (2026-11-29, the user), never
+  compiled:** the waiting screen's facts ("24 photos each", "Developed Wed,
+  2 Dec, 15:30", a planned start) are plain lines with icons under the
+  wait, in the ping's column — as glass chips they read as buttons; "How it
+  works" and "On the list?" are larger glass capsules (`GlassButton`'s
+  `large`, 48 pt) centred at the foot. The camera's last-shot tile opens the
+  gallery at its header again, no scroll to the guest's own photos
+  (`focusMine` stays, unused by the tile). Missions use SF `target`
+  (concentric rings, as the app's Feather `target`) instead of `scope`,
+  also in the Live Activity. In the viewer a marked photo's caption
+  "Mission · …" is the button that opens the picker; the separate "Mission"
+  button shows only while the photo has none.
 - **Swift sources must be saved as UTF-8.** `LEFTClipActivity.swift` was once
   saved through a Windows codepage and showed "itâ€™s" on the Lock Screen.
 - **Live Activity (2026-11-18, the user: "stay in the notifications so I can
@@ -1615,6 +1627,20 @@ The screens are **not seen on a device**; a real purchase never ran.
   kept the viewer over the grid; a photo pinched small
   (`pinchCloseScale`) or a zoomed one pulled down from its top edge closes
   too. The armed "Next photo: …" note sits higher (`armedOffset` 70).
+- **One mission control in the viewer** (2026-11-29, the user): a photo
+  marked for a mission shows only its caption, and the caption is the
+  button (`PhotoViewer`'s `missionAction`, a chevron when it can change);
+  the "Mission" button stands only while the photo has none. **Not seen on
+  a device.**
+- **Launch without a loading state** (2026-11-29, the user asked for an
+  opening animation "if there is a cheaper trick, better"): the native
+  splash (the logo on #101010) stays up while a returning user's Moments is
+  read, its covers loaded and the first nine pictures fetched
+  (`lib/moments-preload.ts`, at most `PRELOAD_BUDGET_MS` 2.5 s), then fades
+  out in 450 ms (`SplashScreen.setOptions`, iOS). Moments takes the result
+  on its first render (`takePreloadedMoments`, once, dropped after 30 s)
+  and refreshes behind it as before. No drawn animation. **Not seen on a
+  device.**
 - **The flight is the whole viewfinder shrinking into the tile** (2026-11-29,
   the user, replacing the small square print mid-frame): `ShotFlight`
   animates its real size and position, not a scale.

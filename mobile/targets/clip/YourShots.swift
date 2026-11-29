@@ -160,21 +160,31 @@ struct PhotoViewer: View {
           .accessibilityLabel("Photo by \(author)")
       }
       if let mission {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Image(systemName: "scope").font(.system(size: 12)).foregroundStyle(Theme.textMuted)
-          (Text("Mission · ").foregroundStyle(Theme.textMuted) + Text(mission.body).foregroundStyle(Theme.text))
-            .font(Fonts.body(14))
-            .lineLimit(2)
+        // A marked photo: the caption is the control — a tap opens the
+        // picker, and no second "Mission" button stands under it (the user, 2026-11-29).
+        Button { picking = true } label: {
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "target").font(.system(size: 12)).foregroundStyle(Theme.textMuted)
+            (Text("Mission · ").foregroundStyle(Theme.textMuted) + Text(mission.body).foregroundStyle(Theme.text))
+              .font(Fonts.body(14))
+              .lineLimit(2)
+              .multilineTextAlignment(.leading)
+            if canTag {
+              Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.textMuted)
+            }
+          }
+          .padding(.vertical, 8)
+          .padding(.horizontal, 14)
+          .glass(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 14)
-        .glass(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .buttonStyle(PressScaleStyle())
+        .disabled(!canTag)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Mission: \(mission.body)")
+        .accessibilityLabel(canTag ? "Mission: \(mission.body). Change it." : "Mission: \(mission.body)")
       }
-      if canTag {
+      if canTag && mission == nil {
         GlassButton(
-          icon: "scope",
+          icon: "target",
           title: "Mission",
           label: mission.map { "Mission: \($0.body). Change it." } ?? "Mark this photo for a mission"
         ) { picking = true }
@@ -316,7 +326,7 @@ struct EdgeSwipeBack: ViewModifier {
 /// (`Album.tile.missionBadge`).
 struct MissionBadge: View {
   var body: some View {
-    Image(systemName: "scope")
+    Image(systemName: "target")
       .font(.system(size: GalleryTokens.badgeIcon, weight: .semibold))
       .foregroundStyle(Theme.text)
       .frame(width: GalleryTokens.badgeSize, height: GalleryTokens.badgeSize)

@@ -1,138 +1,380 @@
 ---
 /**
- * Pricing, as little as it takes (2026-11-23, the user: "just the price and
- * how many guests"): per tier the group size and the price, nothing else (a
- * row of dots per ten guests was tried and removed the same day). What every
- * event has, and what a paid one adds, is said once under the cards.
- * Past the largest tier: an email (`SITE.eventsEmail`).
+ * The pricing page's body (2026-11-29, the user: "design the pricing page
+ * better"; replaces four identical cards). One question — how many guests? —
+ * answered by a slider: the price, once, and where the group sits on one
+ * scale of the four plans. Without JavaScript the scale alone still reads.
+ * Then what every event has, and what paying adds. Past the largest plan:
+ * an email (`SITE.eventsEmail`).
  */
 import { SITE, TIERS } from '../site';
 
-/** `bare`: no heading of its own (the pricing page has the h1). */
-type Props = { highlight?: string; bare?: boolean };
-const { highlight, bare = false } = Astro.props;
-
-const PER_DOT = 10;
 const largest = TIERS[TIERS.length - 1].guests;
 const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(`An event with more than ${largest} guests`)}`;
+const price = (p: number) => (p === 0 ? 'Free' : `$${p}`);
+const START = 80;
+const startTier = TIERS.find((t) => START <= t.guests) ?? TIERS[TIERS.length - 1];
+const tiers = TIERS.map((t) => ({ guests: t.guests, price: price(t.price), note: t.note }));
+
+const EVERY = [
+  'All four film looks',
+  'Missions for your guests',
+  'Everyone’s photos in one album at the end',
+  'Guests join by QR code — no account',
+  'Rolls of 5, 10, 16, 24 or 36 photos',
+];
+const PAID = ['Room for more guests', 'An unlimited roll — up to 150 photos per guest'];
 ---
 
-<section id="pricing" class:list={['pricing', { bare }]}>
+<section class="calc" data-calc data-tiers={JSON.stringify(tiers)}>
   <div class="wrap">
-    {
-      !bare && (
-        <div class="section-head center reveal">
-          <p class="eyebrow">Pricing</p>
-          <h2>Free for most parties. <em>A few dollars for the big ones.</em></h2>
-          <p class="lede">The host pays once per event. Guests never pay.</p>
-        </div>
-      )
-    }
-    <ul class="tiers reveal">
-      {
-        TIERS.map((tier) => (
-          <li class:list={[{ on: tier.id === highlight }]}>
-            <p class="guests">
-              <small>Up to</small>
-              <b>{tier.guests}</b>
-              <small>guests</small>
-            </p>
-            <p class="price">{tier.price === 0 ? 'Free' : `$${tier.price}`}</p>
-          </li>
-        ))
-      }
-    </ul>
-    <p class="more reveal">
-      <span>More than {largest} guests?</span>
-      <a href={mail}>Write to {SITE.eventsEmail}</a>
-    </p>
-    <p class="fine reveal">
-      One-time, per event. No subscription. Every event has all four film looks and missions; a free one has
-      rolls of 5 to 36 photos, a paid one can be unlimited (up to 150 photos per guest). Prices are charged in
-      the app and may vary slightly by store and country.
-    </p>
+    <div class="panel reveal">
+      <div class="ask">
+        <label for="guests" class="eyebrow">How many guests?</label>
+        <p class="count"><b data-count>{START}</b> <span>guests</span></p>
+        <input
+          id="guests"
+          type="range"
+          min="5"
+          max={largest + 20}
+          step="5"
+          value={START}
+          data-range
+          aria-describedby="calc-answer"
+        />
+      </div>
+
+      <div class="answer" id="calc-answer" aria-live="polite">
+        <p class="big" data-price>{price(startTier.price)}</p>
+        <p class="once" data-once>{startTier.price === 0 ? 'Nothing to pay, for the whole event.' : 'Once, for the whole event.'}</p>
+        <p class="note" data-note>{startTier.note}</p>
+        <a class="mail" href={mail} data-mail hidden>Write to {SITE.eventsEmail}</a>
+      </div>
+
+      <ol class="scale" aria-label="The four plans">
+        {
+          TIERS.map((t, i) => (
+            <li class:list={[{ on: t === startTier }]} data-seg={i}>
+              <span class="bar" />
+              <span class="p">{price(t.price)}</span>
+              <span class="g">up to {t.guests}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
   </div>
 </section>
 
+<section class="incl">
+  <div class="wrap incl-grid">
+    <div class="col reveal" data-reveal="left">
+      <p class="eyebrow">Every event</p>
+      <h2>Free is <em>the real thing.</em></h2>
+      <ul>{EVERY.map((x) => <li>{x}</li>)}</ul>
+    </div>
+    <div class="col paid reveal" data-reveal="right">
+      <p class="eyebrow">A paid event adds</p>
+      <h2>Just <em>more room.</em></h2>
+      <ul>{PAID.map((x) => <li>{x}</li>)}</ul>
+      <p class="more">
+        More than {largest} guests? <a href={mail}>Write to us.</a>
+      </p>
+    </div>
+  </div>
+  <p class="wrap fine">
+    The host pays once, per event, in the app. No subscription. Guests never pay. Prices may vary slightly by store
+    and country.
+  </p>
+</section>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-calc]')) {
+    const tiers: { guests: number; price: string; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
+    const range = root.querySelector<HTMLInputElement>('[data-range]')!;
+    const count = root.querySelector<HTMLElement>('[data-count]')!;
+    const priceEl = root.querySelector<HTMLElement>('[data-price]')!;
+    const once = root.querySelector<HTMLElement>('[data-once]')!;
+    const note = root.querySelector<HTMLElement>('[data-note]')!;
+    const mail = root.querySelector<HTMLElement>('[data-mail]')!;
+    const segs = [...root.querySelectorAll<HTMLElement>('[data-seg]')];
+    const largest = tiers[tiers.length - 1].guests;
+
+    const show = () => {
+      const n = Number(range.value);
+      const over = n > largest;
+      const i = over ? -1 : tiers.findIndex((t) => n <= t.guests);
+      count.textContent = over ? `${largest}+` : String(n);
+      range.style.setProperty('--fill', `${((n - Number(range.min)) / (Number(range.max) - Number(range.min))) * 100}%`);
+      segs.forEach((s, k) => s.classList.toggle('on', k === i));
+      mail.hidden = !over;
+      if (over) {
+        priceEl.textContent = 'Let’s talk';
+        once.textContent = 'Bigger than our largest plan.';
+        note.textContent = '';
+        return;
+      }
+      const t = tiers[i];
+      priceEl.textContent = t.price;
+      once.textContent = t.price === 'Free' ? 'Nothing to pay, for the whole event.' : 'Once, for the whole event.';
+      note.textContent = t.note;
+    };
+    range.addEventListener('input', show);
+    show();
+  }
+</script>
+
 <style>
-  .tiers {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 12px;
+  .calc {
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
-  .tiers > li {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 24px 24px 26px;
+  .panel {
+    position: relative;
     display: grid;
-    gap: 6px;
+    gap: clamp(28px, 4vw, 44px) clamp(28px, 5vw, 72px);
+    padding: clamp(26px, 4.5vw, 56px);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(80% 120% at 100% 0%, rgba(240, 190, 140, 0.1), transparent 60%),
+      var(--card);
+    overflow: hidden;
+  }
+
+  .ask {
+    display: grid;
+    gap: 14px;
     align-content: start;
   }
 
-  .tiers > li.on {
-    border-color: var(--ink-30);
-    background: linear-gradient(180deg, rgba(240, 190, 140, 0.1), transparent 70%), var(--card);
-  }
-
-  .guests {
+  .count {
     display: flex;
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0 8px;
+    gap: 12px;
   }
 
-  .guests b {
+  .count b {
     font-family: var(--numeral);
     font-weight: 400;
-    font-size: 3.4rem;
-    line-height: 1;
-  }
-
-  .guests small {
-    font-family: var(--serif);
-    font-size: 1.35rem;
-    color: var(--ink-70);
-  }
-
-  .price {
-    font-weight: 600;
-    font-size: 1.05rem;
-    color: var(--amber);
+    font-size: clamp(4.2rem, 10vw, 7rem);
+    line-height: 0.9;
     font-variant-numeric: tabular-nums;
   }
 
-  .more {
-    margin-top: 12px;
-    padding: 18px 24px;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px 24px;
-  }
-
-  .more span {
+  .count span {
     font-family: var(--serif);
-    font-size: 1.35rem;
+    font-style: italic;
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+    color: var(--ink-70);
   }
 
-  .more a {
+  /* The slider: a thin line, lit up to the thumb. */
+  input[type='range'] {
+    --fill: 50%;
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 32px;
+    margin: 6px 0 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--amber) var(--fill), rgba(240, 237, 232, 0.14) var(--fill));
+  }
+
+  input[type='range']::-moz-range-track {
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--amber) var(--fill), rgba(240, 237, 232, 0.14) var(--fill));
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -12px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    transition: transform 0.2s var(--ease);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+
+  input[type='range']:active::-webkit-slider-thumb {
+    transform: scale(0.92);
+  }
+
+  input[type='range']:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 6px;
+    border-radius: 8px;
+  }
+
+  .answer {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+
+  .big {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(3.6rem, 8vw, 6rem);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
     color: var(--amber);
+  }
+
+  .once {
+    font-family: var(--serif);
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  }
+
+  .note {
+    color: var(--ink-55);
+    font-size: 0.9rem;
+    min-height: 1.4em;
+  }
+
+  .mail {
+    color: var(--ink);
     font-weight: 600;
-    text-decoration: underline;
     text-underline-offset: 4px;
     text-decoration-color: var(--ink-30);
   }
 
-  .more a:hover {
-    text-decoration-color: currentColor;
+  /* One scale for the four plans; the one the group falls in is lit. */
+  .scale {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+
+  .scale li {
+    display: grid;
+    gap: 6px;
+    color: var(--ink-55);
+    transition: color 0.3s var(--ease);
+  }
+
+  .scale .bar {
+    height: 6px;
+    border-radius: 6px;
+    background: rgba(240, 237, 232, 0.1);
+    margin-bottom: 8px;
+    transition: background 0.3s var(--ease);
+  }
+
+  .scale .p {
+    font-weight: 600;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scale .g {
+    font-size: 0.85rem;
+  }
+
+  .scale li.on {
+    color: var(--ink);
+  }
+
+  .scale li.on .bar {
+    background: var(--amber);
+  }
+
+  .scale li.on .p {
+    color: var(--amber);
+  }
+
+  @media (min-width: 900px) {
+    .panel {
+      grid-template-columns: 1.15fr 1fr;
+    }
+    .scale {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* What is included */
+  .incl {
+    padding-top: clamp(14px, 2vw, 20px);
+  }
+
+  .incl-grid {
+    display: grid;
+    gap: 14px;
+  }
+
+  .col {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    padding: clamp(26px, 4vw, 44px);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+
+  .col.paid {
+    background: var(--card);
+  }
+
+  .col h2 {
+    font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+  }
+
+  .col ul {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+  }
+
+  .col li {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    padding: 13px 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink-70);
+  }
+
+  .col li::before {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--amber);
+    transform: translateY(-2px);
+  }
+
+  .more {
+    margin-top: 8px;
+    color: var(--ink-55);
+    font-size: 0.95rem;
+  }
+
+  .more a {
+    color: var(--ink);
+    text-underline-offset: 4px;
+    text-decoration-color: var(--ink-30);
   }
 
   .fine {
@@ -142,7 +384,9 @@ const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(`An event 
     font-size: 0.875rem;
   }
 
-  .bare {
-    padding-top: 0;
+  @media (min-width: 860px) {
+    .incl-grid {
+      grid-template-columns: 1.2fr 1fr;
+    }
   }
 </style>

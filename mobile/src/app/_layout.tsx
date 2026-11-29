@@ -12,13 +12,19 @@ import { adoptClipSession } from '@/lib/clip-handoff';
 import { getEvent } from '@/lib/events';
 import { OnboardingProvider } from '@/lib/onboarding-draft';
 import { onPushOpened, syncPush } from '@/lib/push';
+import { preloadMoments, PRELOAD_BUDGET_MS } from '@/lib/moments-preload';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { startUploadQueue } from '@/lib/upload-queue';
 import { Colors, Radii } from '@/constants/theme';
 import { useAppFonts } from '@/hooks/use-app-fonts';
 import { initLanguage, useLanguage } from '@/i18n';
 
+/** How long the splash's logo takes to dissolve into the first screen. */
+const SPLASH_FADE_MS = 450;
+
 SplashScreen.preventAutoHideAsync();
+// The logo dissolves into the first screen instead of cutting to it (iOS).
+SplashScreen.setOptions({ duration: SPLASH_FADE_MS, fade: true });
 
 /**
  * How long the startup session read gets before the app gives up and shows
@@ -122,6 +128,12 @@ export default function RootLayout() {
 
           if (!cancelled && session) {
             setRedirectTo('/(library)/films');
+            // Moments is read behind the splash, so it opens complete instead
+            // of with a spinner (lib/moments-preload.ts), within a budget.
+            await Promise.race([
+              preloadMoments(),
+              new Promise<void>((resolve) => setTimeout(resolve, PRELOAD_BUDGET_MS)),
+            ]);
           }
         } catch {
           // Offline or a bad token — fall through to Landing.

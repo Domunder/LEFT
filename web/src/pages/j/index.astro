@@ -66,6 +66,16 @@ const { appClip = true } = Astro.props as { appClip?: boolean };
       <button class="browser-link press" id="use-browser" type="button">Continue in the browser</button>
     </section>
 
+    <!-- The demo on an iPhone in Safari: the App Clip's card opens over this; the page only waits. -->
+    <section class="screen screen-center" data-screen="clip">
+      <div class="card glass join get-app">
+        <p class="eyebrow">Try LEFT</p>
+        <h1>Tap <em>Open.</em></h1>
+        <p class="lede">The LEFT camera opens right from the card — nothing to install. A few photos, then develop the film.</p>
+      </div>
+      <button class="browser-link press" id="clip-browser" type="button">No card? Continue in the browser</button>
+    </section>
+
     <!-- Join: the name, then straight into the event -->
     <section class="screen screen-center" data-screen="join">
       <form class="card glass join" id="join-form" novalidate>
