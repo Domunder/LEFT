@@ -1855,6 +1855,8 @@ const CHAPTERS = [
     let canvasH = 874;
     let deviceW = 300;
     let narrow = false;
+    let fitCard = { x: 0, y: 0, s: 1 };
+    const cardQr = card.querySelector('.inv-qr') as SVGElement;
 
     const measure = () => {
       top = story.getBoundingClientRect().top + window.scrollY;
@@ -1865,6 +1867,28 @@ const CHAPTERS = [
       canvas.style.height = `${canvasH}px`;
       deviceW = deviceEl.clientWidth;
       narrow = window.innerWidth < 1000;
+
+      // Where the card must go for its QR code to sit in the scanner's
+      // window once the phone has landed: measured with both at rest.
+      const cardWas = card.style.transform;
+      const deviceWas = deviceEl.style.transform;
+      card.style.transform = 'none';
+      deviceEl.style.transform = 'none';
+      const q = cardQr.getBoundingClientRect();
+      const w = dim.getBoundingClientRect();
+      const c = card.getBoundingClientRect();
+      card.style.transform = cardWas;
+      deviceEl.style.transform = deviceWas;
+      if (q.width > 0 && w.width > 0) {
+        const s = (0.8 * w.width) / q.width;
+        const cx = c.left + c.width / 2;
+        const cy = c.top + c.height / 2;
+        fitCard = {
+          s,
+          x: w.left + w.width / 2 - cx - s * (q.left + q.width / 2 - cx),
+          y: w.top + w.height / 2 - cy - s * (q.top + q.height / 2 - cy),
+        };
+      }
     };
 
     /** Sets a digit strip to a value that may lie between two digits. */
@@ -1893,24 +1917,26 @@ const CHAPTERS = [
       glow.style.opacity = String(0.7 + 0.3 * arrive);
 
       // The card on the table: alone first, then under the phone, then gone.
-      const under = span(p, 0.06, 0.13);
+      // While the phone comes, the card slides so that its QR code ends
+      // exactly in the scanner's window (`fitCard`, from measure()).
       const gone = span(p, 0.2, 0.26);
-      // Full strength while it is seen through the phone, dimmer once covered.
-      card.style.opacity = String((1 - 0.35 * span(p, 0.12, 0.14)) * (1 - gone));
-      card.style.transform = still ? '' : `translate3d(0, ${-12 * gone}px, 0) scale(${1 - 0.04 * under - 0.04 * gone})`;
+      const fit = out(span(p, 0.05, 0.13));
+      card.style.opacity = String(1 - gone);
+      card.style.transform = still
+        ? ''
+        : `translate3d(${fitCard.x * fit}px, ${fitCard.y * fit - 12 * gone}px, 0) scale(${1 + (fitCard.s - 1) * fit - 0.04 * gone})`;
 
-      // 01 · the scanner: the hand drifts, the frame finds the code.
+      // 01 · the scanner. The display is see-through: the scanner (dim
+      // frame, corners, title) over the real card behind the phone. It
+      // turns solid only once the invitation has risen over it.
       const t = p * 60;
       const zoom = 1 + 0.1 * out(span(p, 0.03, 0.15));
       const hand = still ? 0 : 1 - span(p, 0.13, 0.15);
       paper.style.transform = `translate3d(${Math.sin(t) * 5 * hand}px, ${Math.cos(t * 0.8) * 4 * hand}px, 0) scale(${zoom})`;
-      // While it rises the display is see-through: only the scanner (dim
-      // frame, corners, title) over whatever is behind the phone. Once it
-      // lies over the card, the camera's own picture of the card fades in.
-      const seen = still ? 1 : span(p, 0.11, 0.135);
-      screen.style.backgroundColor = `rgba(16, 16, 16, ${seen})`;
-      linenEl.style.opacity = String(seen);
-      paper.style.opacity = String(seen);
+      const solid = still ? 1 : span(p, 0.22, 0.235);
+      screen.style.backgroundColor = `rgba(16, 16, 16, ${solid})`;
+      linenEl.style.opacity = still ? '1' : '0';
+      paper.style.opacity = still ? '1' : '0';
       const found = span(p, 0.145, 0.165);
       brackets.style.transform = `scale(${1 - 0.1 * out(found)})`;
       brackets.style.opacity = String(1 - 0.4 * found);
