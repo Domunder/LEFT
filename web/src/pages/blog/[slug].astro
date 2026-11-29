@@ -4,7 +4,7 @@ import { Picture } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Faq from '../../components/Faq.astro';
-import GetApp from '../../components/GetApp.astro';
+import AppBand from '../../components/AppBand.astro';
 import { SITE } from '../../site';
 import { allPosts, formatDate, photoFor, readingMinutes, resolveRelated, type Post } from '../../blog';
 
@@ -98,6 +98,8 @@ if (data.faq.length) {
     </div>
   </article>
 
+  <section class="band-wrap"><div class="wrap"><AppBand /></div></section>
+
   {data.faq.length > 0 && <Faq items={data.faq} />}
 
   {
@@ -118,8 +120,6 @@ if (data.faq.length) {
       </section>
     )
   }
-
-  <GetApp />
 </Base>
 
 <style>

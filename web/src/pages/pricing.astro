@@ -7,7 +7,7 @@
 import Base from '../layouts/Base.astro';
 import Pricing from '../components/Pricing.astro';
 import Faq from '../components/Faq.astro';
-import GetApp from '../components/GetApp.astro';
+import AppBand from '../components/AppBand.astro';
 import { PRICING_FAQ, SITE, TIERS } from '../site';
 
 const title = 'Pricing — LEFT, the disposable camera app for events';
@@ -53,8 +53,8 @@ const jsonLd = [
   </section>
 
   <Pricing highlight="free" bare />
+  <section class="band-wrap"><div class="wrap"><AppBand line={['Start free.', 'Upgrade only if your group grows.']} /></div></section>
   <Faq items={PRICING_FAQ} compact />
-  <GetApp />
 </Base>
 
 <style>

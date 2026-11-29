@@ -11,7 +11,6 @@ const icon = new URL('../../mobile/assets/images/icon.png', import.meta.url);
 
 const cards = [
   { file: 'og.jpg', photo: 'wedding-crowd.jpg', lines: ['One roll each.', 'Developed together.'] },
-  { file: 'og-use-cases.jpg', photo: 'party-flash.jpg', lines: ['For the days', 'you want back.'] },
   { file: 'og-wedding.jpg', photo: 'wedding-friends.jpg', lines: ['Your wedding, through', 'every guest’s eyes.'] },
 ];
 

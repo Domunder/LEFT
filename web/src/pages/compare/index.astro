@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
+import AppBand from '../../components/AppBand.astro';
 import Faq from '../../components/Faq.astro';
-import GetApp from '../../components/GetApp.astro';
 import CompareTable from '../../components/CompareTable.astro';
 import { SITE } from '../../site';
 import { APPS, CHECKED, CHECKED_LABEL, COMPARE_FAQ, LEFT_APP } from '../../compare';
@@ -61,6 +61,8 @@ const jsonLd = [
     </div>
   </section>
 
+  <section class="band-wrap"><div class="wrap"><AppBand line={['Free for up to 50 guests.', 'See for yourself at your next event.']} /></div></section>
+
   <section class="apps">
     <div class="wrap">
       <h2 class="list-title reveal">Best for</h2>
@@ -105,8 +107,6 @@ const jsonLd = [
       </p>
     </div>
   </section>
-
-  <GetApp />
 </Base>
 
 <style>

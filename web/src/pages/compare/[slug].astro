@@ -1,8 +1,8 @@
 ---
 /** LEFT vs one competitor: one page per app in src/compare.ts with `page: true`. */
 import Base from '../../layouts/Base.astro';
+import AppBand from '../../components/AppBand.astro';
 import Faq from '../../components/Faq.astro';
-import GetApp from '../../components/GetApp.astro';
 import CompareTable from '../../components/CompareTable.astro';
 import { SITE } from '../../site';
 import { APPS, CHECKED, CHECKED_LABEL, LEFT_APP, type CompareApp } from '../../compare';
@@ -73,6 +73,8 @@ const others = APPS.filter((other) => other.page && other.slug !== app.slug);
     </div>
   </section>
 
+  <section class="band-wrap"><div class="wrap"><AppBand line={['Free for up to 50 guests.', 'See for yourself at your next event.']} /></div></section>
+
   <Faq items={vs.faq} />
 
   <section class="more">
@@ -108,8 +110,6 @@ const others = APPS.filter((other) => other.page && other.slug !== app.slug);
       </p>
     </div>
   </section>
-
-  <GetApp />
 </Base>
 
 <style>

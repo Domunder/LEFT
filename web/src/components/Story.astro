@@ -194,7 +194,7 @@ const CHAPTERS = [
                 <span class="paper-line">{CARD.line}</span>
               </div>
               <span class="dim" data-dim></span>
-              <p class="scan-title">Scan the host’s <em>QR code.</em></p>
+              <p class="scan-title" data-scan-title>Scan the host’s <em>QR code.</em></p>
               <span class="brackets" data-brackets><i></i><i></i><i></i><i></i></span>
               <span class="check" data-check>
                 <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -373,6 +373,9 @@ const CHAPTERS = [
     overflow: hidden;
     pointer-events: none;
     background: #0d0c0b;
+    /* No hard edge under the hero: the light fades in from the page. */
+    -webkit-mask-image: linear-gradient(transparent, #000 22%);
+    mask-image: linear-gradient(transparent, #000 22%);
   }
 
   .backdrops :global(.bd) {
@@ -1804,6 +1807,7 @@ const CHAPTERS = [
     const dim = $('[data-dim]');
     const brackets = $('[data-brackets]');
     const check = $('[data-check]');
+    const scanTitle = $('[data-scan-title]');
     const invite = $('[data-invite]');
     const typed = $('[data-typed]');
     const join = $('[data-join]');
@@ -1899,12 +1903,16 @@ const CHAPTERS = [
       const zoom = 1 + 0.1 * out(span(p, 0.03, 0.15));
       const hand = still ? 0 : 1 - span(p, 0.13, 0.15);
       paper.style.transform = `translate3d(${Math.sin(t) * 5 * hand}px, ${Math.cos(t * 0.8) * 4 * hand}px, 0) scale(${zoom})`;
+      // The card shows in the viewfinder only once the phone is over it.
+      const seen = still ? 1 : span(p, 0.1, 0.125);
+      paper.style.opacity = String(seen);
+      scanTitle.style.opacity = String(seen);
       const found = span(p, 0.145, 0.165);
       brackets.style.transform = `scale(${1 - 0.1 * out(found)})`;
-      brackets.style.opacity = String(1 - 0.4 * found);
+      brackets.style.opacity = String(seen * (1 - 0.4 * found));
       check.style.opacity = String(found);
       check.style.transform = `scale(${0.6 + 0.4 * out(found)})`;
-      dim.style.opacity = String(1 - 0.3 * found);
+      dim.style.opacity = String(seen * (1 - 0.3 * found));
 
       // 01 · the invitation rises, the name is typed, Join.
       const rise = out(span(p, 0.18, 0.235));
