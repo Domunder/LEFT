@@ -67,13 +67,24 @@ const { appClip = true } = Astro.props as { appClip?: boolean };
     </section>
 
     <!-- The demo on an iPhone in Safari: the App Clip's card opens over this; the page only waits. -->
-    <section class="screen screen-center" data-screen="clip">
-      <div class="card glass join get-app">
-        <p class="eyebrow">Try LEFT</p>
-        <h1>Tap <em>Open.</em></h1>
-        <p class="lede">The LEFT camera opens right from the card — nothing to install. A few photos, then develop the film.</p>
+    <!--
+      iOS draws its banner at the top of the page with "Open" at the right
+      edge, on every iPhone size: a hand-drawn arrow points there.
+    -->
+    <section class="screen clip-wait" data-screen="clip">
+      <svg class="clip-arrow" viewBox="0 0 200 220" aria-hidden="true">
+        <path class="clip-arrow-line" d="M34 206 C 30 150, 60 110, 104 92 C 140 77, 166 58, 176 14" />
+        <path class="clip-arrow-head" d="M152 30 L 177 10 L 190 40" />
+      </svg>
+      <div class="clip-words">
+        <p class="clip-hand">Tap <b>Open</b> up there!</p>
+        <p class="clip-sub">LEFT’s camera opens right away. Nothing to install — a few photos, then the film develops.</p>
       </div>
-      <button class="browser-link press" id="clip-browser" type="button">No card? Continue in the browser</button>
+      <p class="clip-fine">
+        Nothing opens?&nbsp;
+        <button class="inline-link" id="clip-browser" type="button">Continue in the browser</button>
+        · <a href="/">Home</a>
+      </p>
     </section>
 
     <!-- Join: the name, then straight into the event -->
