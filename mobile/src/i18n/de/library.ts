@@ -13,7 +13,7 @@ export const library: Translation<typeof source> = {
   sample: 'Beispiel',
 
   startHeadline: 'Starte deinen\n*Moment*',
-  startBody: 'Begrenzte Fotos für alle. Nichts ist zu sehen,\nbis der Film entwickelt ist.',
+  startBody: 'Begrenzte Fotos pro Person. Nichts ist zu sehen,\nbis der Film entwickelt ist.',
 
   statusNotStarted: 'Nicht gestartet',
   statusDeveloped: 'Entwickelt',
@@ -33,13 +33,13 @@ export const library: Translation<typeof source> = {
   open: 'Öffnen',
   openAlbum: 'Album öffnen',
   openCamera: 'Kamera öffnen',
-  seeYourFilm: 'Film ansehen',
+  seeYourFilm: 'Deinen Film ansehen',
 
   rowA11y: '{title}. {when}. {photos}, {people}.',
   rowSampleA11y: '{title}. {when}. {photos}, {people}. Es werden Beispielbilder gezeigt.',
 
   menuDelete: "Event löschen",
-  menuRemove: 'Aus Momente entfernen',
+  menuRemove: 'Aus deinen Momenten entfernen',
   deleteTitle: '„{name}“ löschen?',
   deletePhotosForYou: {
     one: '{count} Foto wird für dich gelöscht.',
@@ -75,9 +75,9 @@ export const library: Translation<typeof source> = {
   pileA11y: "{title}. {meta}. Blättere durch die Abzüge oder öffne das Album.",
   sampleName: "Hochzeit von Lena & Tom",
   sampleNote: "Ein Beispielalbum. Deins liegt hier, sobald dein erster Moment entwickelt ist.",
-  startShort: "Begrenzte Fotos für alle. Verborgen bis zur Entwicklung.",
+  startShort: "Begrenzte Fotos pro Person. Verborgen bis zur Entwicklung.",
   sectionActive: "Aktiv",
   newPile: "Neuer Moment",
   newPileMeta: "Jetzt starten",
-  cardLeft: "noch {count}",
+  cardLeft: "{count} übrig",
 };

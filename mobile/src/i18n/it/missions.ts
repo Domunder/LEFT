@@ -10,7 +10,7 @@ export const missions: Translation<typeof source> = {
   rowA11y: 'Missioni, {status}',
   // 10's row while missions are off and the event has not started
   rowAddTitle: 'Aggiungi missioni fotografiche',
-  rowAddExample: 'Per esempio: «Una foto con qualcuno che non conosci.»',
+  rowAddExample: 'Per esempio: «Una foto con qualcuno che non hai mai incontrato».',
   lockedStartedError: 'L’evento è iniziato, quindi le missioni sono bloccate.',
   nameDuplicate: 'Questo nome è già nella lista.',
   noEvent: 'Nessun evento da mostrare.',
@@ -19,8 +19,8 @@ export const missions: Translation<typeof source> = {
   loading: 'Carico le missioni…',
   hostOnly: 'Solo l’organizzatore può modificare le missioni di questo evento.',
   nobodyJoined: 'Non si è ancora unito nessuno',
-  joined: 'Arrivati: {joined}',
-  joinedAndWaiting: 'Arrivati: {joined} · Non ancora qui: {waiting}',
+  joined: '{joined} nel gruppo',
+  joinedAndWaiting: '{joined} nel gruppo · {waiting} non ancora qui',
   switchOffFailed: 'Impossibile disattivare le missioni.',
   changeFailed: 'Impossibile modificare le missioni.',
   switchOffTitle: 'Disattivare le missioni?',
@@ -33,8 +33,8 @@ export const missions: Translation<typeof source> = {
   deleteOneFailed: 'Impossibile eliminare la missione.',
   removeNameTitle: 'Rimuovere {name}?',
   removeNameBody: {
-    one: 'La sua missione torna a chiunque.',
-    other: 'Le sue {count} missioni tornano a chiunque.',
+    one: 'La sua missione torna disponibile per chiunque.',
+    other: 'Le sue {count} missioni tornano disponibili per chiunque.',
   },
   removeNameFailed: 'Impossibile rimuovere {name}.',
   removeName: 'Rimuovi {name}',
@@ -46,7 +46,7 @@ export const missions: Translation<typeof source> = {
   deleteCount: 'Elimina {count}',
   tickToDelete: 'Seleziona le missioni da eliminare',
   staleNote:
-    'Aggiornamento non riuscito — potrebbe non essere aggiornato. Trascina in basso per riprovare.',
+    'Aggiornamento non riuscito — i dati potrebbero non essere attuali. Trascina in basso per riprovare.',
   lockedEnded: 'Bloccato — questo evento è finito.',
   lockedStarted: 'Bloccato — l’evento è iniziato.',
   offHeadline: 'Le missioni sono disattivate.',
@@ -138,4 +138,6 @@ export const missions: Translation<typeof source> = {
   nameTaken: 'Qualcun altro usa già questo nome',
   alreadyDealt: 'Le tue missioni sono già state distribuite',
   fixedOnceStarted: 'Le missioni non cambiano più una volta iniziato l’evento',
+  limitMissions: 'Un evento può avere al massimo {max} missioni.',
+  limitPeople: 'Un evento può elencare al massimo {max} persone.',
 };

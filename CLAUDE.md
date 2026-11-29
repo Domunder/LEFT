@@ -1813,6 +1813,13 @@ The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
 - Informal address (du / tu / tú / tu), standard German with ß, European
   Spanish. Look names and "LEFT" are not translated. Dev-only messages stay
   English.
+- **Reviewed 2026-11-29** (one pass per language, by Claude, still no native
+  speaker): terms made consistent, grammar fixed. A release build shows
+  `errors.generic` / `errors.offline` instead of a raw server message
+  (`messageFor()`); development still shows the raw one. **The iOS permission
+  dialogs are localized** (`mobile/locales/*.json`, `locales` in app.json,
+  `CFBundleAllowMixedLocalizations`) — they follow the phone's language, not
+  the in-app pick. Needs a new native build.
 - **Not seen on a device:** whether the user stays on Settings after
   switching, and whether longer words fit (German "Hinzufügen", French
   "Appareil photo", 09's two buttons, 10's Missions row).

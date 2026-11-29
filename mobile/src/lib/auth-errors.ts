@@ -106,7 +106,8 @@ export function messageFor(e: unknown): string {
     This branch existed before and never fired: a fetch failure arrives as a
     plain object, so the old `String(e)` matched against "[object Object]".
   */
-  if (__DEV__ && lower.includes('network request failed')) {
+  if (lower.includes('network request failed') || lower.includes('failed to fetch')) {
+    if (!__DEV__) return t('errors.offline');
     return `Can't reach Supabase at ${supabaseHost()}. If your network changed, update EXPO_PUBLIC_SUPABASE_URL in .env to this machine's current LAN IP (npm run db:status) and restart the dev server.`;
   }
 
@@ -136,6 +137,12 @@ export function messageFor(e: unknown): string {
     return t('errors.signInToHost');
   }
 
+  /*
+    Anything else is written for a log — a Postgres or GoTrue message, or one of
+    our own `Error`s — and it is English. Development shows it as it came; a
+    release says the same thing in the app's language.
+  */
+  if (!__DEV__) return t('errors.generic');
   return raw + diagnostics(e);
 }
 

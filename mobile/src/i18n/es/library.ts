@@ -55,7 +55,7 @@ export const library: Translation<typeof source> = {
   deleteFailed: 'No se ha podido eliminar el momento',
   removeTitle: '¿Quitar «{name}»?',
   removeBody:
-    'Desaparece de tus Momentos en este teléfono. Tus fotos se quedan en el grupo, y el enlace de invitación lo recupera.',
+    'Desaparece de tus Momentos en este móvil. Tus fotos se quedan en el grupo y, con el enlace de invitación, vuelve a aparecer.',
   removeFailed: 'No se ha podido quitar el momento',
 
   goBack: 'Atrás',
@@ -72,11 +72,11 @@ export const library: Translation<typeof source> = {
   cardRoll: {one: "{count} foto por persona",other: "{count} fotos por persona"},
   pilePhotos: {one: "{count} foto",other: "{count} fotos"},
   pileA11y: "{title}. {meta}. Pasa las copias o abre el álbum.",
-  sampleName: "Boda de Lena & Tom",
-  sampleNote: "Un álbum de muestra. El tuyo estará aquí cuando se revele tu primer momento.",
+  sampleName: "Boda de Lena y Tom",
+  sampleNote: "Un álbum de ejemplo. El tuyo estará aquí cuando se revele tu primer momento.",
   startShort: "Fotos limitadas para cada uno. Ocultas hasta el revelado.",
   sectionActive: "Activos",
   newPile: "Nuevo momento",
   newPileMeta: "Crea uno",
-  cardLeft: "quedan {count}",
+  cardLeft: "{count} restantes",
 };

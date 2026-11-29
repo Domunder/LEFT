@@ -12,7 +12,7 @@ export const dates: Translation<typeof source> = {
   untilHours: 'in {hours} h',
   untilMinutes: 'in {minutes} min',
   today: 'Heute',
-  endingDay: 'Endtag',
+  endingDay: 'Enddatum',
   hour: 'Stunde',
   minute: 'Minute',
   amOrPm: 'AM oder PM',

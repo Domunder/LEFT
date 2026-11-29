@@ -11,9 +11,9 @@ export const host: Translation<typeof source> = {
   inviteSubCamera: 'Mostra il QR o invia il link —\npossono unirsi mentre il rullino è in corso.',
   inviteSubHost:
     'Mostra il QR o invia il link —\nappena sono dentro, le fotocamere possono aprirsi.',
-  shareLink: 'Invia il link',
+  shareLink: 'Condividi link',
   saveQr: 'Salva QR',
-  savePermission: 'Consenti l’accesso alle foto in Impostazioni per salvare il codice.',
+  savePermission: 'Consenti l’accesso alle foto nelle Impostazioni per salvare il codice.',
   saved: 'Salvato nelle tue foto.',
   saveFailed: 'Impossibile salvare il codice.',
   signInForInvite: 'Accedi per vedere l’invito di questo evento.',
@@ -23,13 +23,13 @@ export const host: Translation<typeof source> = {
 
   showQr: 'Mostra il codice QR dell’invito',
   groupHeadline: {
-    one: '*{count}*/{capacity} persone\nsi è unita.',
-    other: '*{count}*/{capacity} persone\nsi sono unite.',
+    one: '*{count}*/{capacity} persone\nnel gruppo.',
+    other: '*{count}*/{capacity} persone\nnel gruppo.',
   },
   loadingGroup: 'Carico il tuo gruppo…',
   groupLoadFailed: 'Impossibile caricare il tuo gruppo.\nControlla la connessione e riprova.',
   waitingForMembers: 'In attesa degli ospiti…',
-  joinedBadge: '{count}/{capacity} dentro',
+  joinedBadge: '{count}/{capacity} nel gruppo',
   groupFull: 'Il gruppo è al completo',
   spotsLeft: { one: '{count} posto libero', other: '{count} posti liberi' },
   alreadyEnded: 'Questo evento è già finito.',
@@ -43,7 +43,7 @@ export const host: Translation<typeof source> = {
   starting: 'Avvio…',
   startEvent: 'Avvia l’evento',
   startsAuto: 'Inizia automaticamente {until}',
-  startNow: 'Inizia ora',
+  startNow: 'Avvia ora',
 
   coverFailed: 'Impossibile cambiare l’immagine',
   coverHeadline: 'Il tuo *invito.*',
@@ -54,7 +54,7 @@ export const host: Translation<typeof source> = {
   purchaseUnsettled: 'Il tuo acquisto non è ancora stato confermato',
   eventNotCreated: 'L’evento non è stato creato',
   momentDeleted: 'Questo momento è stato eliminato.',
-  nameLength: 'Un nome ha da 1 a {max} caratteri.',
+  nameLength: 'Il nome deve avere da 1 a {max} caratteri.',
   onlyHostRename: 'Solo l’organizzatore può rinominare questo momento.',
   onlyHostDelete: 'Solo l’organizzatore può eliminare questo momento.',
 
@@ -62,11 +62,11 @@ export const host: Translation<typeof source> = {
   settingsTitle: 'Impostazioni dell’evento',
   settingsDates: 'Inizio e fine',
   settingsPlanValue: 'Fino a {count} persone · {roll} foto',
-  settingsFixedNote: 'Look, rivelazione e avvio automatico sono fissi una volta iniziato l’evento.',
+  settingsFixedNote: 'Look, visibilità delle foto e avvio automatico non si possono più cambiare una volta iniziato l’evento.',
   settingsLook: 'Look',
   settingsPlan: 'Gruppo e rullino',
   settingsPlanSave: 'Salva',
-  settingsPlanUpgrade: 'Upgrade · {price}',
+  settingsPlanUpgrade: 'Amplia · {price}',
   settingsName: 'Nome',
   settingsEndOver: 'L’evento è finito.',
   settingsReveal: 'Foto visibili',
@@ -76,6 +76,6 @@ export const host: Translation<typeof source> = {
   settingsGuestbook: 'Libro degli ospiti',
   /** Photo privacy: the switch, and the line under the list for each state. */
   settingsPhotoAccess: 'Gli ospiti vedono tutte le foto',
-  settingsPhotoAccessEveryone: 'Dopo la rivelazione ogni ospite vede le foto di tutti.',
+  settingsPhotoAccessEveryone: 'Quando le foto diventano visibili, ogni ospite vede quelle di tutti.',
   settingsPhotoAccessHost: 'Solo tu vedi tutte le foto. Ogni ospite vede solo le proprie.',
 };

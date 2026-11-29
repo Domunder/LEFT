@@ -30,15 +30,15 @@ export const camera: Translation<typeof source> = {
     'Il sert uniquement à prendre des photos pour cet événement. Rien n’est enregistré, et il n’y a pas de micro.',
   allowCamera: 'Autoriser l’appareil photo',
   /** Refused before: the system will not ask again. */
-  permissionOffBody: 'L’appareil photo est désactivé pour LEFT. Active-le dans les Réglages pour prendre des photos.',
+  permissionOffBody: 'L’appareil photo est désactivé pour LEFT. Active-le dans les réglages pour prendre des photos.',
   uploading: {
     one: '{count} photo est encore en route.',
     other: '{count} photos sont encore en route.',
   },
 
-  noteFailed: 'L’appareil photo n’a pas démarré. Change de caméra.',
+  noteFailed: 'L’appareil photo n’a pas démarré. Change de caméra pour réessayer.',
   noteMissed: 'Photo non enregistrée. Réessaie.',
-  noteOffline: 'Hors ligne. Tes photos sont en sécurité.',
+  noteOffline: 'Hors ligne. Tes photos sont enregistrées.',
   flashOn: 'Flash activé',
   flashOff: 'Flash désactivé',
   switchCamera: 'Changer de caméra',
@@ -56,7 +56,7 @@ export const camera: Translation<typeof source> = {
 
   backToCamera: 'Retour à l’appareil photo',
   add: 'Ajouter',
-  addA11y: 'Ajouter des photos de ta photothèque, {count} restantes',
+  addA11y: 'Ajouter des photos de ta photothèque, il en reste {count}',
   addFailedTitle: 'Impossible d’ajouter les photos',
   addFailedBody: 'Réessaie.',
   importNotSignedIn: 'Tu n’es pas connecté.',

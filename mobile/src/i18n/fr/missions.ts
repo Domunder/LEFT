@@ -10,7 +10,7 @@ export const missions: Translation<typeof source> = {
   rowA11y: 'Missions, {status}',
   // 10's row while missions are off and the event has not started
   rowAddTitle: 'Ajouter des missions photo',
-  rowAddExample: 'Par exemple : « Une photo avec quelqu’un que tu ne connais pas. »',
+  rowAddExample: 'Par exemple : « Une photo avec quelqu’un que tu n’as jamais rencontré. »',
   lockedStartedError: 'L’événement a commencé, les missions sont verrouillées.',
   nameDuplicate: 'Ce nom est déjà sur la liste.',
   noEvent: 'Aucun événement à afficher.',
@@ -33,8 +33,8 @@ export const missions: Translation<typeof source> = {
   deleteOneFailed: 'Impossible de supprimer la mission.',
   removeNameTitle: 'Retirer {name} ?',
   removeNameBody: {
-    one: 'Sa mission revient à n’importe qui.',
-    other: 'Ses {count} missions reviennent à n’importe qui.',
+    one: 'Sa mission n’est plus attribuée.',
+    other: 'Ses {count} missions ne sont plus attribuées.',
   },
   removeNameFailed: 'Impossible de retirer {name}.',
   removeName: 'Retirer {name}',
@@ -47,8 +47,8 @@ export const missions: Translation<typeof source> = {
   tickToDelete: 'Coche les missions à supprimer',
   staleNote:
     'Actualisation impossible — ce n’est peut-être plus à jour. Tire vers le bas pour réessayer.',
-  lockedEnded: 'Verrouillé — cet événement est terminé.',
-  lockedStarted: 'Verrouillé — l’événement a commencé.',
+  lockedEnded: 'Verrouillées — cet événement est terminé.',
+  lockedStarted: 'Verrouillées — l’événement a commencé.',
   offHeadline: 'Les missions sont désactivées.',
   offBodyLocked: 'Aucune mission. Tu peux les activer avant le début de l’événement.',
   offBody:
@@ -70,7 +70,7 @@ export const missions: Translation<typeof source> = {
       'Seulement {count} missions pour {guests} invités — certains n’en auraient pas. « Ajouter » complète la liste avec des idées.',
   },
   captionLocked:
-    'Les missions avec un nom sont allées à cet invité. Les autres ont été distribuées au hasard.',
+    'Les missions nominatives sont allées à la personne concernée. Les autres ont été tirées au sort.',
   captionOpen:
     'Touche une personne pour attribuer une mission. Les autres sont distribuées au hasard.',
   listWasEmpty: 'La liste était vide.',
@@ -79,7 +79,7 @@ export const missions: Translation<typeof source> = {
   nameRequired: 'Saisis d’abord un nom.',
   tooLong: '{max} caractères maximum.',
   tooShort: '{min} caractères minimum.',
-  addSomeone: 'Ajouter quelqu’un à venir',
+  addSomeone: 'Ajouter quelqu’un qui n’est pas encore là',
   namePlaceholder: 'Son nom',
   nameYou: '{name} (toi)',
   assignedA11y: 'Pour {name}. Changer le destinataire',
@@ -109,7 +109,7 @@ export const missions: Translation<typeof source> = {
   editHint: 'Modifie la mission',
 
   introCopy:
-    'Choisis-en une, puis prends la photo. Personne ne les voit avant que la pellicule soit développée.',
+    'Choisis-en une, puis prends la photo. Personne ne voit les photos avant que la pellicule soit développée.',
   justForYou: 'Rien que pour toi',
   yourMissions: 'Tes *missions.*',
   doneOfTotal: '{done} sur {total} terminées',
@@ -122,7 +122,7 @@ export const missions: Translation<typeof source> = {
   gotIt: 'Compris',
   whichMission: 'Quelle *mission ?*',
   pickerBody:
-    'Indique pour quoi était cette photo. Personne ne la voit avant que la pellicule soit développée.',
+    'Indique à quelle mission correspond cette photo. Personne ne la voit avant que la pellicule soit développée.',
   doneElsewhere: 'Déjà faite avec une autre photo. La choisir la déplace ici.',
   rowHereA11y: '{body}. Cette photo.',
   rowElsewhereA11y: '{body}. Faite avec une autre photo.',
@@ -137,4 +137,6 @@ export const missions: Translation<typeof source> = {
   nameTaken: 'Quelqu’un d’autre utilise déjà ce nom',
   alreadyDealt: 'Tes missions ont déjà été distribuées',
   fixedOnceStarted: 'Les missions sont figées une fois l’événement commencé',
+  limitMissions: 'Un événement peut avoir au maximum {max} missions.',
+  limitPeople: 'Un événement peut lister au maximum {max} personnes.',
 };

@@ -136,4 +136,6 @@ export const missions = {
   nameTaken: 'Someone else is already using that name',
   alreadyDealt: 'Your missions were already dealt',
   fixedOnceStarted: 'The missions are fixed once the event has started',
+  limitMissions: 'An event can have at most {max} missions.',
+  limitPeople: 'An event can list at most {max} people.',
 } satisfies Namespace;

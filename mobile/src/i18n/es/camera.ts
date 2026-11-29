@@ -5,7 +5,7 @@ export const camera: Translation<typeof source> = {
   noConnection: 'Sin conexión',
   cantReachHeadline: 'No se puede acceder a *tu evento.*',
   cantReachBody:
-    'Este teléfono aún no ha abierto el evento, así que necesita conexión una vez. Después, la cámara funciona sin conexión.',
+    'Este móvil aún no ha abierto el evento, así que necesita conexión una vez. Después, la cámara funciona sin conexión.',
   developedHeadline: 'El carrete está *revelado.*',
   developedBody: 'Las cámaras están cerradas.',
   developedBodyUploading: {
@@ -13,7 +13,7 @@ export const camera: Translation<typeof source> = {
     other: 'Las cámaras están cerradas. {count} fotos siguen en camino. Mantén la app abierta.',
   },
   openAlbum: 'Abrir el álbum',
-  lastPhotoHeadline: 'Esa fue tu *última foto.*',
+  lastPhotoHeadline: 'Esa ha sido tu *última foto.*',
   rollEmptyBody:
     'Tu carrete se ha acabado. Las fotos de todos aparecerán juntas cuando se revele el carrete.',
   rollEmptyBodyUploading: {
@@ -21,7 +21,7 @@ export const camera: Translation<typeof source> = {
     other:
       'Tu carrete se ha acabado. Las fotos de todos aparecerán juntas cuando se revele el carrete. {count} fotos siguen en camino.',
   },
-  developedIn: "Revelado en",
+  developedIn: "Se revela en",
   seeFilm: 'Ver cómo va el carrete',
   backToMoments: "Volver a tus eventos",
   permissionHeadline: 'LEFT necesita *tu cámara.*',
@@ -35,7 +35,7 @@ export const camera: Translation<typeof source> = {
     other: '{count} fotos siguen en camino.',
   },
 
-  noteFailed: 'La cámara no se ha iniciado. Cambia de cámara.',
+  noteFailed: 'La cámara no se ha iniciado. Cambia de cámara para reintentarlo.',
   noteMissed: 'Esa no se ha guardado. Inténtalo de nuevo.',
   noteOffline: 'Sin conexión. Tus fotos están guardadas.',
   flashOn: 'Flash activado',
@@ -69,7 +69,7 @@ export const camera: Translation<typeof source> = {
   missionChangeA11y: 'Misión: {mission}. Cambiarla.',
   missionMarkA11y: 'Asignar esta foto a una misión',
   missionsLocked: 'El carrete está revelado. Las misiones están bloqueadas.',
-  missionNotYours: 'Esa misión no es una de las tuyas.',
+  missionNotYours: 'Esa misión no es tuya.',
   missionSaveFailed: 'No se ha podido guardar. Inténtalo de nuevo.',
 
   // 1.3.0 · the upload hint in the shutter bar

@@ -34,8 +34,8 @@ export const onboarding: Translation<typeof source> = {
 
 
   endingHeadline: 'Wann beginnt und endet *{name}*?',
-  endingA11y: 'Endet {date} um {time}, {until}',
-  endingA11yPast: 'Endet {date} um {time}, das ist schon vorbei',
+  endingA11y: 'Endet am {date} um {time}, {until}',
+  endingA11yPast: 'Endet am {date} um {time}, das ist schon vorbei',
   endingDeveloped: 'Das Event endet {until}.',
   endingPast: 'Das ist schon vorbei — wähle eine spätere Zeit.',
   endingStarts: 'Beginnt',
@@ -45,18 +45,18 @@ export const onboarding: Translation<typeof source> = {
   endingNextMonth: 'Nächster Monat',
 
   groupHeadline: 'Wie viele Leute\n*bei deinem Event?*',
-  groupSubcopy: 'Jeder bekommt einen eigenen Film.',
+  groupSubcopy: 'Alle bekommen ihren eigenen Film.',
   groupUpTo: 'Bis zu {count} Personen',
   rollLabel: 'Fotos pro Person',
   rollEach: '{count} Fotos pro Person',
-  rollUnlimitedEach: 'Unbegrenzt Fotos pro Person',
+  rollUnlimitedEach: 'Unbegrenzte Fotos pro Person',
   shotsLeft: '{count} übrig',
   noSubscription: 'Kein Abo.',
   ctaCreate: 'Event erstellen',
   ctaPaid: 'Weiter · {price}',
   ctaOpeningStore: 'Store wird geöffnet…',
   ctaConfirming: 'Kauf wird bestätigt…',
-  ctaWorking: 'Einen Moment…',
+  ctaWorking: 'Bitte warten…',
   /** The overlay while the event is made, and when it is there. */
   creatingHeadline: 'Dein Event *wird erstellt…*',
   creatingLine: 'Dein Event wird erstellt…',
@@ -86,7 +86,7 @@ export const onboarding: Translation<typeof source> = {
   cameraMockA11y: 'Die Kamera deiner Gäste: {roll}',
 
   // 1.3.0 · reveal modes
-  revealHeadline: 'Wann sollen wir die *Fotos zeigen?*',
+  revealHeadline: 'Wann sollen wir *die Fotos zeigen?*',
   revealEnd: 'Am Ende',
   revealEndBody: 'Alle sehen alle Fotos auf einmal. Der Klassiker.',
   revealDelayed: 'Später',

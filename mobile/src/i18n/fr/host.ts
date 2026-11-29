@@ -13,7 +13,7 @@ export const host: Translation<typeof source> = {
   inviteSubHost:
     'Montre-leur le QR code ou envoie le lien —\nune fois qu’ils sont là, les appareils peuvent s’ouvrir.',
   shareLink: 'Envoyer le lien',
-  saveQr: 'Garder le QR',
+  saveQr: 'Enregistrer le QR',
   savePermission: 'Autorise l’accès aux photos dans les réglages pour enregistrer le code.',
   saved: 'Enregistré dans tes photos.',
   saveFailed: 'Impossible d’enregistrer le code.',
@@ -24,13 +24,13 @@ export const host: Translation<typeof source> = {
 
   showQr: 'Afficher le QR code d’invitation',
   groupHeadline: {
-    one: '*{count}*/{capacity} personnes\na rejoint.',
-    other: '*{count}*/{capacity} personnes\nont rejoint.',
+    one: '*{count}*/{capacity} personnes\ndans le groupe.',
+    other: '*{count}*/{capacity} personnes\ndans le groupe.',
   },
   loadingGroup: 'Chargement de ton groupe…',
   groupLoadFailed: 'Impossible de charger ton groupe.\nVérifie ta connexion et réessaie.',
   waitingForMembers: 'En attente des invités…',
-  joinedBadge: '{count}/{capacity} ont rejoint',
+  joinedBadge: '{count}/{capacity} inscrits',
   groupFull: 'Le groupe est complet',
   spotsLeft: { one: '{count} place restante', other: '{count} places restantes' },
   alreadyEnded: 'Cet événement est déjà terminé.',
@@ -43,8 +43,8 @@ export const host: Translation<typeof source> = {
   start: 'Démarrer',
   starting: 'Démarrage…',
   startEvent: 'Démarrer l’événement',
-  startsAuto: 'Commence automatiquement {until}',
-  startNow: 'Commencer maintenant',
+  startsAuto: 'Démarre automatiquement {until}',
+  startNow: 'Démarrer maintenant',
 
   coverFailed: 'Impossible de changer l’image',
   coverHeadline: 'Ton *invitation.*',
@@ -67,7 +67,7 @@ export const host: Translation<typeof source> = {
   settingsLook: 'Look',
   settingsPlan: 'Groupe et pellicule',
   settingsPlanSave: 'Enregistrer',
-  settingsPlanUpgrade: 'Passer au niveau supérieur · {price}',
+  settingsPlanUpgrade: 'Mettre à niveau · {price}',
   settingsName: 'Nom',
   settingsEndOver: 'L’événement est terminé.',
   settingsReveal: 'Photos visibles',
@@ -78,5 +78,5 @@ export const host: Translation<typeof source> = {
   /** Photo privacy: the switch, and the line under the list for each state. */
   settingsPhotoAccess: 'Les invités voient toutes les photos',
   settingsPhotoAccessEveryone: 'Après la révélation, chaque invité voit les photos de tous.',
-  settingsPhotoAccessHost: 'Toi seul vois toutes les photos. Chaque invité ne voit que les siennes.',
+  settingsPhotoAccessHost: 'Il n’y a que toi qui vois toutes les photos. Chaque invité ne voit que les siennes.',
 };

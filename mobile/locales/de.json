@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "LEFT nutzt deine Kamera, damit du Fotos für das gemeinsame Album deines Events machen kannst.",
+    "NSPhotoLibraryUsageDescription": "LEFT braucht Zugriff auf deine Fotos, damit du Bilder aus deinen Events sichern und eigene hinzufügen kannst.",
+    "NSPhotoLibraryAddUsageDescription": "LEFT sichert Bilder aus deinen Events in deiner Fotomediathek."
+  }
+}
