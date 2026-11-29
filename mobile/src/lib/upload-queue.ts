@@ -132,9 +132,11 @@ export type QueueEvent =
   | { type: 'refused'; eventId: string; reason: 'roll_empty' | 'event_closed' }
   /**
    * A mission tag reached the server, or was dropped. What the server holds
-   * changed — re-read the missions.
+   * changed — re-read the missions. `tag` is what the server now holds, when
+   * it took one: listeners lay it over their copy at once, so the mission does
+   * not read as open between the queue letting go and the re-read arriving.
    */
-  | { type: 'mission'; eventId: string };
+  | { type: 'mission'; eventId: string; tag?: { photoId: string; missionId: string | null } };
 
 type Listener = (event: QueueEvent) => void;
 
@@ -406,7 +408,7 @@ export async function setShotMission(
   const item = current(photoId);
   if (!item) {
     await setPhotoMission(photoId, missionId);
-    emit({ type: 'mission', eventId });
+    emit({ type: 'mission', eventId, tag: { photoId, missionId } });
     return 'sent';
   }
 
@@ -507,8 +509,9 @@ async function tag(id: string): Promise<TagOutcome> {
     }
 
     if (unchanged()) {
+      // Before the entry stops owing it: no moment in which neither holds the tag.
+      emit({ type: 'mission', eventId: item.eventId, tag: { photoId: item.id, missionId } });
       await update(id, { missionTagged: true, tagAttempts: 0 });
-      emit({ type: 'mission', eventId: item.eventId });
       emit({ type: 'changed' });
       return { refused: false };
     }

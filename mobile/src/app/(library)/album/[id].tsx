@@ -46,6 +46,7 @@ import { DevelopingHero } from '@/components/ui/developing-hero';
 import { HiddenPhotoTile } from '@/components/ui/hidden-photo-tile';
 import { Glass, GlassButton } from '@/components/ui/glass';
 import { GuestbookTeaser } from '@/components/ui/guestbook-teaser';
+import { MissionPickerSheet } from '@/components/ui/mission-sheet';
 import { PhotoTile, useTileRegistry } from '@/components/ui/photo-tile';
 import { PhotoViewer, type Rect, type ViewerPhoto } from '@/components/ui/photo-viewer';
 import { PillButton } from '@/components/ui/pill-button';
@@ -71,6 +72,8 @@ import {
 import { getSession, isAnonymous } from '@/lib/auth';
 import { messageFor } from '@/lib/auth-errors';
 import { useMomentActions } from '@/hooks/use-moment-actions';
+import { useShotMissions } from '@/hooks/use-shot-missions';
+import { missionOf } from '@/lib/my-shots';
 import { countdownParts } from '@/lib/event-end';
 import { endEvent, EventGoneError, subscribeToEventStatus } from '@/lib/events';
 import { canImport, importAllowance, importPhotos } from '@/lib/import-photos';
@@ -94,7 +97,13 @@ const isHiddenPhoto = (item: GridItem): item is HiddenPhoto => 'kind' in item;
 export default function AlbumScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // `focus=mine`: from the camera's tile — open at the viewer's own photos.
+  // `from=camera`: the camera is the screen underneath, so "Camera" goes back to it.
+  const { id, focus, from } = useLocalSearchParams<{
+    id?: string;
+    focus?: string;
+    from?: string;
+  }>();
 
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [open, setOpen] = useState<{
@@ -214,6 +223,34 @@ export default function AlbumScreen() {
       hidden.filter((item): item is Extract<HiddenPhoto, { kind: 'mine' }> => item.kind === 'mine'),
     [hidden],
   );
+
+  /*
+    While the event runs, one's own photos can be marked for a mission — what
+    "Your shots" did until it was merged into this screen (2026-11-29). Also
+    in a live reveal, where the album is "developed" while the event runs.
+  */
+  const tags = useShotMissions(id, waiting);
+
+  /*
+    From the camera's tile the album opens at the viewer's own photos: the
+    header is tall, and the question there is "where did my picture go".
+  */
+  const focused = useRef(false);
+  const firstMine = hidden.findIndex((item) => item.kind === 'mine');
+  useEffect(() => {
+    if (focus !== 'mine' || focused.current || developed || firstMine < 0) return;
+    focused.current = true;
+    // After the list has laid its rows out.
+    const timer = setTimeout(() => {
+      list.current?.scrollToIndex({
+        index: Math.floor(firstMine / T.columns),
+        viewPosition: 0,
+        viewOffset: insets.top + T.focusOffset,
+        animated: true,
+      });
+    }, T.focusDelayMs);
+    return () => clearTimeout(timer);
+  }, [focus, developed, firstMine, insets.top]);
 
   /*
     Which mission each photo was for, for the viewer's caption. Asked once the
@@ -531,6 +568,7 @@ export default function AlbumScreen() {
             width: null,
             height: null,
             caption: item.author,
+            mission: missionOf(tags.missions, item.id)?.body,
           }))
         : photos.map((photo) => ({
             id: photo.id,
@@ -539,9 +577,14 @@ export default function AlbumScreen() {
             width: photo.width,
             height: photo.height,
             caption: photo.author,
-            mission: missionByPhoto.get(photo.id),
+            // An own photo while tags can still change: the live list, not the
+            // album's copy from when it was opened.
+            mission:
+              photo.mine && tags.taggable
+                ? missionOf(tags.missions, photo.id)?.body
+                : missionByPhoto.get(photo.id),
           })),
-    [developed, mineBefore, photos, missionByPhoto],
+    [developed, mineBefore, photos, missionByPhoto, tags.missions, tags.taggable],
   );
 
   /** The viewer's photo — the status capsule steps above its mission caption. */
@@ -655,10 +698,12 @@ export default function AlbumScreen() {
               onOpenCamera={
                 running
                   ? () =>
-                      router.replace({
-                        pathname: '/(capture)/camera',
-                        params: { eventId: album.event.id },
-                      })
+                      from === 'camera' && router.canGoBack()
+                        ? router.back()
+                        : router.replace({
+                            pathname: '/(capture)/camera',
+                            params: { eventId: album.event.id },
+                          })
                   : undefined
               }
               // Also after the end, while a delayed reveal is still to come.
@@ -733,6 +778,11 @@ export default function AlbumScreen() {
                     </Text>
                   </>
                 ) : null}
+                {missionOf(tags.missions, item.id) ? (
+                  <Glass radius={T.tile.missionBadge / 2} style={styles.missionBadge}>
+                    <Feather name="target" size={T.tile.missionIcon} color={Colors.text} />
+                  </Glass>
+                ) : null}
               </PhotoTile>
             );
           }
@@ -765,7 +815,11 @@ export default function AlbumScreen() {
                   </Text>
                 </>
               ) : null}
-              {missionByPhoto.has(item.id) ? (
+              {(
+                item.mine && tags.taggable
+                  ? missionOf(tags.missions, item.id) !== undefined
+                  : missionByPhoto.has(item.id)
+              ) ? (
                 // Glass over the print, never over other glass.
                 <Glass radius={T.tile.missionBadge / 2} style={styles.missionBadge}>
                   <Feather name="target" size={T.tile.missionIcon} color={Colors.text} />
@@ -825,9 +879,26 @@ export default function AlbumScreen() {
           origin={open.origin}
           originFor={originFor}
           onIndexChange={follow}
-          onClose={() => setOpen(null)}
-          renderActions={(_, index) => {
-            if (!developed) return null;
+          onClose={() => {
+            setOpen(null);
+            tags.closePicker();
+          }}
+          renderActions={(viewed, index) => {
+            if (!developed) {
+              // One's own photo, before the reveal: mark it for a mission.
+              return tags.taggable ? (
+                <GlassButton
+                  icon="target"
+                  label={t('camera.mission')}
+                  accessibilityLabel={
+                    viewed.mission
+                      ? t('camera.missionChangeA11y', { mission: viewed.mission })
+                      : t('camera.missionMarkA11y')
+                  }
+                  onPress={() => tags.openPicker(viewed.id)}
+                />
+              ) : null;
+            }
             const photo = photos[index];
             if (!photo) return null;
             return (
@@ -846,25 +917,58 @@ export default function AlbumScreen() {
                   disabled={busy}
                   onPress={() => void shareOne(photo)}
                 />
-                {album.isHost || photo.mine ? (
+                {/* A live reveal: an own photo can still be marked, or unmarked. */}
+                {photo.mine && tags.taggable ? (
                   <GlassButton
-                    icon="trash-2"
-                    accessibilityLabel={t('album.deleteThis')}
-                    color={Colors.destructive}
-                    disabled={busy}
-                    onPress={() => remove(photo)}
+                    icon="target"
+                    label={t('camera.mission')}
+                    accessibilityLabel={
+                      viewed.mission
+                        ? t('camera.missionChangeA11y', { mission: viewed.mission })
+                        : t('camera.missionMarkA11y')
+                    }
+                    onPress={() => tags.openPicker(viewed.id)}
                   />
-                ) : (
-                  <GlassButton
-                    icon="flag"
-                    accessibilityLabel={t('album.reportThis')}
-                    disabled={busy}
-                    onPress={() => report(photo)}
-                  />
-                )}
+                ) : null}
               </>
             );
           }}
+          // Delete or report stand top right, away from save and share (the user, 2026-11-29).
+          renderCorner={(_, index) => {
+            if (!developed) return null;
+            const photo = photos[index];
+            if (!photo) return null;
+            return album.isHost || photo.mine ? (
+              <GlassButton
+                icon="trash-2"
+                accessibilityLabel={t('album.deleteThis')}
+                color={Colors.destructive}
+                disabled={busy}
+                onPress={() => remove(photo)}
+              />
+            ) : (
+              <GlassButton
+                icon="flag"
+                accessibilityLabel={t('album.reportThis')}
+                disabled={busy}
+                onPress={() => report(photo)}
+              />
+            );
+          }}
+        />
+      ) : null}
+
+      {tags.picker && open ? (
+        <MissionPickerSheet
+          missions={tags.missions}
+          photoId={tags.picker.photoId}
+          busy={tags.busy}
+          error={tags.error}
+          onPick={(missionId) => {
+            const photoId = tags.picker?.photoId;
+            if (photoId) void tags.pick(photoId, missionId);
+          }}
+          onClose={tags.closePicker}
         />
       ) : null}
 

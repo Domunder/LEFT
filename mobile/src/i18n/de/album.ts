@@ -112,6 +112,10 @@ export const album: Translation<typeof source> = {
   guestbookDeleteBody: 'Er wird für alle aus dem Gästebuch entfernt.',
   guestbookDeleteFailed: 'Der Eintrag konnte nicht gelöscht werden.',
   guestbookDeleteA11y: 'Diesen Eintrag löschen',
+  guestbookEditA11y: 'Diesen Eintrag bearbeiten',
+  guestbookEditHeadline: 'Ändere deine *Worte.*',
+  guestbookEditSaving: 'Wird gespeichert …',
+  guestbookEditFailed: 'Dein Eintrag konnte nicht gespeichert werden.',
   guestbookReportTitle: 'Diesen Eintrag melden?',
   guestbookReportA11y: 'Diesen Eintrag melden',
 };

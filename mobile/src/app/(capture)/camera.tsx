@@ -106,7 +106,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { em } from '@/components/ui/rich';
 import { Body, Display, Label } from '@/components/ui/typography';
 import { ZoomSelector } from '@/components/ui/zoom-selector';
-import { Camera as T, Colors, Glass as GlassTokens } from '@/constants/theme';
+import { Camera as T, Glass as GlassTokens } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { useCameraSession } from '@/hooks/use-camera-session';
 import { t } from '@/i18n';
@@ -288,23 +288,17 @@ export default function CameraScreen() {
     <Viewfinder
       eventId={event.id}
       eventName={event.name}
-      endsAt={event.ends_at}
       look={event.look}
       userId={session.userId}
       shotsLeft={session.shotsLeft}
       pending={session.pending}
       missions={session.missions}
       onClose={leave}
-      onOpenFilm={() =>
+      onOpenShots={() =>
+        // "Your shots" is the album now (2026-11-29): it opens at the guest's own photos.
         router.push({
           pathname: '/(library)/album/[id]',
-          params: { id: event.id },
-        })
-      }
-      onOpenShots={() =>
-        router.push({
-          pathname: '/(capture)/roll',
-          params: { eventId: event.id },
+          params: { id: event.id, focus: 'mine', from: 'camera' },
         })
       }
       onOpenInvite={() =>
@@ -379,7 +373,6 @@ function StateScreen({
 type ViewfinderProps = {
   eventId: string;
   eventName: string;
-  endsAt: string;
   look: FilmLook;
   userId: string;
   shotsLeft: number | null;
@@ -387,8 +380,6 @@ type ViewfinderProps = {
   /** The guest's missions, queued tags applied. Empty: no capsule, no intro. */
   missions: Mission[];
   onClose: () => void;
-  /** The album's "developing" state: the count so far, and the host's "develop now". */
-  onOpenFilm: () => void;
   onOpenShots: () => void;
   onOpenInvite: () => void;
 };
@@ -396,14 +387,12 @@ type ViewfinderProps = {
 function Viewfinder({
   eventId,
   eventName,
-  endsAt,
   look,
   userId,
   shotsLeft,
   pending,
   missions,
   onClose,
-  onOpenFilm,
   onOpenShots,
   onOpenInvite,
 }: ViewfinderProps) {
@@ -783,6 +772,12 @@ function Viewfinder({
     frame,
   ]);
 
+  /** The flight starts as the whole viewfinder, which begins at the screen's top edge. */
+  const flightFrom = useMemo<FlightRect>(
+    () => ({ x: 0, y: 0, width: frame.width, height: frame.height }),
+    [frame.width, frame.height]
+  );
+
   /** The print reached the tile: the tile takes the picture, then the print goes. */
   const flightLanded = useCallback((key: number, uri: string) => {
     if (key !== flightKey.current) return;
@@ -870,31 +865,23 @@ function Viewfinder({
                 {eventName}
               </Label>
               <RollCounter shotsLeft={shotsLeft} />
+            </View>
+
+            {/*
+              The missions, top right (2026-11-29, the user), where the
+              countdown stood: the tile bottom left now opens the same album
+              the countdown did, with the time left and the host's "develop
+              now" in its header. Nothing here without missions.
+            */}
+            <View style={[styles.headerSide, styles.headerRight]}>
               {dealt ? (
                 <MissionCapsule
+                  compact
                   done={missionsDone}
                   total={missions.length}
                   onPress={() => setMissionSheet('list')}
                 />
               ) : null}
-            </View>
-
-            {/*
-              The countdown is the way to the film's "developing" state, as the
-              status capsule is on a moment's card. On an unlimited roll the
-              roll-empty screen never comes, and this is the only way from here to
-              the host's "develop now" (2026-11-16).
-            */}
-            <View style={[styles.headerSide, styles.headerRight]}>
-              <PressScale
-                accessibilityRole="button"
-                accessibilityLabel={t('camera.seeFilm')}
-                hitSlop={T.header.countdownHitSlop}
-                onPress={onOpenFilm}
-                style={styles.headerCountdown}>
-                <EventCountdown endsAt={endsAt} />
-                <Feather name="chevron-right" size={T.header.chevronSize} color={Colors.textMuted} />
-              </PressScale>
             </View>
           </View>
 
@@ -1015,12 +1002,7 @@ function Viewfinder({
         <ShotFlight
           key={flight.key}
           uri={flight.uri}
-          from={{
-            x: (frame.width * (1 - T.flight.size)) / 2,
-            y: (frame.height - frame.width * T.flight.size) / 2,
-            width: frame.width * T.flight.size,
-            height: frame.width * T.flight.size,
-          }}
+          from={flightFrom}
           to={flight.to}
           radius={T.shots.radius}
           onLanded={() => flightLanded(flight.key, flight.uri)}
@@ -1102,11 +1084,6 @@ const styles = StyleSheet.create({
   },
   tileBox: {
     alignSelf: 'flex-start',
-  },
-  headerCountdown: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: T.header.chevronGap,
   },
   headerCenter: {
     flex: 1,

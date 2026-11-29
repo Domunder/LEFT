@@ -66,7 +66,11 @@ export function Polaroid({
           maxFontSizeMultiplier={T.maxFontScale}
           style={[
             styles.note,
-            { fontSize: noteSize, lineHeight: noteSize * T.noteLine },
+            {
+              fontSize: noteSize,
+              lineHeight: noteSize * T.noteLine,
+              paddingHorizontal: noteSize * T.inkOverhang,
+            },
             faint ? styles.faint : null,
           ]}>
           {note}
@@ -76,7 +80,14 @@ export function Polaroid({
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={T.maxFontScale}
-          style={[styles.author, { fontSize: authorSize, lineHeight: authorSize * T.noteLine }]}>
+          style={[
+            styles.author,
+            {
+              fontSize: authorSize,
+              lineHeight: authorSize * T.noteLine,
+              paddingHorizontal: authorSize * T.inkOverhang,
+            },
+          ]}>
           {`— ${author}`}
         </Text>
       ) : null}

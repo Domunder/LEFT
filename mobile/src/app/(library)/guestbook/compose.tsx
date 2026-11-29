@@ -9,6 +9,10 @@
  * out of milky grey. What is typed underneath is written on its bottom edge
  * by hand, as it is typed. Reduced motion: the print fades in, developed.
  *
+ * **Edit mode** (`entryId`, 2026-11-29): the author's own entry comes out of
+ * the slot as it is, developed, with its words in the field; "Save" writes
+ * only the words (`edit_guestbook_entry()`).
+ *
  * The picture is prepared once, on arrival (`preparePolaroid()`: square, and
  * in the moment's look for a camera shot), so the print shown is the print
  * saved.
@@ -52,8 +56,11 @@ import { getSession } from '@/lib/auth';
 import { listMembers, type FilmLook } from '@/lib/events';
 import {
   addGuestbookEntry,
+  editGuestbookEntry,
   GUESTBOOK_NOTE_MAX,
+  loadGuestbook,
   preparePolaroid,
+  type GuestbookEntry,
   type PreparedPolaroid,
 } from '@/lib/guestbook';
 import { haptic } from '@/lib/haptics';
@@ -62,16 +69,21 @@ const T = Guestbook.compose;
 
 export default function GuestbookComposeScreen() {
   const router = useRouter();
-  const { eventId, uri, look } = useLocalSearchParams<{
+  const { eventId, uri, look, entryId } = useLocalSearchParams<{
     eventId?: string;
     uri?: string;
     look?: string;
+    /** Set: an entry of one's own is being changed, not a new one written. */
+    entryId?: string;
   }>();
+  const editing = typeof entryId === 'string' && entryId.length > 0;
   const { width } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
 
   const source = typeof uri === 'string' && uri.length > 0 ? uri : null;
-  const withPhoto = source !== null;
+  /** Editing: the entry as it stands in the book. */
+  const [entry, setEntry] = useState<GuestbookEntry | null>(null);
+  const withPhoto = editing ? entry?.photoUri != null : source !== null;
   const [photo, setPhoto] = useState<PreparedPolaroid | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -94,6 +106,28 @@ export default function GuestbookComposeScreen() {
     };
   }, [eventId]);
 
+  useEffect(() => {
+    if (!editing || !eventId) return;
+    let cancelled = false;
+    loadGuestbook(eventId)
+      .then((book) => {
+        if (cancelled) return;
+        const found = book.entries.find((item) => item.id === entryId && item.mine);
+        if (!found) {
+          setFailed(t('album.guestbookLoadFailed'));
+          return;
+        }
+        setEntry(found);
+        setNote(found.note ?? '');
+      })
+      .catch((e) => {
+        if (!cancelled) setFailed(messageFor(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editing, eventId, entryId]);
+
   const close = () => (router.canGoBack() ? router.back() : router.replace('/(library)/films'));
 
   useEffect(() => {
@@ -113,7 +147,7 @@ export default function GuestbookComposeScreen() {
   }, [source, look]);
 
   // --- the print coming out of the slot ---
-  const ready = !withPhoto || photo !== null;
+  const ready = editing ? entry !== null : !withPhoto || photo !== null;
   const [height, setHeight] = useState(0);
   /** 0 = still inside the slot, 1 = out. */
   const out = useSharedValue(0);
@@ -123,6 +157,8 @@ export default function GuestbookComposeScreen() {
 
   useEffect(() => {
     if (!ready || !measured) return;
+    // An entry being edited is developed already; it only comes out again.
+    if (editing) fog.value = 0;
     if (reduceMotion) {
       fog.value = 0;
       out.value = withTiming(1, { duration: T.fadeMs });
@@ -131,11 +167,13 @@ export default function GuestbookComposeScreen() {
     out.value = withSpring(1, T.eject, (finished) => {
       if (finished) scheduleOnRN(haptic.tap);
     });
-    fog.value = withDelay(
-      T.eject.duration + T.developDelayMs,
-      withTiming(0, { duration: T.developMs, easing: Easing.out(Easing.quad) })
-    );
-  }, [ready, measured, out, fog, reduceMotion]);
+    if (!editing) {
+      fog.value = withDelay(
+        T.eject.duration + T.developDelayMs,
+        withTiming(0, { duration: T.developMs, easing: Easing.out(Easing.quad) })
+      );
+    }
+  }, [ready, measured, out, fog, reduceMotion, editing]);
 
   const print = useAnimatedStyle(
     () => ({
@@ -151,18 +189,29 @@ export default function GuestbookComposeScreen() {
   );
 
   const trimmed = note.trim();
-  const canSave = ready && !failed && !saving && !!eventId && (withPhoto || trimmed.length > 0);
+  const canSave =
+    ready &&
+    !failed &&
+    !saving &&
+    !!eventId &&
+    (withPhoto || trimmed.length > 0) &&
+    // Editing: only when something changed.
+    (!editing || trimmed !== (entry?.note ?? ''));
 
   async function save() {
     if (!canSave || !eventId) return;
     setSaving(true);
     try {
-      await addGuestbookEntry({ eventId, note: trimmed, photo });
+      if (editing && entry) await editGuestbookEntry(entry.id, trimmed);
+      else await addGuestbookEntry({ eventId, note: trimmed, photo });
       haptic.success();
       close();
     } catch (e) {
       haptic.error();
-      Alert.alert(t('album.guestbookSaveFailed'), messageFor(e));
+      Alert.alert(
+        t(editing ? 'album.guestbookEditFailed' : 'album.guestbookSaveFailed'),
+        messageFor(e)
+      );
       setSaving(false);
     }
   }
@@ -181,8 +230,16 @@ export default function GuestbookComposeScreen() {
           {/* In the header: at the bottom it sat on the keyboard, over what was being written. */}
           <GlassButton
             icon="check"
-            label={saving ? t('album.guestbookSaving') : t('camera.add')}
-            accessibilityLabel={t('album.guestbookSave')}
+            label={
+              editing
+                ? saving
+                  ? t('album.guestbookEditSaving')
+                  : t('common.save')
+                : saving
+                  ? t('album.guestbookSaving')
+                  : t('camera.add')
+            }
+            accessibilityLabel={editing ? t('common.save') : t('album.guestbookSave')}
             disabled={!canSave}
             onPress={() => void save()}
           />
@@ -194,7 +251,15 @@ export default function GuestbookComposeScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <Display size="md">
-            {em(t(withPhoto ? 'album.guestbookComposeHeadline' : 'album.guestbookNoteHeadline'))}
+            {em(
+              t(
+                editing
+                  ? 'album.guestbookEditHeadline'
+                  : withPhoto
+                    ? 'album.guestbookComposeHeadline'
+                    : 'album.guestbookNoteHeadline'
+              )
+            )}
           </Display>
 
           <View style={styles.printer}>
@@ -211,11 +276,11 @@ export default function GuestbookComposeScreen() {
                   onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
                   <Polaroid
                     width={printWidth}
-                    photoUri={photo?.uri ?? null}
+                    photoUri={editing ? (entry?.photoUri ?? null) : (photo?.uri ?? null)}
                     note={shownNote}
                     author={author}
                     faint={trimmed.length === 0}
-                    fog={withPhoto ? fog : undefined}
+                    fog={withPhoto && !editing ? fog : undefined}
                   />
                 </Animated.View>
               )}

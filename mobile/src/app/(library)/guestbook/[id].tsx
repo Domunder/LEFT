@@ -7,7 +7,9 @@
  * reveal. The plus offers three ways in — the square camera, a photo from the
  * phone, or just words — until the viewer's three entries are used
  * (`add_guestbook_entry()` is the judge). A tap opens an entry large; its
- * author or the host can delete it there, anyone else can report it.
+ * author or the host can delete it there, anyone else can report it; the
+ * author can also change the words (the composer, in edit mode). Entries are
+ * added and edited before, during and after the event.
  *
  * Re-read on focus and every `Guestbook.pollMs` while open: no realtime.
  *
@@ -242,6 +244,15 @@ export default function GuestbookScreen() {
         isHost={book?.isHost ?? false}
         onClose={() => setOpen(null)}
         onDelete={confirmDelete}
+        onEdit={(entry) => {
+          if (!book) return;
+          // The viewer is a Modal: it has to go before a screen can come.
+          setOpen(null);
+          router.push({
+            pathname: '/(library)/guestbook/compose',
+            params: { eventId: book.event.id, entryId: entry.id },
+          });
+        }}
         onReport={confirmReport}
       />
     </Screen>

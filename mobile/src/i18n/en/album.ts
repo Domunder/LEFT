@@ -121,6 +121,10 @@ export const album = {
   guestbookDeleteBody: 'It is removed from the guest book for everyone.',
   guestbookDeleteFailed: 'Couldn’t delete the entry.',
   guestbookDeleteA11y: 'Delete this entry',
+  guestbookEditA11y: 'Edit this entry',
+  guestbookEditHeadline: 'Change your *words.*',
+  guestbookEditSaving: 'Saving…',
+  guestbookEditFailed: 'Couldn’t save your entry.',
   guestbookReportTitle: 'Report this entry?',
   guestbookReportA11y: 'Report this entry',
 } satisfies Namespace;

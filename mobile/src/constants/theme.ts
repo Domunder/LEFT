@@ -888,6 +888,34 @@ export const JoinSheet = {
     hintPaddingY: 14,
     hintGap: 12,
     hintIcon: 16,
+    /**
+     * The aiming window (2026-11-29): a clear square in a dimmed picture,
+     * and four corner brackets that breathe. Decoration — the scanner reads the whole picture.
+     */
+    window: {
+      /** Of the screen's width. */
+      share: 0.68,
+      /** How far above the screen's middle its centre sits, of the height. */
+      lift: 0.04,
+      radius: 30,
+      dim: 'rgba(8,8,8,0.62)',
+    },
+    bracket: {
+      length: 38,
+      width: 3,
+      color: '#f0ede8',
+      /** Outside the window's edge, so the code is never under a bracket. */
+      outset: 5,
+      breatheScale: 1.035,
+      breatheMs: 1500,
+      /** They close in on a code that was read. */
+      foundScale: 0.9,
+    },
+    /** Headline -> window, window -> the light button. */
+    titleGap: 30,
+    torchGap: 26,
+    /** "Found it": the badge in the window, and the beat before moving on. */
+    found: { size: 64, icon: 28, fadeMs: 160, holdMs: 520 },
   },
   /** The artboard's `padding: 12px 24px 52px` on the panel. */
   paddingTop: 12,
@@ -1508,6 +1536,12 @@ export const Guestbook = {
   noteSize: 0.115,
   noteLine: 1.08,
   authorSize: 0.085,
+  /**
+   * Room at each side of a written line, in font sizes: the handwriting's
+   * strokes swing past their letter's box, and the text box cut them off
+   * (the "d" of "and").
+   */
+  inkOverhang: 0.3,
   authorMin: 11,
   /** A print's text is part of the drawing: it does not grow with the system's text size. */
   maxFontScale: 1,
@@ -1831,8 +1865,8 @@ export const Camera = {
     countdownHitSlop: 14,
     /** The countdown's top padding: level with the 44pt close button's middle. */
     countdownTop: 12,
-    /** Under the safe area: where the "Next photo" note starts, below name, counter and capsule. */
-    armedOffset: 104,
+    /** Under the safe area: where the "Next photo" note starts, below name and counter. */
+    armedOffset: 70,
     armedSlotHeight: 80,
   },
 
@@ -1876,13 +1910,12 @@ export const Camera = {
 
   /** 1.3.0: the photo just taken flies from the viewfinder into the "Your shots" tile. */
   flight: {
-    /** The print's side where it appears, as a fraction of the viewfinder's width. */
-    size: 0.42,
-    startRadius: 14,
-    appearMs: 90,
+    /** It starts as the whole viewfinder, with the viewfinder's corners. */
+    startRadius: 32,
+    appearMs: 70,
     /** It rests this long before it leaves. */
-    holdMs: 160,
-    spring: { dampingRatio: 1, duration: 460 },
+    holdMs: 110,
+    spring: { dampingRatio: 1, duration: 520 },
     border: 'rgba(240,237,232,0.5)',
     bg: '#1a1a1a',
     /** The print stays over the tile until the tile's own picture has faded in. */
@@ -2626,6 +2659,15 @@ export const Viewer = {
   chromeGap: 10,
   /** Cross-fade used instead of travel under reduced motion. */
   fadeMs: 180,
+  /** Pinched smaller than this (of the fitted size) and let go: the viewer closes. */
+  pinchCloseScale: 0.8,
+  /** A zoomed photo this close to its top bound can be dragged away downwards. */
+  topSlack: 2,
+  /**
+   * The closing travel is over for the eye after this long; the viewer is
+   * taken away then, not when the spring's last fraction of a point settles.
+   */
+  closeMs: 300,
 } as const;
 
 /** One thumbnail in a photo grid — "Your shots" and the album. */
@@ -2645,6 +2687,9 @@ export const PhotoTile = {
  * Not in the prototype (17 was the clip player).
  */
 export const Album = {
+  /** Opened from the camera's tile: the first own photo lands this far under the status bar, after this wait. */
+  focusOffset: 64,
+  focusDelayMs: 350,
   /** Three prints per row (2026-11-21, the user; two from 2026-11-16). */
   columns: 3,
   gap: 4,

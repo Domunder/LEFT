@@ -58,6 +58,9 @@ export const guest: Translation<typeof source> = {
   scanHeadline: 'Scanne le *QR code* de l’hôte.',
   scanHint: 'Tu as plutôt un lien ? Touche-le dans tes messages — il ouvre LEFT.',
   scanClose: 'Fermer le scanner',
+  scanTorchOn: 'Allumer la lampe',
+  scanTorchOff: 'Éteindre la lampe',
+  scanFound: 'Trouvé',
   miniCounter: { one: '{count} restante', other: '{count} restantes' },
   miniNextPhoto: 'Prochaine photo : {mission}',
   miniA11y: {

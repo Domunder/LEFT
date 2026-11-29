@@ -484,6 +484,13 @@ event ends by being **developed**. "Film" in file names (`film-poster`,
   not clear the "Scan QR Code" card could be tapped). "Scan the host's QR
   code." at the top, a glass note at the bottom that a link, tapped in
   messages, opens LEFT. No sheet, no slideshow behind it. Not seen on a device.
+- **08's scanner, redrawn (2026-11-29, the user: "more fancy"):** the picture
+  is dimmed around a clear rounded square (one view with a very wide border),
+  four corner brackets breathe around it, and a glass button under it
+  switches the torch (a travelling line of light and the "Got a link
+  instead?" note were removed the same day — the user). A read code closes the
+  brackets, shows a check with a success haptic, and the screen moves on
+  `found.holdMs` later. Tokens `JoinSheet.scanner`. **Not seen on a device.**
 - **Rename and delete (2026-11-21, the user):** a long press on a Moments
   card or the album's ••• opens one menu (`hooks/use-moment-actions.ts`).
   The host opens "Event settings" (1.3.0, see that section; it replaced
@@ -1253,7 +1260,7 @@ guest, outsider and host. **Local only, never seen on a device.**
 - **Advertised** (same day): `GuestbookTeaser` — a book on a small sheet of
   paper (the fan of tiny polaroids could not be seen), the count and a
   chevron — stands under the album's header (both
-  states) and at the top of Your shots. A glass book button in the camera's
+  states). A glass book button in the camera's
   top right was built and removed the same day (the user): the countdown
   there leads to the album, which has the row. The album's bar keeps its
   button. **Not seen on a device.**
@@ -1270,6 +1277,15 @@ guest, outsider and host. **Local only, never seen on a device.**
   pages through the book, a drag down closes (a `Modal` with its own gesture
   root; not `PhotoViewer`, which is for photos). The book's list bleeds `Guestbook.grid.bleed` past
   the column so tilted prints are not cut. **Not seen on a device.**
+- **An author can change their words** (2026-11-29, the user):
+  `edit_guestbook_entry(entry, note)` (migration
+  `20261129020000_guestbook_edit.sql`; author only, not the host; hints
+  `not_found`, `guestbook_off`, `empty`, `note_too_long`), verified locally
+  with SQL, on staging. Only the note — another picture is delete and add
+  again. A pencil in `GuestbookViewer` opens the composer with `entryId`.
+  **Entries are added and edited before, during and after the event**: no
+  door ever asked for the event's state (checked with SQL on an ended event).
+  **Not seen on a device.**
 - **Not built:** the live wall on the website; the guest book in the web
   camera and the App Clip.
 
@@ -1387,6 +1403,39 @@ The screens are **not seen on a device**; a real purchase never ran.
   to 0.93 with rounded corners and a dim (tokens `SheetRecede`). A new sheet
   route must be added to its list. **Not seen on a device** — that the
   system's sheet stays out of the transform in particular.
+- **"Your shots" is merged into the album** (2026-11-29, the user;
+  `(capture)/roll` is deleted — every mention of it above is history). The
+  camera's tile opens `(library)/album/[id]` with `focus=mine`, which scrolls
+  to the guest's first own photo; the countdown opens the same screen at the
+  top. Both pass `from=camera`, and the album's "Camera" then goes back
+  instead of opening a second camera. Marking an own photo for a mission
+  moved with it: `hooks/use-shot-missions.ts`, a "Mission" capsule in the
+  album's viewer before the reveal, a target badge on the tile. Frames still
+  on the phone were already in the album (`loadMyShots`). `Shots` tokens
+  and the `camera.yourPhotos…` strings are partly unused now. **Not seen on
+  a device.**
+- **The camera's top right is the missions, not the countdown** (2026-11-29,
+  the user): a compact glass capsule (target and "1/3") opens the list; with
+  no missions the corner is empty. The time left and the host's "develop
+  now" are in the album's header, reached from the tile. This supersedes the
+  countdown button of 2026-11-16 and "Missions 1/3 under the roll counter".
+  **Not seen on a device.**
+- **Five viewer and mission fixes (2026-11-29, the user), not seen on a
+  device:** an own photo can be marked for a mission, or unmarked, while the
+  event runs in *every* album state — `useShotMissions(id, waiting)`, and a
+  "Mission" capsule in the developed branch too (a live reveal is "developed"
+  while it runs). The queue's `mission` event carries the tag the server took
+  (`tag`), emitted *before* the entry stops owing it, and both mission hooks
+  lay it over their copy — the capsule no longer drops back to open between
+  the queue and the re-read. `PhotoViewer` has `renderCorner` (top right):
+  delete or report stand there, not beside save and share. It closes on a
+  clock (`Viewer.closeMs`) instead of on the spring's finish callback, which
+  kept the viewer over the grid; a photo pinched small
+  (`pinchCloseScale`) or a zoomed one pulled down from its top edge closes
+  too. The armed "Next photo: …" note sits higher (`armedOffset` 70).
+- **The flight is the whole viewfinder shrinking into the tile** (2026-11-29,
+  the user, replacing the small square print mid-frame): `ShotFlight`
+  animates its real size and position, not a scale.
 - **The shot flies at once** (2026-11-29, the user: it was late and "doesn’t
   really move"): the flight used to carry `latestShotThumb()`, which is the
   *previous* photo until the new one is developed. It now carries the capture

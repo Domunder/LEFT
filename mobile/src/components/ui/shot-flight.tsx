@@ -1,11 +1,16 @@
 /**
  * The photo just taken, flying into the "Your shots" tile (1.3.0, step 8).
  *
- * A square print appears in the middle of the viewfinder, rests a moment and
- * settles into the tile left of the shutter (it waits until its picture is
- * decoded, `loadWaitMs` at most, so an empty frame never flies) — so it is plain where the picture
- * went and where to find it. Drawn once per shot, over everything, and it never
- * takes a touch. Not mounted under reduced motion: there the tile cross-fades.
+ * The whole picture, as large as the viewfinder, shrinks down into the tile
+ * left of the shutter (the user, 2026-11-29, replacing a small square print
+ * that appeared mid-frame) — so it is plain where the picture went and where
+ * to find it. It waits until its picture is decoded (`loadWaitMs` at most),
+ * so an empty frame never flies. Drawn once per shot, over everything, and it
+ * never takes a touch. Not mounted under reduced motion: there the tile
+ * cross-fades.
+ *
+ * It changes its real size, not a scale: the viewfinder is tall and the tile
+ * square, and a scaled picture would be squeezed on the way.
  *
  * `from` and `to` are in the coordinates of the parent this is absolutely
  * placed in (the camera's screen, which is the window).
@@ -69,36 +74,26 @@ export function ShotFlight({
     return () => clearTimeout(timer);
   }, [start]);
 
-  const dx = to.x + to.width / 2 - (from.x + from.width / 2);
-  const dy = to.y + to.height / 2 - (from.y + from.height / 2);
-  const endScale = to.width / from.width;
   const startRadius = T.startRadius;
 
   const style = useAnimatedStyle(() => {
-    const scale = 1 + progress.value * (endScale - 1);
-    // The radius is scaled with the view, so it is divided back out.
-    const shown = startRadius + progress.value * (radius - startRadius);
+    const p = progress.value;
     return {
       opacity: opacity.value,
-      borderRadius: shown / scale,
-      transform: [
-        { translateX: progress.value * dx },
-        { translateY: progress.value * dy },
-        { scale },
-      ],
+      left: from.x + p * (to.x - from.x),
+      top: from.y + p * (to.y - from.y),
+      width: from.width + p * (to.width - from.width),
+      height: from.height + p * (to.height - from.height),
+      borderRadius: startRadius + p * (radius - startRadius),
     };
-  }, [dx, dy, endScale, radius, startRadius]);
+  }, [from, to, radius, startRadius]);
 
   return (
     <Animated.View
       pointerEvents="none"
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={[
-        styles.print,
-        { left: from.x, top: from.y, width: from.width, height: from.height },
-        style,
-      ]}>
+      style={[styles.print, style]}>
       <Image
         source={{ uri }}
         style={StyleSheet.absoluteFill}

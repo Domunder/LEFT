@@ -114,6 +114,10 @@ export const album: Translation<typeof source> = {
   guestbookDeleteBody: 'Elle est retirée du livre d’or pour tout le monde.',
   guestbookDeleteFailed: 'Impossible de supprimer l’entrée.',
   guestbookDeleteA11y: 'Supprimer cette entrée',
+  guestbookEditA11y: 'Modifier cette entrée',
+  guestbookEditHeadline: 'Change tes *mots.*',
+  guestbookEditSaving: 'Enregistrement…',
+  guestbookEditFailed: 'Impossible d’enregistrer ton entrée.',
   guestbookReportTitle: 'Signaler cette entrée ?',
   guestbookReportA11y: 'Signaler cette entrée',
 };

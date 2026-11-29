@@ -26,7 +26,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSession } from '@/lib/auth';
 import { getEvent, subscribeToEventStatus, type Event } from '@/lib/events';
 import type { Mission } from '@/lib/missions';
-import { cachedMissions, fetchMissions, withQueuedTags } from '@/lib/my-shots';
+import { applyMissionTag, cachedMissions, fetchMissions, withQueuedTags } from '@/lib/my-shots';
 import { getRollState, type RollState } from '@/lib/photos';
 import { pendingCount, subscribeToQueue, unclaimedCount } from '@/lib/upload-queue';
 
@@ -162,7 +162,9 @@ export function useCameraSession(eventId: string | undefined): CameraSession {
     void (async () => {
       const cached = await cachedMissions(eventId, userId);
       if (cancelled) return;
-      if (cached) setServerMissions(cached);
+      // Only to fill an empty list: a re-read must not put an older copy over
+      // a tag that was just laid on.
+      if (cached) setServerMissions((current) => (current.length > 0 ? current : cached));
       try {
         const fresh = await fetchMissions(eventId, userId);
         if (!cancelled) setServerMissions(fresh);
@@ -190,6 +192,11 @@ export function useCameraSession(eventId: string | undefined): CameraSession {
         read();
       } else if (change.eventId === eventId) {
         if (change.type === 'mission') {
+          // What the server took, at once; the re-read confirms it.
+          const tag = change.tag;
+          if (tag) {
+            setServerMissions((current) => applyMissionTag(current, tag.photoId, tag.missionId));
+          }
           setMissionsVersion((n) => n + 1);
         } else if (change.type === 'claimed') {
           // In the same batch as the count, so the number never flickers up.

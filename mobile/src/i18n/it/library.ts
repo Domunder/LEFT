@@ -37,7 +37,7 @@ export const library: Translation<typeof source> = {
   rowA11y: '{title}. {when}. {photos}, {people}.',
   rowSampleA11y: '{title}. {when}. {photos}, {people}. Sono mostrate immagini di esempio.',
 
-  menuDelete: 'Elimina momento',
+  menuDelete: "Elimina evento",
   menuRemove: 'Rimuovi da Momenti',
   deleteTitle: 'Eliminare “{name}”?',
   deletePhotosForYou: {

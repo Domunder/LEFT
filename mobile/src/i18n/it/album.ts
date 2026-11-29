@@ -112,6 +112,10 @@ export const album: Translation<typeof source> = {
   guestbookDeleteBody: 'Viene tolta dal libro degli ospiti per tutti.',
   guestbookDeleteFailed: 'Impossibile eliminare la voce.',
   guestbookDeleteA11y: 'Elimina questa voce',
+  guestbookEditA11y: 'Modifica questa voce',
+  guestbookEditHeadline: 'Cambia le tue *parole.*',
+  guestbookEditSaving: 'Salvataggio…',
+  guestbookEditFailed: 'Impossibile salvare la tua voce.',
   guestbookReportTitle: 'Segnalare questa voce?',
   guestbookReportA11y: 'Segnala questa voce',
 };

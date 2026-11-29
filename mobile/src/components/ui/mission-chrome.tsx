@@ -41,10 +41,12 @@ type CapsuleProps = {
   done: number;
   total: number;
   onPress: () => void;
+  /** Only the mark and "1/3": the camera's top right corner (2026-11-29). */
+  compact?: boolean;
 };
 
 /** "Missions 1/3" — opens the list. Gives on touch-down like every glass control. */
-export function MissionCapsule({ done, total, onPress }: CapsuleProps) {
+export function MissionCapsule({ done, total, onPress, compact = false }: CapsuleProps) {
   const pressed = useSharedValue(0);
   const animated = useAnimatedStyle(() => ({
     transform: [{ scale: 1 - pressed.value * (1 - GlassTokens.pressScale) }],
@@ -54,7 +56,7 @@ export function MissionCapsule({ done, total, onPress }: CapsuleProps) {
   const color = all ? M.capsule.doneColor : Colors.text;
 
   return (
-    <Animated.View style={[styles.capsuleWrap, animated]}>
+    <Animated.View style={[compact ? null : styles.capsuleWrap, animated]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('missions.capsuleA11y', { done, total })}
@@ -73,7 +75,7 @@ export function MissionCapsule({ done, total, onPress }: CapsuleProps) {
             maxFontSizeMultiplier={M.capsule.maxFontScale}
             numberOfLines={1}
             style={[styles.capsuleText, { color }]}>
-            {t('missions.capsule', { done, total })}
+            {compact ? `${done}/${total}` : t('missions.capsule', { done, total })}
           </Text>
         </Glass>
       </Pressable>

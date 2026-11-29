@@ -155,6 +155,18 @@ export async function addGuestbookEntry(input: {
   }
 }
 
+/**
+ * Its author changes what they wrote (2026-11-29). Only the words: another
+ * picture is "delete and add again". An empty note is allowed on a polaroid.
+ */
+export async function editGuestbookEntry(entryId: string, note: string): Promise<void> {
+  const { error } = await getSupabase().rpc('edit_guestbook_entry', {
+    p_entry_id: entryId,
+    p_note: note.trim(),
+  });
+  if (error) throw error;
+}
+
 /** Its author takes an entry back; the host removes any. The file first, best effort. */
 export async function deleteGuestbookEntry(eventId: string, entry: GuestbookEntry): Promise<void> {
   if (entry.photoUri) {

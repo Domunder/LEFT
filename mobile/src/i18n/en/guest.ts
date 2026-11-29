@@ -59,6 +59,9 @@ export const guest = {
   scanHeadline: 'Scan the host’s *QR code.*',
   scanHint: 'Got a link instead? Just tap it in your messages — it opens LEFT.',
   scanClose: 'Close the scanner',
+  scanTorchOn: 'Turn the light on',
+  scanTorchOff: 'Turn the light off',
+  scanFound: 'Found it',
   miniCounter: { one: '{count} left', other: '{count} left' },
   miniNextPhoto: 'Next photo: {mission}',
   miniA11y: {

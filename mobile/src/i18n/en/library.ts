@@ -44,7 +44,7 @@ export const library = {
   rowSampleA11y: '{title}. {when}. {photos}, {people}. Showing sample pictures.',
 
   // --- rename / delete / remove ---
-  menuDelete: 'Delete moment',
+  menuDelete: "Delete event",
   menuRemove: 'Remove from Moments',
   deleteTitle: 'Delete “{name}”?',
   /** Chosen by the number of photos. */

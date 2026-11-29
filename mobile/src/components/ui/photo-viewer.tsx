@@ -17,6 +17,9 @@
  *  - **Edges rubber-band** — first and last page, zoom limits, a zoomed photo's
  *    borders.
  *  - **Reduced motion** swaps the travel for a cross-fade.
+ *  - **A photo pinched small, or a zoomed one pulled down from its top edge,
+ *    closes too** (2026-11-29), and the viewer leaves on a clock, not when the
+ *    closing spring reports its end.
  *  - A photo taken for a mission carries it as a glass caption above the
  *    actions ("Mission · …"), fading with the rest of the chrome.
  *
@@ -83,8 +86,10 @@ type PhotoViewerProps = {
   onIndexChange?: (index: number) => void;
   /** Called once the closing motion has finished. */
   onClose: () => void;
-  /** Glass controls for the bottom bar — save, share, delete. */
+  /** Glass controls for the bottom bar — save, share, mission. */
   renderActions?: (photo: ViewerPhoto, index: number) => ReactNode;
+  /** One glass control for the top right corner, opposite the close button — delete, report. */
+  renderCorner?: (photo: ViewerPhoto, index: number) => ReactNode;
 };
 
 const DEFAULT_ASPECT = 3 / 4;
@@ -119,6 +124,7 @@ export function PhotoViewer({
   onIndexChange,
   onClose,
   renderActions,
+  renderCorner,
 }: PhotoViewerProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -238,6 +244,8 @@ export function PhotoViewer({
   // --- close --------------------------------------------------------------
 
   const finish = useCallback(() => onClose(), [onClose]);
+  /** Runs once per close; its end takes the viewer away. */
+  const closeClock = useSharedValue(0);
 
   const close = useCallback(
     (velocityX = 0, velocityY = 0) => {
@@ -254,13 +262,13 @@ export function PhotoViewer({
       if (hasTarget.value) {
         moveX.value = withSpring(targetX.value, { ...Springs.settle, velocity: velocityX });
         moveScale.value = withSpring(targetScale.value, Springs.settle);
-        moveY.value = withSpring(
-          targetY.value,
-          { ...Springs.settle, velocity: velocityY },
-          (finished) => {
-            if (finished) scheduleOnRN(finish);
-          }
-        );
+        moveY.value = withSpring(targetY.value, { ...Springs.settle, velocity: velocityY });
+        // A spring reports "finished" long after it looks finished, and until
+        // then the viewer lay over the grid and swallowed its touches — the
+        // photo "stuck" on its tile (2026-11-29, the user).
+        closeClock.value = withTiming(1, { duration: T.closeMs }, (finished) => {
+          if (finished) scheduleOnRN(finish);
+        });
       } else {
         fade.value = withTiming(0, { duration: T.fadeMs }, (finished) => {
           if (finished) scheduleOnRN(finish);
@@ -329,10 +337,29 @@ export function PhotoViewer({
         if (closing.value) return;
 
         if (mode.value === 0) {
-          if (zoom.value > 1.01) {
+          const zoomed = zoom.value > 1.01;
+          // A zoomed photo whose top edge is showing has nowhere to go
+          // downwards: a drag down takes it away, as on an unzoomed one.
+          const atTop = zoomed && zoomY.value >= boundY(zoom.value) - T.topSlack;
+          const pulledDown =
+            atTop &&
+            e.translationY > T.slop &&
+            Math.abs(e.translationY) > Math.abs(e.translationX);
+          if (pulledDown) {
+            mode.value = 2;
+            slopX.value = e.translationX;
+            slopY.value = e.translationY;
+            startX.value = moveX.value;
+            startY.value = moveY.value;
+          } else if (
+            zoomed &&
+            (!atTop || Math.abs(e.translationX) > T.slop || Math.abs(e.translationY) > T.slop)
+          ) {
             mode.value = 3;
             startX.value = zoomX.value - e.translationX;
             startY.value = zoomY.value - e.translationY;
+          } else if (zoomed) {
+            return;
           } else if (Math.abs(e.translationX) > T.slop || Math.abs(e.translationY) > T.slop) {
             const sideways = Math.abs(e.translationX) > Math.abs(e.translationY);
             mode.value =
@@ -456,8 +483,14 @@ export function PhotoViewer({
         zoomX.value = fx - (fx - startX.value) * ratio;
         zoomY.value = fy - (fy - startY.value) * ratio;
       })
-      .onEnd(() => {
+      .onEnd((e) => {
         'worklet';
+        if (closing.value) return;
+        // Pinched small and let go: back to its tile.
+        if (startZoom.value * e.scale < T.pinchCloseScale) {
+          close();
+          return;
+        }
         const settled = clamp(zoom.value, 1, T.maxZoom);
         const bx = boundX(settled);
         const by = boundY(settled);
@@ -562,8 +595,8 @@ export function PhotoViewer({
           ) : null}
         </Glass>
 
-        {/* Balances the close button so the counter stays centred. */}
-        <View style={styles.spacer} />
+        {/* As wide as the close button, so the counter stays centred. */}
+        <View style={styles.spacer}>{photo && renderCorner ? renderCorner(photo, index) : null}</View>
       </Animated.View>
 
       {photo && (renderActions || photo.mission) ? (

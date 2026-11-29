@@ -112,6 +112,10 @@ export const album: Translation<typeof source> = {
   guestbookDeleteBody: 'Se quita del libro de firmas para todos.',
   guestbookDeleteFailed: 'No se pudo eliminar la entrada.',
   guestbookDeleteA11y: 'Eliminar esta entrada',
+  guestbookEditA11y: 'Editar esta entrada',
+  guestbookEditHeadline: 'Cambia tus *palabras.*',
+  guestbookEditSaving: 'Guardando…',
+  guestbookEditFailed: 'No se pudo guardar tu entrada.',
   guestbookReportTitle: '¿Denunciar esta entrada?',
   guestbookReportA11y: 'Denunciar esta entrada',
 };
