@@ -72,6 +72,7 @@ import { drain, enqueue, onQueue, pending, setQueuedMission, startQueue, type Sh
 type View =
   | 'loading'
   | 'get-app'
+  | 'clip'
   | 'join'
   | 'intro'
   | 'waiting'
@@ -194,7 +195,17 @@ export async function start() {
   setUpWaiting();
   setUpGuestbook();
 
-  if (state.code === DEMO_CODE) return openDemo();
+  if (state.code === DEMO_CODE) {
+    // On an iPhone in Safari the App Clip's card is the demo (the user,
+    // 2026-11-29: "the web camera shouldn't be shown"): this page only waits
+    // behind the card. The browser camera stays one quiet tap away for when
+    // the card does not come (an older iOS, the clip switched off).
+    if (!isTry && clipCanOpen()) {
+      document.getElementById('clip-browser')?.addEventListener('click', () => void openDemo(), { once: true });
+      return show('clip');
+    }
+    return openDemo();
+  }
 
   try {
     const userId = await currentUserId();
@@ -217,6 +228,16 @@ export async function start() {
 // ---------------------------------------------------------------------------
 // The demo — `/j/TRYLEFT`
 // ---------------------------------------------------------------------------
+
+/**
+ * Safari on an iPhone: the only browser that shows the App Clip's card (the
+ * `apple-itunes-app` meta tag). Chrome, Firefox and the in-app browsers of
+ * Instagram, Facebook or Google do not, so they get the web camera.
+ */
+function clipCanOpen(): boolean {
+  const ua = navigator.userAgent;
+  return /iPhone/.test(ua) && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|Instagram|FBAN|FBAV|Line\/|TikTok|musical_ly/.test(ua);
+}
 
 /** The demo this browser last started (an event id): running, or developed and now an album. */
 const DEMO_KEY = 'left:web:demo';

@@ -42,6 +42,7 @@
 
 .shoot[data-view='loading'] [data-screen='loading'],
 .shoot[data-view='get-app'] [data-screen='get-app'],
+.shoot[data-view='clip'] [data-screen='clip'],
 .shoot[data-view='join'] [data-screen='join'],
 .shoot[data-view='intro'] [data-screen='intro'],
 .shoot[data-view='waiting'] [data-screen='waiting'],
