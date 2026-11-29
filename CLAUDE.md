@@ -1836,7 +1836,8 @@ The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
   against it. Components read the language from the URL (`langOf`). The
   page bodies live in `web/src/views/`; `src/pages/{lang}/*.astro` are
   three-line wrappers. Translated pages carry `hreflang` (x-default English);
-  the footer has a language switcher. No automatic redirect.
+  the header has a language picker (globe and code, `.lang`) and the footer
+  a switcher. No automatic redirect.
 - **Not translated on purpose:** the phone mockups' in-app text
   (`Phone.astro`), the testimonials (real people's own words). Prices stay
   US dollars, written the language's way ("14,99 $").
