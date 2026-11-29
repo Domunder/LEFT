@@ -775,7 +775,9 @@ final class ClipModel: ObservableObject {
         if let path = row.storagePath { full = signed[path] }
         items.append(AlbumItem(
           shot: ShotItem(id: row.id, takenAt: parseTimestamp(row.takenAt) ?? .distantPast,
-                         thumb: thumb ?? full, full: full ?? thumb, queued: false),
+                         thumb: thumb ?? full, full: full ?? thumb, queued: false,
+                         blurhash: row.blurhash,
+                         portrait: (row.height ?? 4) >= (row.width ?? 3)),
           userId: row.userId, author: author
         ))
       }
@@ -987,4 +989,7 @@ struct ShotItem: Identifiable, Equatable {
   let thumb: URL?
   let full: URL?
   let queued: Bool
+  /// An uploaded photo's smudge, drawn until its thumbnail is there.
+  var blurhash: String? = nil
+  var portrait = true
 }

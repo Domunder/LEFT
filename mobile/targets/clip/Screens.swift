@@ -1008,7 +1008,9 @@ private struct AlbumView: View {
     Button { open = item } label: {
       GalleryTokens.tileBg
         .aspectRatio(GalleryTokens.tileAspect, contentMode: .fit)
-        .overlay { GalleryThumb(url: item.shot.thumb) }
+        .overlay {
+          GalleryThumb(url: item.shot.thumb, blurhash: item.shot.blurhash, portrait: item.shot.portrait)
+        }
         .overlay(alignment: .bottom) { TileCaption(name: item.author) }
         .clipShape(RoundedRectangle(cornerRadius: GalleryTokens.tileRadius, style: .continuous))
     }
@@ -1264,16 +1266,29 @@ private struct TheirTile: View {
 /// A photo on a tile of the gallery or the album: a file while it is queued,
 /// a signed URL once uploaded, decoded small. Loaded once into state (the gallery redraws every
 /// second for its countdowns) and kept in a small cache across tiles.
+/// A tile's picture. With a blurhash (the developed album, 2026-11-29, as in
+/// the app) the tile opens as a soft smudge of its own colours and the
+/// thumbnail fades in over it, instead of an empty tile that pops.
 private struct GalleryThumb: View {
   let url: URL?
+  var blurhash: String? = nil
+  var portrait = true
   @State private var image: UIImage?
 
   var body: some View {
     ZStack {
+      if let blurhash, image == nil, let smudge = BlurhashCache.image(blurhash, portrait: portrait) {
+        Image(uiImage: smudge)
+          .resizable()
+          .interpolation(.medium)
+          .scaledToFill()
+          .transition(.opacity)
+      }
       if let image {
         Image(uiImage: image)
           .resizable()
           .scaledToFill()
+          .transition(.opacity)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1283,7 +1298,12 @@ private struct GalleryThumb: View {
       if let hit = ThumbCache.images[url] { image = hit; return }
       guard let loaded = await PhotoLoader.thumbnail(url, maxPixel: GalleryTokens.thumbPixels) else { return }
       ThumbCache.store(loaded, for: url)
-      image = loaded
+      // Over a smudge it develops; without one it simply appears, as before.
+      if blurhash != nil {
+        withAnimation(.easeOut(duration: GalleryTokens.thumbFade)) { image = loaded }
+      } else {
+        image = loaded
+      }
     }
   }
 }

@@ -119,6 +119,10 @@ struct PolaroidView: View {
   var fog: Double = 0
   /// The note is still a placeholder: written fainter.
   var faint = false
+  /// Written on in place (the composer; the app's `writable`, 2026-11-29):
+  /// the bottom edge is a text field in the same hand.
+  var writing: Binding<String>?
+  var focus: FocusState<Bool>.Binding?
 
   var body: some View {
     let border = (width * GuestbookTokens.frame).rounded()
@@ -187,7 +191,9 @@ struct PolaroidView: View {
     let text = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     let authorSize = max(GuestbookTokens.authorMin, width * GuestbookTokens.authorSize)
     return VStack(spacing: 0) {
-      if !text.isEmpty {
+      if let writing {
+        handField(writing, size: size)
+      } else if !text.isEmpty {
         Text(text)
           .font(Fonts.hand(size))
           .foregroundStyle(faint ? GuestbookTokens.inkSoft : GuestbookTokens.ink)
@@ -203,6 +209,27 @@ struct PolaroidView: View {
         .foregroundStyle(GuestbookTokens.inkSoft)
         .lineLimit(1)
         .padding(.horizontal, authorSize * GuestbookTokens.inkOverhang)
+    }
+  }
+
+  /// The note typed straight onto the paper: no box, the ink's colour.
+  @ViewBuilder private func handField(_ text: Binding<String>, size: CGFloat) -> some View {
+    let field = TextField(
+      "", text: text,
+      prompt: Text("Tap to write…").foregroundColor(GuestbookTokens.inkSoft),
+      axis: .vertical
+    )
+    .font(Fonts.hand(size))
+    .foregroundStyle(GuestbookTokens.ink)
+    .tint(GuestbookTokens.ink)
+    .multilineTextAlignment(.center)
+    .lineLimit(1...6)
+    .padding(.horizontal, size * GuestbookTokens.inkOverhang)
+    .accessibilityLabel("A few words")
+    if let focus {
+      field.focused(focus)
+    } else {
+      field
     }
   }
 }
@@ -659,7 +686,6 @@ struct GuestbookComposer: View {
           headline
           printer(width: printWidth)
             .padding(.vertical, GuestbookTokens.composeGap)
-          field
           counter
           if let error {
             Text(error)
@@ -681,6 +707,11 @@ struct GuestbookComposer: View {
     .modifier(EdgeSwipeBack(slideOut: true, enabled: !busy) { dismiss() })
     .presentationBackground(.clear)
     .onAppear(perform: arrive)
+    .onChange(of: note) { _, value in
+      if value.count > GuestbookTokens.noteMax {
+        note = String(value.prefix(GuestbookTokens.noteMax))
+      }
+    }
   }
 
   private var header: some View {
@@ -714,7 +745,7 @@ struct GuestbookComposer: View {
       .font(Fonts.body(12))
       .monospacedDigit()
       .foregroundStyle(Theme.textMuted)
-      .frame(maxWidth: .infinity, alignment: .trailing)
+      .frame(maxWidth: .infinity, alignment: .center)
       .padding(.top, GuestbookTokens.countTop)
       .accessibilityLabel("\(note.count) of \(GuestbookTokens.noteMax) characters")
   }
@@ -725,7 +756,6 @@ struct GuestbookComposer: View {
     let travel = (width * GuestbookTokens.printAspect).rounded() + GuestbookTokens.slotHeight
     let lands = out || reduceMotion
     let visible = out || !reduceMotion
-    let words = trimmed
     return VStack(spacing: 0) {
       Capsule()
         .fill(GuestbookTokens.slotColor)
@@ -734,11 +764,15 @@ struct GuestbookComposer: View {
         .zIndex(1)
 
       PolaroidView(
-        note: words.isEmpty ? "Write something…" : words,
+        note: nil,
         author: author, hasPhoto: hasPhoto,
         photo: draft.editing?.photo, image: draft.picture?.image, width: width,
-        fog: fog, faint: words.isEmpty
+        fog: fog, writing: $note, focus: $focused
       )
+      .disabled(busy)
+      // A tap anywhere on the print puts the cursor on its bottom edge.
+      .contentShape(Rectangle())
+      .onTapGesture { focused = true }
       .rotationEffect(.degrees(lands ? GuestbookTokens.composeTilt : 0))
       .offset(y: lands ? GuestbookTokens.drop : -travel)
       .opacity(visible ? 1 : 0)
@@ -750,29 +784,7 @@ struct GuestbookComposer: View {
       .padding(.top, -GuestbookTokens.slotHeight / 2)
     }
     .frame(maxWidth: .infinity)
-    .accessibilityHidden(true)
-  }
-
-  private var field: some View {
-    TextField("", text: $note, prompt: Text("Write something…").foregroundColor(Theme.textGhost), axis: .vertical)
-      .lineLimit(2...5)
-      .font(Fonts.body(17))
-      .foregroundStyle(Theme.text)
-      .tint(Theme.text)
-      .focused($focused)
-      .disabled(busy)
-      .padding(GuestbookTokens.fieldPadding)
-      .frame(minHeight: GuestbookTokens.fieldMinHeight, alignment: .topLeading)
-      .background(
-        Theme.field,
-        in: RoundedRectangle(cornerRadius: GuestbookTokens.fieldRadius, style: .continuous)
-      )
-      .onChange(of: note) { _, value in
-        if value.count > GuestbookTokens.noteMax {
-          note = String(value.prefix(GuestbookTokens.noteMax))
-        }
-      }
-      .accessibilityLabel("A few words")
+    // Not hidden: the note is typed on the print.
   }
 
   /// The print comes out; a new polaroid's picture then clears.
@@ -828,8 +840,9 @@ struct GuestbookComposer: View {
 /// - A swipe in from the left edge slides the viewer away (`EdgeSwipeBack`).
 /// - A tap beside the print closes too.
 ///
-/// Under the print: the pencil (one's own), the bin (the author or the host),
-/// "2 / 7" and ✕. An overlay inside `GuestbookScreen`, not a cover, so the
+/// At the top: ✕ left, "2 / 7", the bin right in red (the author or the
+/// host) — as on a photo (2026-11-29, the app's order). Under the print: the
+/// pencil, on one's own entry. An overlay inside `GuestbookScreen`, not a cover, so the
 /// book is really behind it; it fades itself in and out.
 struct GuestbookViewer: View {
   let onClose: () -> Void
@@ -1005,6 +1018,28 @@ struct GuestbookViewer: View {
 
   private var chrome: some View {
     VStack(spacing: 12) {
+      HStack {
+        GlassButton(icon: "xmark", label: "Close") { close() }
+        Spacer(minLength: 0)
+        Text("\(index + 1) / \(max(1, entries.count))")
+          .font(Fonts.body(GuestbookTokens.detailCountFont))
+          .monospacedDigit()
+          .foregroundStyle(Theme.textMuted)
+          .frame(minWidth: GuestbookTokens.detailCountWidth)
+          .accessibilityLabel("Entry \(index + 1) of \(max(1, entries.count))")
+        Spacer(minLength: 0)
+        if let entry, entry.mine || model.isHost {
+          GlassButton(icon: "trash", tint: Theme.destructive, label: "Delete this entry") {
+            error = nil
+            confirmDelete = true
+          }
+        } else {
+          Color.clear.frame(width: ButtonTokens.glassSize, height: ButtonTokens.glassSize)
+        }
+      }
+      .padding(.horizontal, GuestbookTokens.detailTopSide)
+      .padding(.top, GuestbookTokens.detailTopInset)
+      .disabled(busy)
       Spacer(minLength: 0)
       if let error {
         Text(error)
@@ -1013,35 +1048,16 @@ struct GuestbookViewer: View {
           .multilineTextAlignment(.center)
           .padding(.horizontal, Theme.gutter)
       }
-      HStack(spacing: GuestbookTokens.detailActionGap) {
-        if let entry { actions(entry) }
-        Text("\(index + 1) / \(max(1, entries.count))")
-          .font(Fonts.body(GuestbookTokens.detailCountFont))
-          .monospacedDigit()
-          .foregroundStyle(Theme.textMuted)
-          .frame(minWidth: GuestbookTokens.detailCountWidth)
-          .accessibilityLabel("Entry \(index + 1) of \(max(1, entries.count))")
-        GlassButton(icon: "xmark", label: "Close") { close() }
+      if let entry, entry.mine, model.hasGuestbook {
+        GlassButton(icon: "pencil", label: "Edit this entry") {
+          error = nil
+          onEdit(entry)
+        }
+        .disabled(busy)
+        .padding(.bottom, GuestbookTokens.detailActionsBottom)
       }
-      .disabled(busy)
-      .padding(.bottom, GuestbookTokens.detailActionsBottom)
     }
     .frame(maxWidth: .infinity)
-  }
-
-  @ViewBuilder private func actions(_ entry: GuestbookEntry) -> some View {
-    if entry.mine, model.hasGuestbook {
-      GlassButton(icon: "pencil", label: "Edit this entry") {
-        error = nil
-        onEdit(entry)
-      }
-    }
-    if entry.mine || model.isHost {
-      GlassButton(icon: "trash", label: "Delete this entry") {
-        error = nil
-        confirmDelete = true
-      }
-    }
   }
 
   private func label(for entry: GuestbookEntry) -> String {

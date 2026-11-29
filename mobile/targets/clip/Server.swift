@@ -290,9 +290,11 @@ struct AlbumPhoto: Decodable {
   let width: Int?
   let height: Int?
   let takenAt: String
+  /// The thumbnail's smudge, sent at upload: the tile's first picture.
+  let blurhash: String?
 
   enum CodingKeys: String, CodingKey {
-    case id, width, height
+    case id, width, height, blurhash
     case userId = "user_id"
     case storagePath = "storage_path"
     case thumbPath = "thumb_path"
@@ -658,7 +660,7 @@ actor Server {
   func albumPhotos(eventId: String) async throws -> [AlbumPhoto] {
     let data = try await send(
       "rest/v1/photos?event_id=eq.\(eventId)&status=eq.uploaded" +
-        "&select=id,user_id,storage_path,thumb_path,width,height,taken_at&order=taken_at"
+        "&select=id,user_id,storage_path,thumb_path,width,height,taken_at,blurhash&order=taken_at"
     )
     return try JSONDecoder().decode([AlbumPhoto].self, from: data)
   }

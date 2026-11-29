@@ -941,6 +941,17 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
   strip takes the taps on the left 16 pt of the left tile column**. Photos
   already shared one `PhotoViewer`. Likeliest compile errors:
   `GuestbookViewer.pullGesture`, `HeroActions`, `PillButtonStyle`.
+- **The app's guest book and album changes of 2026-11-29, in the clip
+  (the user), written on Windows, never compiled:** the entry viewer has ✕
+  top left, "2 / 7" between, the bin top right in `Theme.destructive`, the
+  pencil alone at the bottom; the composer has no text field — the print's
+  bottom edge is one (`PolaroidView`'s `writing` / `focus`, "Tap to
+  write…"), a tap on the print focuses it, the counter is centred; the
+  developed album's tiles start as their blurhash (`AlbumPhoto.blurhash`,
+  selected from `photos` — the column is on staging and production) and the
+  thumbnail fades in over it (`GalleryTokens.thumbFade`). Likeliest compile
+  errors: `PolaroidView.handField`'s conditional `.focused`, the
+  `GalleryThumb` condition list.
 - **Swift sources must be saved as UTF-8.** `LEFTClipActivity.swift` was once
   saved through a Windows codepage and showed "itâ€™s" on the Lock Screen.
 - **Live Activity (2026-11-18, the user: "stay in the notifications so I can

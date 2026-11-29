@@ -11,6 +11,8 @@ enum Theme {
   static let textDim = text.opacity(0.42)
   static let textFaint = text.opacity(0.32)
   static let textGhost = text.opacity(0.22)
+  /// The app's `Colors.destructive`: delete, nothing else.
+  static let destructive = Color(red: 1, green: 120 / 255, blue: 110 / 255).opacity(0.85)
   static let onLight = Color(hex: 0x0B0B0C)
   static let hairline = Color.white.opacity(0.1)
   static let hairlineStrong = Color.white.opacity(0.14)
@@ -244,6 +246,8 @@ enum GalleryTokens {
   /// (an album can hold hundreds), and this many stay in memory.
   static let thumbPixels = 400
   static let thumbCacheLimit = 150
+  /// Smudge -> thumbnail in the developed album (the app's `PhotoTile.fadeMs`).
+  static let thumbFade: Double = 0.32
 }
 
 /// The header of the gallery and the album — the app's `AlbumHero` and
@@ -466,6 +470,9 @@ enum GuestbookTokens {
   static let detailActionsBottom: CGFloat = 20
   static let detailCountWidth: CGFloat = 56
   static let detailCountFont: CGFloat = 12
+  /// ✕, "2 / 7" and the bin at the top, under the safe area (the app's `topInset`, `topSide`).
+  static let detailTopInset: CGFloat = 8
+  static let detailTopSide: CGFloat = 16
   /// A drag down wakes after this, and gives way to a sideways one.
   static let detailDragSlop: CGFloat = 14
   /// Released past this distance, or with a flick projected this far, the print leaves.
