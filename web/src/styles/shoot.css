@@ -61,6 +61,98 @@
   display: none;
 }
 
+/* The demo in iPhone Safari: an arrow to the banner's "Open", top right. */
+.shoot .clip-wait {
+  grid-template-rows: auto 1fr auto;
+  padding-top: 4px;
+}
+
+.clip-arrow {
+  justify-self: end;
+  width: min(50vw, 220px);
+  /* The tip lands over the banner's "Open", about 87% across. */
+  margin-right: 3vw;
+  overflow: visible;
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 14px rgba(240, 180, 120, 0.35));
+}
+
+.clip-arrow-line,
+.clip-arrow-head {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clip-arrow {
+    animation: clip-nudge 1.6s ease-in-out 1.4s infinite;
+  }
+  .clip-arrow-line {
+    animation: clip-draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) 0.2s both;
+  }
+  .clip-arrow-head {
+    animation: clip-draw 0.35s ease-out 1s both;
+  }
+}
+
+@keyframes clip-draw {
+  from {
+    stroke-dashoffset: 400;
+  }
+}
+
+/* A small push towards the button, again and again. */
+@keyframes clip-nudge {
+  50% {
+    transform: translate(5px, -6px);
+  }
+}
+
+.clip-words {
+  align-self: start;
+  display: grid;
+  gap: 14px;
+  margin-top: 6px;
+  max-width: 21em;
+}
+
+.clip-hand {
+  font-family: 'Caveat', 'Bradley Hand', cursive;
+  font-weight: 500;
+  font-size: clamp(2.8rem, 13vw, 4rem);
+  line-height: 0.95;
+  transform: rotate(-4deg);
+  transform-origin: 0 50%;
+}
+
+.clip-hand b {
+  font-weight: 500;
+  color: var(--amber);
+}
+
+.clip-sub {
+  color: var(--ink-70);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.clip-fine {
+  justify-self: center;
+  text-align: center;
+  color: var(--ink-30);
+  font-size: 0.78rem;
+}
+
+.clip-fine .inline-link,
+.clip-fine a {
+  color: var(--ink-55);
+  font-size: inherit;
+}
+
 .screen-center {
   align-content: center;
   justify-items: center;
