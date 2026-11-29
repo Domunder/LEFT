@@ -71,6 +71,22 @@ final class ClipModel: ObservableObject {
   @Published private(set) var ending = false
   @Published var endError: String?
 
+  /// 11's invitation (`invite_preview()`, 1.3.0): nil when the server has
+  /// none to give, which leaves 11 the plain screen it was.
+  @Published private(set) var invite: InvitePreview?
+  /// False until 11 has asked once, so the plain screen does not flash first.
+  @Published private(set) var inviteLoaded = false
+
+  /// The guest book (1.3.0): every finished entry, newest first.
+  @Published private(set) var guestbook: [GuestbookEntry] = []
+  /// False until the book was read once for this moment.
+  @Published private(set) var guestbookLoaded = false
+  /// One polaroid and one note per guest: what this guest may still add.
+  @Published private(set) var canAddPolaroid = false
+  @Published private(set) var canAddNote = false
+  /// The event `guestbook` belongs to.
+  private var guestbookEventId: String?
+
   /// The server's last answer, kept for when it cannot be asked (no signal).
   private var serverMissions: [Mission] = []
   /// Storage path → signed URL, so a frame is signed once.
@@ -204,6 +220,11 @@ final class ClipModel: ObservableObject {
   }
 
   private func enter(code: String) async {
+    if self.code != code {
+      // Another invite: its invitation is asked for on 11.
+      invite = nil
+      inviteLoaded = false
+    }
     self.code = code
     guard ClipConfig.isConfigured else {
       phase = .failed(messageFor(ClipError.notConfigured))
@@ -321,6 +342,24 @@ final class ClipModel: ObservableObject {
     namesLoaded = false
   }
 
+  /// 11's invitation: the event image, who invites, the name and the facts.
+  /// Needs a signed-in guest, like the names. Any failure — a server from
+  /// before 1.3.0, no signal — leaves `invite` nil and 11 as it always was.
+  func loadInvite() async {
+    guard let code, code != ClipConfig.demoCode else {
+      inviteLoaded = true
+      return
+    }
+    if invite == nil {
+      if (try? await Server.shared.ensureGuest()) != nil {
+        let fresh = await Server.shared.invitePreview(code: code)
+        // Another link may have arrived while the server answered.
+        if self.code == code { invite = fresh }
+      }
+    }
+    inviteLoaded = true
+  }
+
   /// 11's names, asked again every few seconds so a name someone else takes
   /// disappears; 12 asks too, for its link. Needs a signed-in guest, so the
   /// anonymous sign-in happens here rather than on Continue — as on the web camera.
@@ -388,6 +427,7 @@ final class ClipModel: ObservableObject {
     Task {
       await loadMissions()
       await loadShots()
+      await loadGuestbook()
     }
   }
 
@@ -456,13 +496,15 @@ final class ClipModel: ObservableObject {
       phase = .camera(fresh)
     case .developing:
       phase = .developing(fresh)
-      // The gallery fills in as the group shoots; the album as late uploads land.
-      if fresh.isDeveloped() {
+      // The gallery fills in as the group shoots; the album as late uploads
+      // land — and, with a live reveal, as the group shoots.
+      if fresh.isRevealed() {
         await loadAlbum()
       } else {
         await loadShots()
         await loadGallery()
       }
+      await loadGuestbook()
     default:
       break
     }
@@ -534,9 +576,9 @@ final class ClipModel: ObservableObject {
       await recount(event)
       if reason == "event_closed" { await refresh() }
       await loadShots()
-      // A frame that was still uploading when the film was developed is in
+      // A frame that was still uploading when the photos were revealed is in
       // the album now.
-      if self.event?.isDeveloped() == true { await loadAlbum() }
+      if self.event?.isRevealed() == true { await loadAlbum() }
     }
   }
 
@@ -651,7 +693,10 @@ final class ClipModel: ObservableObject {
   /// still in the queue keep uploading — the server takes claims and uploads
   /// after the developing — and the album reloads as each one lands.
   func developNow() {
-    guard case let .developing(event) = phase, isHost, !ending, !event.isDeveloped() else { return }
+    // Also after the end, while a delayed reveal is still to come: "Develop
+    // now" means now in every mode (`end_event()` sets the delay to 0).
+    guard case let .developing(event) = phase, isHost, !ending else { return }
+    guard !event.isDeveloped() || !event.isRevealed() else { return }
     ending = true
     endError = nil
     Task {
@@ -687,12 +732,13 @@ final class ClipModel: ObservableObject {
     Task { await loadAlbum() }
   }
 
-  /// Every uploaded photo of the developed moment (RLS opens them all to a
-  /// member after the reveal), the roster's names, and signed URLs for the
-  /// paths exactly as the rows give them. The guest's own frames still in the
-  /// queue are in it too, from their files. A failed reload keeps what is shown.
+  /// Every uploaded photo of the revealed moment (RLS opens them all to a
+  /// member after the reveal — with a live reveal, from the start), the
+  /// roster's names, and signed URLs for the paths exactly as the rows give
+  /// them. The guest's own frames still in the queue are in it too, from
+  /// their files. A failed reload keeps what is shown.
   func loadAlbum() async {
-    guard let event, event.isDeveloped() else { return }
+    guard let event, event.isRevealed() else { return }
     if albumEventId != event.id {
       // Another moment's album has nothing to say here.
       albumEventId = event.id
@@ -752,6 +798,103 @@ final class ClipModel: ObservableObject {
     }
   }
 
+  // MARK: The guest book — `mobile/src/lib/guestbook.ts`
+
+  /// The book is offered: the host left it on, and the server has one.
+  var hasGuestbook: Bool { event?.guestbook == true }
+
+  /// Every finished entry, newest first, with the roster's names and signed
+  /// URLs for the pictures; and what this guest may still add (counted over
+  /// all their rows, a pending one included, as the server does). Offline, or
+  /// on a server without the table, the book stays as it was.
+  func loadGuestbook() async {
+    guard let event, event.guestbook else { return }
+    if guestbookEventId != event.id {
+      guestbookEventId = event.id
+      guestbook = []
+      guestbookLoaded = false
+      canAddPolaroid = false
+      canAddNote = false
+    }
+    guard let rows = try? await Server.shared.guestbookEntries(eventId: event.id) else { return }
+    if let names = try? await Server.shared.roster(eventId: event.id) { rosterNames = names }
+    let me = await Server.shared.userId
+    var paths: [String] = []
+    for row in rows where row.status == "ready" && row.hasPhoto {
+      paths.append(Server.guestbookPath(eventId: event.id, entryId: row.id))
+    }
+    await sign(paths)
+    // The phase may have moved on while the server answered.
+    guard self.event?.id == event.id else { return }
+
+    var entries: [GuestbookEntry] = []
+    var ownPolaroid = false
+    var ownNote = false
+    for row in rows {
+      let mine = me != nil && row.userId == me
+      if mine {
+        if row.hasPhoto { ownPolaroid = true } else { ownNote = true }
+      }
+      guard row.status == "ready" else { continue }
+      var photo: URL?
+      if row.hasPhoto { photo = signed[Server.guestbookPath(eventId: event.id, entryId: row.id)] }
+      entries.append(GuestbookEntry(
+        id: row.id, userId: row.userId,
+        author: rosterNames[row.userId] ?? "A guest",
+        note: row.note, hasPhoto: row.hasPhoto, photo: photo,
+        createdAt: parseTimestamp(row.createdAt) ?? .distantPast,
+        mine: mine
+      ))
+    }
+    if entries != guestbook { guestbook = entries }
+    canAddPolaroid = !ownPolaroid
+    canAddNote = !ownNote
+    guestbookLoaded = true
+  }
+
+  /// Add an entry: a note, a picture, or both. With a picture the entry only
+  /// shows once its file is in the bucket; if that fails the entry is taken
+  /// back, so a failed attempt does not use up the guest's one polaroid.
+  func addGuestbookEntry(note: String, jpeg: Data?, width: Int, height: Int) async throws {
+    guard let event else { throw ClipError.notConfigured }
+    let id = UUID().uuidString.lowercased()
+    let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+    try await Server.shared.addGuestbookEntry(
+      eventId: event.id, entryId: id,
+      note: trimmed.isEmpty ? nil : trimmed,
+      hasPhoto: jpeg != nil
+    )
+    if let jpeg {
+      do {
+        try await Server.shared.upload(path: Server.guestbookPath(eventId: event.id, entryId: id), jpeg: jpeg)
+        try await Server.shared.markGuestbookUploaded(entryId: id, width: width, height: height)
+      } catch {
+        try? await Server.shared.deleteGuestbookEntry(entryId: id)
+        throw error
+      }
+    }
+    await loadGuestbook()
+  }
+
+  /// The author changes the words of their entry.
+  func editGuestbookEntry(id: String, note: String) async throws {
+    let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+    try await Server.shared.editGuestbookEntry(entryId: id, note: trimmed.isEmpty ? nil : trimmed)
+    await loadGuestbook()
+  }
+
+  /// The author takes an entry back; the host removes any. The picture goes
+  /// first, best effort — one left behind goes with the event.
+  func deleteGuestbookEntry(_ entry: GuestbookEntry) async throws {
+    guard let event else { throw ClipError.notConfigured }
+    if entry.hasPhoto {
+      try? await Server.shared.removeFile(path: Server.guestbookPath(eventId: event.id, entryId: entry.id))
+    }
+    try await Server.shared.deleteGuestbookEntry(entryId: entry.id)
+    guestbook.removeAll { $0.id == entry.id }
+    await loadGuestbook()
+  }
+
   // MARK: The gallery before the reveal
 
   /// Every photo of the event so far: the guest's own (sharp, from `shots`)
@@ -770,7 +913,7 @@ final class ClipModel: ObservableObject {
   /// `event_gallery()` and the roster's names. Offline, or on a server
   /// without the function yet, the gallery stays as it was.
   func loadGallery() async {
-    guard let event, !event.isDeveloped(), let userId = await Server.shared.userId else { return }
+    guard let event, !event.isRevealed(), let userId = await Server.shared.userId else { return }
     guard let rows = try? await Server.shared.eventGallery(eventId: event.id) else { return }
     if let names = try? await Server.shared.roster(eventId: event.id) { rosterNames = names }
     // The phase may have moved on while the server answered.
@@ -788,6 +931,19 @@ final class ClipModel: ObservableObject {
     }
     if tiles != theirTiles { theirTiles = tiles }
   }
+}
+
+/// One entry of the guest book: a polaroid (with or without words on it) or
+/// a note. `photo` is a signed URL; nil for a note, or while it is not signed.
+struct GuestbookEntry: Identifiable, Equatable {
+  let id: String
+  let userId: String
+  let author: String
+  let note: String?
+  let hasPhoto: Bool
+  let photo: URL?
+  let createdAt: Date
+  let mine: Bool
 }
 
 /// One tile of the gallery before the reveal.

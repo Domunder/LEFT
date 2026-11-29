@@ -16,9 +16,14 @@ import UIKit
 */
 struct YourShotsSheet: View {
   let event: EventInfo
+  /// The countdown top right (1.3.0, when it left the camera's header): the
+  /// owner closes this screen and shows the moment — the gallery before the
+  /// reveal, the album of a live reveal, the host's "Develop now".
+  var onOpenMoment: (() -> Void)?
   @EnvironmentObject private var model: ClipModel
   @Environment(\.dismiss) private var dismiss
   @State private var open: ShotItem?
+  @State private var showBook = false
   @Namespace private var zoom
 
   private let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: 3)
@@ -27,29 +32,57 @@ struct YourShotsSheet: View {
     let count = model.shots.count
     VStack(alignment: .leading, spacing: 0) {
       // The app's `(capture)/roll`: back to the camera, "Your photos.", a contact sheet.
-      Button { dismiss() } label: {
-        Image(systemName: "chevron.left")
-          .font(.system(size: 16, weight: .medium))
-          .foregroundStyle(Theme.text)
-          .frame(width: 44, height: 44)
-          .background(Theme.field, in: Circle())
-          .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+      HStack {
+        Button { dismiss() } label: {
+          Image(systemName: "chevron.left")
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(Theme.text)
+            .frame(width: 44, height: 44)
+            .background(Theme.field, in: Circle())
+            .overlay(Circle().stroke(Theme.hairline, lineWidth: 1))
+        }
+        .buttonStyle(PressScaleStyle())
+        .accessibilityLabel("Back to the camera")
+
+        Spacer(minLength: 0)
+
+        // The time left, and the way to everyone's photos.
+        if let onOpenMoment {
+          Button(action: onOpenMoment) {
+            HStack(spacing: 4) {
+              Countdown(endsAt: event.endsAt)
+              Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .background(Theme.field, in: Capsule())
+            .overlay(Capsule().stroke(Theme.hairline, lineWidth: 1))
+            .contentShape(Capsule())
+          }
+          .buttonStyle(PressScaleStyle())
+          .accessibilityLabel("See how the event is doing")
+        }
       }
-      .buttonStyle(PressScaleStyle())
-      .accessibilityLabel("Back to the camera")
       .padding(.horizontal, Theme.gutter)
       .padding(.top, 16)
 
       VStack(alignment: .leading, spacing: 6) {
         Headline(plain: "Your ", emphasis: "photos.", size: 34)
-        Text(count == 0
-          ? "Only you can see these until the film is developed."
-          : "\(count) so far. Only you can see these until the film is developed.")
+        Text(lede(count))
           .font(Fonts.body(14))
           .foregroundStyle(Theme.textMuted)
       }
       .padding(.horizontal, Theme.gutter)
       .padding(.vertical, 20)
+
+      // The guest book, advertised here too, as in the app.
+      if model.hasGuestbook {
+        GuestbookTeaser { showBook = true }
+          .padding(.horizontal, GuestbookTokens.teaserMarginX)
+          .padding(.bottom, GuestbookTokens.teaserShotsBottom)
+      }
 
       if model.shots.isEmpty {
         Text("Nothing yet. Your photos show up here as you take them.")
@@ -93,11 +126,27 @@ struct YourShotsSheet: View {
     // through behind the sliding page (2026-11-19, the user).
     .modifier(EdgeSwipeBack(slideOut: true) { dismiss() })
     .presentationBackground(.clear)
-    .task { await model.loadShots() }
+    .task {
+      await model.loadShots()
+      await model.loadGuestbook()
+    }
     .fullScreenCover(item: $open) { shot in
       PhotoViewer(start: shot.id, event: event, zoom: zoom)
         .environmentObject(model)
     }
+    .fullScreenCover(isPresented: $showBook) {
+      GuestbookScreen(event: event).environmentObject(model)
+    }
+  }
+
+  /// With a live reveal (1.3.0) the group sees these as they are taken.
+  private func lede(_ count: Int) -> String {
+    if event.revealMode == "live" {
+      return count == 0 ? "The group sees your photos as you take them." : "\(count) so far. The group sees them as you take them."
+    }
+    return count == 0
+      ? "Only you can see these until the film is developed."
+      : "\(count) so far. Only you can see these until the film is developed."
   }
 }
 

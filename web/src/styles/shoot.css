@@ -1561,3 +1561,380 @@ button.gtile {
     animation: fade 0.2s ease both;
   }
 }
+
+/* ==========================================================================
+   1.3.0 (2026-11-29): the invitation, missions top right, delete top right,
+   and the guest book — brought over from the app.
+   ========================================================================== */
+
+/* The invitation on the join form: the host's picture, fading into the card. */
+.invite-cover {
+  position: relative;
+  height: clamp(150px, 26svh, 220px);
+  margin: -6px -6px 6px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(240, 237, 232, 0.05);
+}
+
+.invite-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.invite-cover::after {
+  content: '';
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(to bottom, rgba(16, 16, 16, 0), rgba(16, 16, 16, 0.7));
+  pointer-events: none;
+}
+
+.invite-facts {
+  margin: 2px 0 6px;
+  text-align: left;
+}
+
+/* The camera's header: the missions as a compact capsule, top right. */
+.cam-head {
+  position: relative;
+}
+
+.cam-head .mission-capsule {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+}
+
+.mission-capsule svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+/* With the countdown gone, flash and flip stand apart as before. */
+.cam-row {
+  min-height: var(--round);
+}
+
+/* The viewer's corner: delete or report, as wide as the close button. */
+.viewer-corner {
+  width: var(--round);
+  display: grid;
+}
+
+/* --- The guest book ------------------------------------------------------ */
+
+.gb-teaser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 10px 14px 10px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgba(240, 237, 232, 0.06);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gb-teaser-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  background: #f6f3ec;
+  color: #2a2622;
+  transform: rotate(-5deg);
+}
+
+.gb-teaser svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.gb-teaser-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.gb-teaser-copy b {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.15rem;
+}
+
+.gb-teaser-copy i {
+  font-style: normal;
+  font-size: 0.82rem;
+  color: var(--ink-55);
+}
+
+.gb-teaser-chevron {
+  flex: none;
+  color: var(--ink-55);
+}
+
+.album-book {
+  display: grid;
+  justify-items: center;
+  padding: 14px var(--gutter) 4px;
+}
+
+.shoot[data-view='guestbook'] [data-screen='guestbook'] {
+  display: grid;
+}
+
+.shoot[data-view='guestbook'] .shoot-glow {
+  opacity: 0.5;
+}
+
+.guestbook {
+  align-content: start;
+  gap: 22px;
+  padding: calc(var(--safe-top) + 12px) var(--gutter) calc(var(--safe-bottom) + 40px);
+}
+
+.gb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.gb-intro {
+  display: grid;
+  gap: 8px;
+}
+
+.gb-intro h1 {
+  font-size: clamp(2.2rem, 9vw, 3rem);
+}
+
+.gb-grid {
+  list-style: none;
+  margin: 0;
+  padding: 6px 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
+  width: min(560px, 100%);
+  justify-self: center;
+}
+
+.gb-grid button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: inherit;
+}
+
+/* Instant film: warm paper, the picture seated in it, the words by hand. */
+.polaroid {
+  background: #f6f3ec;
+  border: 1px solid rgba(60, 50, 40, 0.14);
+  border-radius: 4px;
+  padding: 6% 6% 0;
+  color: #2a2622;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  container-type: inline-size;
+}
+
+.polaroid-photo {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #d9d4ca;
+  box-shadow: inset 0 0 0 1px rgba(40, 34, 28, 0.18);
+}
+
+.polaroid-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.polaroid-words {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: 26cqw;
+  padding: 3cqw 2cqw 4cqw;
+  text-align: center;
+  font-family: 'Caveat', 'Bradley Hand', cursive;
+}
+
+.polaroid.words-only .polaroid-words {
+  min-height: 114cqw;
+  padding-block: 8cqw;
+}
+
+.polaroid-note {
+  font-size: 9.5cqw;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.polaroid.words-only .polaroid-note {
+  font-size: 12cqw;
+}
+
+.gb-grid .polaroid-note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.gb-grid .words-only .polaroid-note {
+  -webkit-line-clamp: 6;
+}
+
+.polaroid-note.faint,
+.polaroid-author {
+  color: rgba(42, 38, 34, 0.55);
+}
+
+.polaroid-author {
+  font-size: 7.5cqw;
+}
+
+/* An entry, large; and the composer. Over everything, like the viewer. */
+.gb-entry,
+.gb-compose {
+  position: fixed;
+  inset: 0;
+  z-index: 42;
+  animation: fade 0.22s ease both;
+}
+
+.gb-entry {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  padding: var(--gutter);
+}
+
+.gb-entry .sheet-scrim {
+  background: rgba(8, 8, 8, 0.9);
+}
+
+.gb-entry-print {
+  position: relative;
+  width: min(420px, 100% - 24px);
+}
+
+.gb-entry-actions {
+  position: relative;
+  display: flex;
+  gap: 14px;
+}
+
+.gb-compose {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+.gb-compose-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(var(--safe-top) + 10px) var(--gutter) 10px;
+}
+
+.gb-compose-bar .pill {
+  min-height: 44px;
+  padding: 10px 22px;
+  width: auto;
+}
+
+.gb-compose-body {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 18px;
+  padding: 10px var(--gutter) calc(var(--safe-bottom) + 30px);
+}
+
+.gb-compose-print {
+  width: min(300px, 72%);
+  transform: rotate(-1.5deg);
+  animation: print-out 0.6s var(--press-ease) both;
+}
+
+@keyframes print-out {
+  from {
+    transform: translateY(-40px) rotate(0deg);
+    opacity: 0;
+  }
+}
+
+.gb-compose .field {
+  width: min(420px, 100%);
+}
+
+.gb-compose textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: rgba(240, 237, 232, 0.05);
+  color: var(--ink);
+  font: inherit;
+  resize: none;
+}
+
+.gb-compose textarea:focus {
+  outline: none;
+  border-color: var(--ink-30);
+}
+
+.gb-count {
+  width: min(420px, 100%);
+  text-align: right;
+  margin-top: -10px;
+}
+
+label.mission {
+  position: relative;
+}
+
+.mission[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gb-compose-print {
+    animation: fade 0.22s ease both;
+  }
+}

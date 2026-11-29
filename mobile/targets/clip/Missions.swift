@@ -5,9 +5,10 @@ import SwiftUI
   (`components/ui/mission-chrome.tsx`, `mission-sheet.tsx`, `name-picker.tsx`)
   in SwiftUI. Same copy, same rules:
 
-  - "Missions 1/3" under the roll counter opens the list; tapping an open
-    mission arms the next shot, "Next photo: …" sits at the viewfinder's top
-    edge with an × to let it go.
+  - A compact capsule in the camera header's top right (a target and "1/3",
+    since 1.3.0; "Missions 1/3" under the roll counter before) opens the list;
+    tapping an open mission arms the next shot, "Next photo: …" sits directly
+    under the roll counter with an × to let it go.
   - In Your shots, a photo can be marked afterwards ("Which mission?").
   - 11 offers the names the host listed for personal missions.
   - No intro sheet in the clip (the user's call), and no haptics.
@@ -15,27 +16,30 @@ import SwiftUI
 
 // MARK: Camera chrome
 
-/// "Missions 1/3" — opens the list.
+/// "Missions 1/3" — opens the list. `compact`: the camera header's top right
+/// (1.3.0), a target and "1/3" only.
 struct MissionCapsule: View {
   let done: Int
   let total: Int
+  var compact = false
   let action: () -> Void
 
   private var all: Bool { total > 0 && done >= total }
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 5) {
+      HStack(spacing: CameraTokens.missionsGap) {
         Image(systemName: all ? "checkmark" : "scope")
-          .font(.system(size: 12, weight: .medium))
-        Text("Missions \(done)/\(total)")
-          .font(Fonts.medium(13))
+          .font(.system(size: CameraTokens.missionsIcon, weight: .medium))
+        Text(compact ? "\(done)/\(total)" : "Missions \(done)/\(total)")
+          .font(Fonts.medium(CameraTokens.missionsFont))
           .monospacedDigit()
+          .lineLimit(1)
           .dynamicTypeSize(...DynamicTypeSize.xxLarge)
       }
       .foregroundStyle(all ? Theme.green : Theme.text)
-      .padding(.horizontal, 11)
-      .frame(height: 28)
+      .padding(.horizontal, CameraTokens.missionsPaddingX)
+      .frame(height: compact ? CameraTokens.missionsHeight : 28)
       .glass(Capsule(), interactive: true)
       .padding(8)
       .contentShape(Rectangle())
@@ -50,7 +54,7 @@ struct MissionCapsule: View {
 /// "Next photo: …" at the viewfinder's top edge, with an × to let it go.
 struct ArmedNote: View {
   let text: String
-  /// The capsule is hidden while a mission is armed; the note opens the list instead.
+  /// A tap on the note opens the list, as the capsule does.
   let open: () -> Void
   let clear: () -> Void
 

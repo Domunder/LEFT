@@ -76,14 +76,29 @@ struct EventInfo: Decodable, Equatable {
   /// rows `start_demo()` and `end_event()` return carry it — `getEvent()` does
   /// not ask for the column, so the clip keeps working on a server without it.
   let demo: String?
+  /// 1.3.0 (`20261128010000_reveal_modes.sql`): when everyone's photos show —
+  /// "end" (the original rule), "delayed" (`revealDelayHours` after the end)
+  /// or "live". "end" on a server without the column.
+  let revealMode: String
+  /// Hours after `endsAt`, for a delayed reveal; 0 once the host developed by hand.
+  let revealDelayHours: Int?
+  /// When the event starts on its own (`20261128050000_event_start.sql`);
+  /// nil: the host starts it by hand, or the server keeps no start.
+  let startsAt: Date?
+  /// The guest book is on (`20261128030000_guestbook.sql`). False on a server
+  /// without it, which is what hides every trace of it in the clip.
+  let guestbook: Bool
 
   enum CodingKeys: String, CodingKey {
-    case id, name, look, status, cover, demo
+    case id, name, look, status, cover, demo, guestbook
     case endsAt = "ends_at"
     case rollSize = "roll_size"
     case missionsPerGuest = "missions_per_guest"
     case hostId = "host_id"
     case inviteCode = "invite_code"
+    case revealMode = "reveal_mode"
+    case revealDelayHours = "reveal_delay_hours"
+    case startsAt = "starts_at"
   }
 
   init(from decoder: Decoder) throws {
@@ -103,11 +118,109 @@ struct EventInfo: Decodable, Equatable {
     hostId = try c.decodeIfPresent(String.self, forKey: .hostId)
     inviteCode = try c.decodeIfPresent(String.self, forKey: .inviteCode)
     demo = try c.decodeIfPresent(String.self, forKey: .demo)
+    // 1.3.0, all optional: a server without the migrations sends none of them.
+    let mode = try c.decodeIfPresent(String.self, forKey: .revealMode)
+    revealMode = mode ?? "end"
+    revealDelayHours = try c.decodeIfPresent(Int.self, forKey: .revealDelayHours)
+    let start = try c.decodeIfPresent(String.self, forKey: .startsAt)
+    startsAt = start.flatMap { parseTimestamp($0) }
+    let book = try c.decodeIfPresent(Bool.self, forKey: .guestbook)
+    guestbook = book ?? false
   }
 
-  /// As `is_event_developed()` decides it: by status or by the clock.
+  /// "The event is over" — as `is_event_developed()` decides it: by status or
+  /// by the clock. Missions lock on it; the cameras close on it.
   func isDeveloped(now: Date = Date()) -> Bool {
     status == .developed || endsAt <= now
+  }
+
+  /// When a delayed reveal comes: the end plus the host's delay. nil in the
+  /// other two modes, which have nothing of their own to wait for.
+  var delayedRevealAt: Date? {
+    guard revealMode == "delayed" else { return nil }
+    return endsAt.addingTimeInterval(Double(revealDelayHours ?? 0) * 3600)
+  }
+
+  /// "Members may read everyone's photos" — as `is_event_revealed()` decides
+  /// it, which is what RLS asks. For the default mode it turns true together
+  /// with `isDeveloped()`. Mirrors `isRevealed()` in `mobile/src/lib/events.ts`.
+  func isRevealed(now: Date = Date()) -> Bool {
+    if revealMode == "live" { return status != .setup }
+    guard isDeveloped(now: now) else { return false }
+    if let at = delayedRevealAt { return at <= now }
+    return true
+  }
+
+  /// What a countdown runs to: the end while the event runs, then a delayed
+  /// reveal (`waitsFor` in `mobile/src/lib/album.ts`).
+  func waitsFor(now: Date = Date()) -> Date {
+    if !isDeveloped(now: now) { return endsAt }
+    return delayedRevealAt ?? endsAt
+  }
+}
+
+/// What an invitation says (`invite_preview()`), read before the guest is a
+/// member. Everything past the id is optional: 11 draws what it is given.
+struct InvitePreview: Decodable, Equatable {
+  let eventId: String
+  let name: String
+  let hostName: String?
+  let look: FilmLook
+  let cover: String?
+  let endsAt: Date?
+  /// nil is the unlimited roll.
+  let rollSize: Int?
+  let status: String?
+  let revealMode: String
+  let revealDelayHours: Int?
+  let startsAt: Date?
+
+  enum CodingKeys: String, CodingKey {
+    case name, look, cover, status
+    case eventId = "event_id"
+    case hostName = "host_name"
+    case endsAt = "ends_at"
+    case rollSize = "roll_size"
+    case revealMode = "reveal_mode"
+    case revealDelayHours = "reveal_delay_hours"
+    case startsAt = "starts_at"
+  }
+
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    eventId = try c.decode(String.self, forKey: .eventId)
+    name = try c.decode(String.self, forKey: .name)
+    hostName = try c.decodeIfPresent(String.self, forKey: .hostName)
+    let rawLook = try c.decodeIfPresent(String.self, forKey: .look)
+    look = rawLook.flatMap { FilmLook(rawValue: $0) } ?? .fallback
+    cover = try c.decodeIfPresent(String.self, forKey: .cover)
+    let end = try c.decodeIfPresent(String.self, forKey: .endsAt)
+    endsAt = end.flatMap { parseTimestamp($0) }
+    rollSize = try c.decodeIfPresent(Int.self, forKey: .rollSize)
+    status = try c.decodeIfPresent(String.self, forKey: .status)
+    let mode = try c.decodeIfPresent(String.self, forKey: .revealMode)
+    revealMode = mode ?? "end"
+    revealDelayHours = try c.decodeIfPresent(Int.self, forKey: .revealDelayHours)
+    let start = try c.decodeIfPresent(String.self, forKey: .startsAt)
+    startsAt = start.flatMap { parseTimestamp($0) }
+  }
+}
+
+/// One row of `guestbook_entries` (RLS: a member reads what is `ready`, and
+/// their own while its picture is on its way).
+struct GuestbookRow: Decodable {
+  let id: String
+  let userId: String
+  let note: String?
+  let hasPhoto: Bool
+  let status: String
+  let createdAt: String
+
+  enum CodingKeys: String, CodingKey {
+    case id, note, status
+    case userId = "user_id"
+    case hasPhoto = "has_photo"
+    case createdAt = "created_at"
   }
 }
 
@@ -243,6 +356,10 @@ func messageFor(_ error: Error) -> String {
       if hint == "full" { return "This group is full. Ask the host to make room." }
       if hint == "demo_limit" { return "You’ve tried the demo a few times today. Come back tomorrow." }
       if hint == "demo_unavailable" { return "The demo isn’t available right now. Try again later." }
+      if hint == "guestbook_full" { return "You have left your polaroid and your note." }
+      if hint == "guestbook_off" { return "The host has switched the guest book off." }
+      if hint == "note_too_long" { return "That note is too long. Keep it to 150 characters." }
+      if hint == "empty" { return "Write a few words first." }
       if code == "P0002" { return "This invite link doesn’t work any more. Ask the host for a new one." }
       if message.localizedCaseInsensitiveContains("anonymous") { return "Joining isn’t available right now." }
       return message.isEmpty ? "Something went wrong. Try again." : message
@@ -374,14 +491,43 @@ actor Server {
   }
 
   func getEvent(_ id: String) async throws -> EventInfo {
-    let data = try await send(
-      "rest/v1/events?id=eq.\(id)" +
-        "&select=id,name,look,status,ends_at,roll_size,missions_per_guest,cover,host_id,invite_code"
-    )
+    let data = try await eventRows(id)
     guard let event = try JSONDecoder().decode([EventInfo].self, from: data).first else {
       throw ClipError.server(status: 404, code: "P0002", hint: nil, message: "No such event")
     }
     return event
+  }
+
+  /// The server answered "no such column" to the 1.3.0 columns once: it is
+  /// from before those migrations, and is not asked for them again this run.
+  private var legacyEventColumns = false
+
+  /// The event's row, with the 1.3.0 columns when the server has them. A
+  /// column it lacks makes PostgREST answer 400 (code 42703) — then the row is
+  /// asked for again with the columns every server has, and the new fields
+  /// are simply absent (reveal at the end, no start, no guest book).
+  private func eventRows(_ id: String) async throws -> Data {
+    let base = "rest/v1/events?id=eq.\(id)" +
+      "&select=id,name,look,status,ends_at,roll_size,missions_per_guest,cover,host_id,invite_code"
+    if legacyEventColumns { return try await send(base) }
+    do {
+      return try await send(base + ",reveal_mode,reveal_delay_hours,starts_at,guestbook")
+    } catch let ClipError.server(status, code, _, _) where (400..<500).contains(status) && status != 401 && status != 403 {
+      let data = try await send(base)
+      if code == "42703" { legacyEventColumns = true }
+      return data
+    }
+  }
+
+  /// The invitation behind an invite code (`invite_preview()`), for 11. nil
+  /// when there is none to show: a server from before 1.3.0, a code that is
+  /// not an event's, no signal. Never an error — 11 is then the plain screen.
+  func invitePreview(code: String) async -> InvitePreview? {
+    guard let data = try? await send("rest/v1/rpc/invite_preview", method: "POST", json: ["p_invite_code": code])
+    else { return nil }
+    let decoder = JSONDecoder()
+    if let rows = try? decoder.decode([InvitePreview].self, from: data) { return rows.first }
+    return try? decoder.decode(InvitePreview.self, from: data)
   }
 
   /// The demo (`start_demo()`, reached through `ClipConfig.demoCode`): a live
@@ -571,6 +717,66 @@ actor Server {
       if error.hint == "already_dealt" { return }
       throw error
     }
+  }
+
+  // MARK: The guest book — mirrors `mobile/src/lib/guestbook.ts`
+
+  /// `{event}/guestbook/{entry}.jpg` — `guestbook_path()` on the server, the
+  /// only name the bucket accepts for a pending entry's picture.
+  static func guestbookPath(eventId: String, entryId: String) -> String {
+    "\(eventId)/guestbook/\(entryId).jpg"
+  }
+
+  /// Every entry the caller may read, newest first.
+  func guestbookEntries(eventId: String) async throws -> [GuestbookRow] {
+    let data = try await send(
+      "rest/v1/guestbook_entries?event_id=eq.\(eventId)" +
+        "&select=id,user_id,note,has_photo,status,created_at&order=created_at.desc"
+    )
+    return try JSONDecoder().decode([GuestbookRow].self, from: data)
+  }
+
+  /// Write the entry's row. Idempotent per `entryId`; with a picture the row
+  /// is pending until `markGuestbookUploaded()`. Refuses with `hint`
+  /// "guestbook_full", "guestbook_off", "note_too_long" or "empty".
+  func addGuestbookEntry(eventId: String, entryId: String, note: String?, hasPhoto: Bool) async throws {
+    var body: [String: Any] = [
+      "p_event_id": eventId,
+      "p_entry_id": entryId,
+      "p_has_photo": hasPhoto,
+    ]
+    if let note { body["p_note"] = note }
+    _ = try await send("rest/v1/rpc/add_guestbook_entry", method: "POST", json: body)
+  }
+
+  func markGuestbookUploaded(entryId: String, width: Int, height: Int) async throws {
+    _ = try await send("rest/v1/rpc/mark_guestbook_uploaded", method: "POST", json: [
+      "p_entry_id": entryId,
+      "p_width": width,
+      "p_height": height,
+    ])
+  }
+
+  /// The author changes the words; nil takes them off a polaroid.
+  func editGuestbookEntry(entryId: String, note: String?) async throws {
+    var body: [String: Any] = ["p_entry_id": entryId]
+    if let note {
+      body["p_note"] = note
+    } else {
+      body["p_note"] = NSNull()
+    }
+    _ = try await send("rest/v1/rpc/edit_guestbook_entry", method: "POST", json: body)
+  }
+
+  /// The author or the host removes an entry.
+  func deleteGuestbookEntry(entryId: String) async throws {
+    _ = try await send("rest/v1/rpc/delete_guestbook_entry", method: "POST", json: ["p_entry_id": entryId])
+  }
+
+  /// Remove one file from the bucket (its delete policy decides). Used for a
+  /// guest book picture before its entry goes; one left behind goes with the event.
+  func removeFile(path: String) async throws {
+    _ = try await send("storage/v1/object/\(ClipConfig.bucket)/\(path)", method: "DELETE")
   }
 
   // MARK: Transport

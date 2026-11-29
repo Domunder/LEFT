@@ -5,10 +5,16 @@ import UIKit
 ///
 /// **The viewfinder is the screen** (the user, 2026-11-18): it runs under the
 /// status bar down to the shutter bar, its bottom corners rounded. The header
-/// (the event's name, "17 left", "Missions 1/3", the countdown) and flash ·
-/// zoom · flip are glass laid over it, on soft scrims so they stay readable
-/// over a bright picture. The print is centre-cropped to the frame's shape
-/// (`cropAspect`), so it holds exactly what the frame showed.
+/// (the event's name, "17 left", and — top right — the missions as a compact
+/// capsule) and flash · zoom · flip are glass laid over it, on soft scrims so
+/// they stay readable over a bright picture. The print is centre-cropped to
+/// the frame's shape (`cropAspect`), so it holds exactly what the frame showed.
+///
+/// **1.3.0, as the app's camera of 2026-11-29:** the header's top right is the
+/// missions, not the countdown; "Next photo: …" sits directly under the roll
+/// counter. The time left and the host's "Develop now" are in the developing
+/// state's header, reached from Your photos (the tile left of the shutter),
+/// which carries the countdown as its way there.
 ///
 /// What the app has and the clip does not: the close button (the clip has
 /// nowhere to go back to — its left header slot stays empty so the counter
@@ -27,6 +33,8 @@ struct CameraScreen: View {
   @State private var error: String?
   @State private var missionList = false
   @State private var yourShots = false
+  /// Your photos was closed to see the moment: go there once the cover is gone.
+  @State private var openMoment = false
   /// The viewfinder's size, for the print's crop.
   @State private var frameSize: CGSize = .zero
   /// How far the controls' icons turn to stay upright. The screen itself stays
@@ -55,8 +63,12 @@ struct CameraScreen: View {
     .sheet(isPresented: $missionList) {
       MissionListSheet().environmentObject(model)
     }
-    .fullScreenCover(isPresented: $yourShots) {
-      YourShotsSheet(event: event).environmentObject(model)
+    .fullScreenCover(isPresented: $yourShots, onDismiss: afterYourShots) {
+      YourShotsSheet(event: event, onOpenMoment: {
+        openMoment = true
+        yourShots = false
+      })
+      .environmentObject(model)
     }
     .overlay {
       // The front camera's flash: the screen itself, at full brightness.
@@ -154,6 +166,15 @@ struct CameraScreen: View {
 
   private var noteText: String? { error }
 
+  /// Your photos' countdown leads to the developing state (the gallery before
+  /// the reveal, or the album of a live reveal): only once its cover is gone,
+  /// because the phase change takes this screen away.
+  private func afterYourShots() {
+    guard openMoment else { return }
+    openMoment = false
+    model.showDeveloping()
+  }
+
   /// Face up, face down and upside down keep the last angle, as the system camera does.
   private func followTilt() {
     let angle: Angle
@@ -190,33 +211,25 @@ struct CameraScreen: View {
           .foregroundStyle(Theme.textMuted)
           .lineLimit(1)
         RollCounter(left: model.shotsLeft)
-        // While a mission is armed the note below stands in for the capsule.
-        if !model.missions.isEmpty, model.armedId == nil {
-          MissionCapsule(
-            done: model.missions.filter { $0.photoId != nil }.count,
-            total: model.missions.count
-          ) { missionList = true }
-          .padding(.top, 6)
-          .transition(.opacity)
-        }
       }
       .frame(maxWidth: .infinity)
 
-      // The countdown is the way to the film's developing state, as in the app.
-      Button { model.showDeveloping() } label: {
-        HStack(spacing: 2) {
-          Countdown(endsAt: event.endsAt)
-          Image(systemName: "chevron.right")
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(Theme.textMuted)
+      // The missions, compact (1.3.0): a target and "1/3". Nothing stands
+      // here without missions. The countdown that was here is in Your photos
+      // and in the developing state's header.
+      ZStack(alignment: .topTrailing) {
+        Color.clear.frame(width: CameraTokens.headerSideWidth, height: 1)
+        if !model.missions.isEmpty {
+          MissionCapsule(
+            done: model.missions.filter { $0.photoId != nil }.count,
+            total: model.missions.count,
+            compact: true
+          ) { missionList = true }
+          .padding(.top, CameraTokens.missionsTop)
+          .transition(.opacity)
         }
-        .padding(.vertical, 14)
-        .contentShape(Rectangle())
       }
-      .buttonStyle(PressScaleStyle())
-      .padding(.top, CameraTokens.countdownTop - 14)
-      .frame(width: CameraTokens.headerSideWidth, alignment: .trailing)
-      .accessibilityLabel("See how the event is doing")
+      .frame(width: CameraTokens.headerSideWidth, alignment: .topTrailing)
     }
   }
 
@@ -373,8 +386,9 @@ private struct RollCounter: View {
   }
 }
 
-/// "01 d 23 h" — two units, ticking once a minute (`EventCountdown`).
-private struct Countdown: View {
+/// "01 d 23 h" — two units, ticking once a minute (`EventCountdown`). Since
+/// 1.3.0 it stands in Your photos, as the way to the developing state.
+struct Countdown: View {
   let endsAt: Date
 
   var body: some View {

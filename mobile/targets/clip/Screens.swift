@@ -73,38 +73,71 @@ struct NameScreen: View {
   private var finalName: String { hasNames && !model.typingName ? (chosen?.name ?? "") : trimmed }
   private var canContinue: Bool { model.namesLoaded && !finalName.isEmpty && !model.busy }
 
-  var body: some View {
-    VStack(spacing: 0) {
-      // Scrolls only when it has to: the names, large text, or the keyboard up.
-      ScrollView {
-        fields
-      }
-      .scrollBounceBehavior(.basedOnSize)
-      .scrollDismissesKeyboard(.never)
+  /// The invitation (1.3.0), when the server has one; never when changing a name.
+  private var invite: InvitePreview? { model.changingName ? nil : model.invite }
+  /// The picture is the whole screen and the invitation stands over its foot:
+  /// an invitation, and no list of names from the host.
+  private var fullInvite: Bool { invite != nil && model.namesLoaded && !hasNames }
+  /// The picture in a box above the host's list of names.
+  private var boxedInvite: Bool { invite != nil && model.namesLoaded && hasNames }
+  /// Nothing is drawn before both answers are in, so the plain screen does
+  /// not flash in front of the invitation.
+  private var ready: Bool { model.changingName || (model.inviteLoaded && model.namesLoaded) }
 
-      Button(model.busy ? (model.changingName ? "Saving…" : "Joining…") : "Continue", action: submit)
-        .buttonStyle(PillButtonStyle())
-        .disabled(!canContinue)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
+  var body: some View {
+    ZStack {
+      if let invite, fullInvite {
+        InviteBackdrop(invite: invite)
+          .transition(.opacity)
+      }
+
+      VStack(spacing: 0) {
+        // Scrolls only when it has to: the names, large text, or the keyboard
+        // up. The invitation stands at the foot of the picture, so the page
+        // is at least as tall as its window and laid out from the bottom.
+        GeometryReader { geo in
+          ScrollView {
+            fields
+              .frame(maxWidth: .infinity, minHeight: geo.size.height,
+                     alignment: fullInvite ? .bottomLeading : .topLeading)
+          }
+          .scrollBounceBehavior(.basedOnSize)
+          .scrollDismissesKeyboard(.never)
+        }
+
+        Button(model.busy ? (model.changingName ? "Saving…" : "Joining…") : "Continue", action: submit)
+          .buttonStyle(PillButtonStyle())
+          .disabled(!canContinue)
+          .padding(.top, 8)
+          .padding(.bottom, 12)
+      }
+      .padding(.horizontal, Theme.gutter)
+      .opacity(ready ? 1 : 0)
+
+      if !ready {
+        ProgressView().tint(Theme.textMuted)
+      }
     }
-    .padding(.horizontal, Theme.gutter)
     .onAppear {
       if model.changingName, let current = model.memberName { name = current }
     }
     .task {
-      // Asked again every few seconds, so a name someone else takes disappears.
       model.beginNames()
+      // The invitation first (one call; nil on a server without it), then the
+      // names, asked again every few seconds so a name someone else takes disappears.
+      await model.loadInvite()
       while !Task.isCancelled {
         await model.loadNames()
         try? await Task.sleep(nanoseconds: 10_000_000_000)
       }
     }
     .onChange(of: model.namesLoaded) { _, loaded in
-      // The field alone is the screen: focus it, as before.
-      if loaded, !hasNames { focused = true }
+      // The field alone is the screen: focus it, as before. Under an
+      // invitation the guest reads first; the keyboard waits for a tap.
+      if loaded, !hasNames, invite == nil { focused = true }
     }
     .animation(.easeInOut(duration: 0.2), value: model.namesLoaded)
+    .animation(.easeInOut(duration: 0.25), value: ready)
   }
 
   private func submit() {
@@ -156,15 +189,30 @@ struct NameScreen: View {
         .padding(.top, 16)
       }
 
-      Eyebrow(text: model.changingName ? "Your name" : "Welcome")
-        .padding(.top, model.changingName ? 20 : 48)
-      Headline(plain: "What should\nwe ", emphasis: "call you?", size: 44).padding(.top, 14)
+      if let invite, fullInvite {
+        // The invitation says who and what; the headline is not needed.
+        InviteText(invite: invite)
+          .frame(maxWidth: .infinity)
+          .padding(.horizontal, InviteTokens.paddingX)
+        field.padding(.top, InviteTokens.formTop)
+      } else {
+        if let invite, boxedInvite {
+          InviteBox(invite: invite)
+            .padding(.top, InviteTokens.boxTop)
+          Headline(plain: "What should\nwe ", emphasis: "call you?", size: InviteTokens.listHeadline)
+            .padding(.top, 24)
+        } else {
+          Eyebrow(text: model.changingName ? "Your name" : "Welcome")
+            .padding(.top, model.changingName ? 20 : 48)
+          Headline(plain: "What should\nwe ", emphasis: "call you?", size: 44).padding(.top, 14)
+        }
 
-      if hasNames {
-        NameList(onAdd: { focused = true }) { field }
-          .padding(.top, 36)
-      } else if model.namesLoaded {
-        field.padding(.top, 36)
+        if hasNames {
+          NameList(onAdd: { focused = true }) { field }
+            .padding(.top, 36)
+        } else if model.namesLoaded {
+          field.padding(.top, 36)
+        }
       }
 
       // Reserved whether or not there is an error, so nothing jumps.
@@ -175,6 +223,144 @@ struct NameScreen: View {
         .frame(minHeight: 40, alignment: .top)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+// MARK: 11 — The invitation (1.3.0)
+
+/// One line of the invitation: an icon and a fact.
+private struct InviteFact: Identifiable {
+  let icon: String
+  let text: String
+  var id: String { icon + text }
+}
+
+/// What a guest needs to know, one fact per line: when it runs, when the
+/// photos show, how many photos everyone gets (`InviteText` in
+/// `components/ui/invite-card.tsx`).
+private func inviteFacts(_ invite: InvitePreview, now: Date = Date()) -> [InviteFact] {
+  var list: [InviteFact] = []
+  var over = invite.status == "developed"
+  if let end = invite.endsAt, end <= now { over = true }
+
+  if !over {
+    if let start = invite.startsAt, start > now, invite.status == "setup" {
+      list.append(InviteFact(icon: "play.circle", text: "Starts \(EndFormat.date(start)), \(EndFormat.time(start))"))
+    }
+    if let end = invite.endsAt {
+      list.append(InviteFact(icon: "calendar", text: "Until \(EndFormat.date(end)), \(EndFormat.time(end))"))
+    }
+  }
+
+  if invite.revealMode == "live" {
+    list.append(InviteFact(icon: "eye", text: "Photos show live"))
+  } else if invite.revealMode == "delayed", let end = invite.endsAt {
+    let at = end.addingTimeInterval(Double(invite.revealDelayHours ?? 0) * 3600)
+    if over, at <= now {
+      list.append(InviteFact(icon: "photo.on.rectangle", text: "Developed"))
+    } else {
+      list.append(InviteFact(icon: "lock", text: "Photos show \(EndFormat.date(at)), \(EndFormat.time(at))"))
+    }
+  } else if over {
+    list.append(InviteFact(icon: "photo.on.rectangle", text: "Developed"))
+  } else {
+    list.append(InviteFact(icon: "lock", text: "Photos show when it ends"))
+  }
+
+  if let roll = invite.rollSize {
+    list.append(InviteFact(icon: "camera", text: "\(roll) photos each"))
+  } else {
+    list.append(InviteFact(icon: "camera", text: "Unlimited photos each"))
+  }
+  return list
+}
+
+/// Who invites, the event's name and the facts — centred, over the picture.
+private struct InviteText: View {
+  let invite: InvitePreview
+
+  var body: some View {
+    let facts = inviteFacts(invite)
+    VStack(spacing: 0) {
+      if let host = invite.hostName, !host.isEmpty {
+        HStack(spacing: InviteTokens.chipGap) {
+          Image(systemName: "person")
+            .font(.system(size: InviteTokens.chipIcon, weight: .medium))
+            .accessibilityHidden(true)
+          Text("Invited by \(host)")
+            .font(Fonts.medium(InviteTokens.chipFont))
+            .lineLimit(1)
+        }
+        .foregroundStyle(Theme.text)
+        .padding(.horizontal, InviteTokens.chipPaddingX)
+        .padding(.vertical, InviteTokens.chipPaddingY)
+        .background(InviteTokens.chipBg, in: Capsule())
+        .overlay(Capsule().stroke(InviteTokens.chipBorder, lineWidth: 1))
+        .padding(.bottom, InviteTokens.chipBottom)
+      }
+
+      Text(invite.name)
+        .font(Fonts.display(InviteTokens.nameSize))
+        .foregroundStyle(Theme.text)
+        .multilineTextAlignment(.center)
+        .lineLimit(2)
+        .minimumScaleFactor(0.6)
+        .accessibilityAddTraits(.isHeader)
+
+      VStack(spacing: InviteTokens.factsGap) {
+        ForEach(facts) { fact in
+          HStack(spacing: InviteTokens.factGap) {
+            Image(systemName: fact.icon)
+              .font(.system(size: InviteTokens.factIcon))
+              .accessibilityHidden(true)
+            Text(fact.text)
+              .font(Fonts.body(InviteTokens.factFont))
+              .monospacedDigit()
+              .multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .foregroundStyle(InviteTokens.factColor)
+        }
+      }
+      .padding(.top, InviteTokens.nameGap)
+    }
+  }
+}
+
+/// The event image as the whole screen's background, in the moment's look:
+/// clear at the top, dark only behind the invitation, the field and the button.
+private struct InviteBackdrop: View {
+  let invite: InvitePreview
+
+  var body: some View {
+    GeometryReader { geo in
+      CoverImage(eventId: invite.eventId, cover: invite.cover, look: invite.look)
+        .frame(width: geo.size.width, height: geo.size.height)
+        .overlay(LinearGradient(gradient: InviteTokens.fullFade, startPoint: .top, endPoint: .bottom))
+        .clipped()
+    }
+    .ignoresSafeArea()
+    .allowsHitTesting(false)
+  }
+}
+
+/// The picture in a box of its own with the invitation at its foot — 11 above
+/// a host's list of names, as the app's `InviteHeader`.
+private struct InviteBox: View {
+  let invite: InvitePreview
+
+  var body: some View {
+    ZStack(alignment: .bottom) {
+      CoverImage(eventId: invite.eventId, cover: invite.cover, look: invite.look)
+      LinearGradient(gradient: InviteTokens.compactFade, startPoint: .top, endPoint: .bottom)
+      InviteText(invite: invite)
+        .padding(.horizontal, 16)
+        .padding(.bottom, InviteTokens.boxPaddingBottom)
+    }
+    .frame(maxWidth: .infinity)
+    .frame(height: InviteTokens.boxHeight)
+    .background(Theme.surfaceSubtle)
+    .clipShape(RoundedRectangle(cornerRadius: InviteTokens.boxRadius, style: .continuous))
   }
 }
 
@@ -284,12 +470,25 @@ struct WaitingScreen: View {
       .padding(.top, WaitingTokens.headlineGap)
 
       VStack(alignment: .leading, spacing: WaitingTokens.factGap) {
+        // A planned start (1.3.0): the cameras open on their own.
+        if let start = event.startsAt, start > Date() {
+          fact("play.circle", "Starts \(EndFormat.date(start)), \(EndFormat.time(start))")
+        }
         fact("camera", event.rollSize.map { "\($0) photos each" } ?? "Unlimited photos each")
-        fact("clock", "Develops \(EndFormat.date(event.endsAt)) at \(EndFormat.time(event.endsAt))")
+        fact("clock", showsLine)
       }
       .padding(.top, WaitingTokens.factTop)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// When the photos show, by the host's reveal mode.
+  private var showsLine: String {
+    if event.revealMode == "live" { return "Photos show live" }
+    if let at = event.delayedRevealAt {
+      return "Photos show \(EndFormat.date(at)) at \(EndFormat.time(at))"
+    }
+    return "Develops \(EndFormat.date(event.endsAt)) at \(EndFormat.time(event.endsAt))"
   }
 
   private func fact(_ icon: String, _ label: String) -> some View {
@@ -440,18 +639,19 @@ private struct InviteSheet: View {
 
 // MARK: Developing
 
-/// The developing state. Until the film is developed it is the gallery
-/// before the reveal (`GalleryView`, 2026-11-23); once it is, the group's
-/// album (`AlbumView`, the same day, replacing "the album is the full app's").
-/// The clock decides the switch, to the second, as `is_event_developed()` does.
+/// The developing state. Until everyone's photos are revealed it is the
+/// gallery before the reveal (`GalleryView`, 2026-11-23); once they are, the
+/// group's album (`AlbumView`). The clock decides the switch, to the second,
+/// as `is_event_revealed()` does (1.3.0): at the end by default, a delay
+/// after it, or — a live reveal — from the start, while the event still runs.
 struct DevelopingScreen: View {
   let event: EventInfo
   @State private var showStore = false
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 1)) { context in
-      if event.isDeveloped(now: context.date) {
-        AlbumView(event: event, showStore: $showStore)
+      if event.isRevealed(now: context.date) {
+        AlbumView(event: event, now: context.date, showStore: $showStore)
       } else {
         GalleryView(event: event, now: context.date, showStore: $showStore)
       }
@@ -467,12 +667,23 @@ struct DevelopingScreen: View {
 /// capsule, then every photo three to a row, oldest first, the photographer's
 /// name small on each print. A tap opens the viewer Your photos uses. Looking
 /// only — saving, sharing and moderation are the full app's.
+///
+/// With a live reveal (1.3.0) it is shown while the event still runs: then it
+/// keeps the countdown to the end, the way back to the camera and the host's
+/// "Develop now".
 private struct AlbumView: View {
   let event: EventInfo
+  let now: Date
   @Binding var showStore: Bool
   @EnvironmentObject private var model: ClipModel
   @State private var open: AlbumItem?
+  @State private var showBook = false
+  /// The host's "Develop now" asks first.
+  @State private var confirmEnd = false
   @Namespace private var zoom
+
+  /// A live reveal, and the event is not over yet.
+  private var running: Bool { !event.isDeveloped(now: now) }
 
   private let columns = Array(
     repeating: GridItem(.flexible(), spacing: GalleryTokens.gap),
@@ -498,11 +709,18 @@ private struct AlbumView: View {
             header(count: items.count)
               .padding(.horizontal, Theme.gutter)
               .padding(.top, max(48, cover * GalleryTokens.titleAt - geo.safeAreaInsets.top))
-            prints(items)
-              .padding(.top, GalleryTokens.gridTop)
-              .padding(.bottom, 24)
-              .frame(maxWidth: .infinity)
-              .background(Theme.bg)
+            VStack(spacing: 0) {
+              if model.hasGuestbook {
+                GuestbookTeaser { showBook = true }
+                  .padding(.horizontal, GuestbookTokens.teaserMarginX)
+                  .padding(.top, GuestbookTokens.teaserTop)
+              }
+              prints(items)
+                .padding(.top, GalleryTokens.gridTop)
+                .padding(.bottom, 24)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Theme.bg)
           }
         }
         .scrollIndicators(.hidden)
@@ -510,11 +728,21 @@ private struct AlbumView: View {
     }
     .task(id: event.id) {
       await model.loadAlbum()
+      await model.loadGuestbook()
     }
     .fullScreenCover(item: $open) { item in
       PhotoViewer(start: item.id, event: event, zoom: zoom,
                   items: model.album.map(\.shot), authors: model.albumAuthors)
         .environmentObject(model)
+    }
+    .fullScreenCover(isPresented: $showBook) {
+      GuestbookScreen(event: event).environmentObject(model)
+    }
+    .alert("Develop now?", isPresented: $confirmEnd) {
+      Button("Develop now") { model.developNow() }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("The cameras close for everyone. This can’t be undone.")
     }
   }
 
@@ -524,7 +752,7 @@ private struct AlbumView: View {
     let people = model.albumPeople
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: AlbumTokens.demoGap) {
-        Eyebrow(text: "Developed")
+        Eyebrow(text: running ? "Live" : "Developed")
         if model.isDemo { DemoTag() }
       }
       Text(event.name)
@@ -532,6 +760,12 @@ private struct AlbumView: View {
         .foregroundStyle(Theme.text)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 10)
+
+      if running {
+        BigCountdown(end: event.endsAt, now: now, note: "The event ends in",
+                     spoken: "until the event ends")
+          .padding(.top, 12)
+      }
 
       // Nothing to count: the page under it says why.
       if count > 0 {
@@ -542,6 +776,56 @@ private struct AlbumView: View {
           .padding(.top, GalleryTokens.countsTop)
       }
 
+      if running {
+        runningActions
+      } else {
+        developedActions
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// While a live reveal's event runs: back to the camera, "Get LEFT", and
+  /// the host's "Develop now" — as the gallery before the reveal has them.
+  @ViewBuilder private var runningActions: some View {
+    VStack(spacing: GalleryTokens.actionsGap) {
+      if model.shotsLeft != 0 {
+        Button("Back to the camera") { model.backToCamera() }
+          .buttonStyle(PillButtonStyle())
+      }
+      Button("Get LEFT") { showStore = true }
+        .buttonStyle(PillButtonStyle(light: model.shotsLeft == 0))
+      if model.isHost {
+        Button { confirmEnd = true } label: {
+          Text(model.ending ? "Developing…" : "Develop now")
+            .font(Fonts.medium(16))
+            .foregroundStyle(Theme.text)
+            .frame(maxWidth: .infinity, minHeight: Theme.pillHeight)
+            .glass(Capsule(), interactive: true)
+        }
+        .buttonStyle(PressScaleStyle(scale: 0.97))
+        .disabled(model.ending)
+        .accessibilityHint("Ends the event now")
+      }
+    }
+    .padding(.top, GalleryTokens.actionsTop)
+
+    if let failure = model.endError {
+      Text(failure)
+        .font(Fonts.body(14))
+        .foregroundStyle(Theme.textMuted)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, GalleryTokens.ledeTop)
+    }
+
+    Text("Photos show live: everyone sees them as they’re taken.")
+      .font(Fonts.body(14))
+      .foregroundStyle(Theme.textMuted)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.top, GalleryTokens.ledeTop)
+  }
+
+  @ViewBuilder private var developedActions: some View {
       Button { showStore = true } label: {
         HStack(spacing: AlbumTokens.capsuleGap) {
           Image(systemName: "arrow.down.circle")
@@ -565,8 +849,6 @@ private struct AlbumView: View {
         .foregroundStyle(Theme.textMuted)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, AlbumTokens.noteTop)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   // MARK: Prints
@@ -598,7 +880,7 @@ private struct AlbumView: View {
         .padding(.top, AlbumTokens.stateTop)
         .accessibilityLabel("Loading the photos")
     } else {
-      Text("No photos were taken.")
+      Text(running ? "No photos yet. The first one shows up here." : "No photos were taken.")
         .font(Fonts.body(14))
         .foregroundStyle(Theme.textMuted)
         .multilineTextAlignment(.center)
@@ -647,6 +929,7 @@ private struct GalleryView: View {
   @Binding var showStore: Bool
   @EnvironmentObject private var model: ClipModel
   @State private var open: ShotItem?
+  @State private var showBook = false
   /// The host's "Develop now" asks first.
   @State private var confirmEnd = false
   @Namespace private var zoom
@@ -655,6 +938,10 @@ private struct GalleryView: View {
     repeating: GridItem(.flexible(), spacing: GalleryTokens.gap),
     count: GalleryTokens.columns
   )
+
+  /// The event is over and a delayed reveal is still to come (1.3.0): the
+  /// cameras are closed, the smudges stay, the countdown runs to the reveal.
+  private var over: Bool { event.isDeveloped(now: now) }
 
   var body: some View {
     let tiles = model.galleryTiles
@@ -675,11 +962,18 @@ private struct GalleryView: View {
             header(count: tiles.count)
               .padding(.horizontal, Theme.gutter)
               .padding(.top, max(48, cover * GalleryTokens.titleAt - geo.safeAreaInsets.top))
-            grid(tiles)
-              .padding(.top, GalleryTokens.gridTop)
-              .padding(.bottom, 24)
-              .frame(maxWidth: .infinity)
-              .background(Theme.bg)
+            VStack(spacing: 0) {
+              if model.hasGuestbook {
+                GuestbookTeaser { showBook = true }
+                  .padding(.horizontal, GuestbookTokens.teaserMarginX)
+                  .padding(.top, GuestbookTokens.teaserTop)
+              }
+              grid(tiles)
+                .padding(.top, GalleryTokens.gridTop)
+                .padding(.bottom, 24)
+            }
+            .frame(maxWidth: .infinity)
+            .background(Theme.bg)
           }
         }
         .scrollIndicators(.hidden)
@@ -688,10 +982,14 @@ private struct GalleryView: View {
     .task(id: event.id) {
       await model.loadShots()
       await model.loadGallery()
+      await model.loadGuestbook()
     }
     .fullScreenCover(item: $open) { shot in
       PhotoViewer(start: shot.id, event: event, zoom: zoom)
         .environmentObject(model)
+    }
+    .fullScreenCover(isPresented: $showBook) {
+      GuestbookScreen(event: event).environmentObject(model)
     }
     .alert("Develop now?", isPresented: $confirmEnd) {
       Button("Develop now") { model.developNow() }
@@ -704,7 +1002,6 @@ private struct GalleryView: View {
   // MARK: Header
 
   @ViewBuilder private func header(count: Int) -> some View {
-    let parts = galleryCountdownParts(to: event.endsAt, now: now)
     let people = model.galleryPeople
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: AlbumTokens.demoGap) {
@@ -717,22 +1014,11 @@ private struct GalleryView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 10)
 
-      HStack(alignment: .firstTextBaseline, spacing: GalleryTokens.countdownGap) {
-        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
-          HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text(part.value).font(Fonts.numeral(GalleryTokens.countdownSize)).foregroundStyle(Theme.text)
-            Text(part.unit.uppercased())
-              .font(Fonts.medium(GalleryTokens.countdownUnitSize))
-              .foregroundStyle(Theme.textFaint)
-          }
-        }
-      }
-      .monospacedDigit()
-      .lineLimit(1)
-      .minimumScaleFactor(0.6)
-      .padding(.top, 12)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(parts.map { "\($0.value) \($0.unit)" }.joined(separator: ", ") + " until the film is developed")
+      // To the end while the event runs; after it, to a delayed reveal.
+      BigCountdown(end: event.waitsFor(now: now), now: now,
+                   note: over ? "Everyone’s photos show in" : nil,
+                   spoken: over ? "until everyone’s photos show" : "until the film is developed")
+        .padding(.top, 12)
 
       // Nothing to count yet: the grid says so.
       if count > 0 {
@@ -744,15 +1030,17 @@ private struct GalleryView: View {
       }
 
       VStack(spacing: GalleryTokens.actionsGap) {
-        // As `backToCamera()` decides it: while the roll has shots left.
-        if model.shotsLeft != 0 {
+        // As `backToCamera()` decides it: while the event runs and the roll
+        // has shots left.
+        if !over, model.shotsLeft != 0 {
           Button("Back to the camera") { model.backToCamera() }
             .buttonStyle(PillButtonStyle())
         }
         Button("Get LEFT") { showStore = true }
-          .buttonStyle(PillButtonStyle(light: model.shotsLeft == 0))
+          .buttonStyle(PillButtonStyle(light: over || model.shotsLeft == 0))
         // The host need not wait for the clock (`end_event()`); in a demo
-        // that is the visitor.
+        // that is the visitor. Also after the end, while a delayed reveal is
+        // still to come.
         if model.isHost {
           Button { confirmEnd = true } label: {
             Text(model.ending ? "Developing…" : "Develop now")
@@ -776,15 +1064,28 @@ private struct GalleryView: View {
           .padding(.top, GalleryTokens.ledeTop)
       }
 
-      Text(model.shotsLeft == 0
-        ? "That was your last photo. Everyone else’s clear up when the film is developed."
-        : "Only yours are sharp for now. Everyone else’s clear up when the film is developed.")
+      Text(lede)
         .font(Fonts.body(14))
         .foregroundStyle(Theme.textMuted)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, GalleryTokens.ledeTop)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// What the guest is told under the buttons, by where the moment stands.
+  private var lede: String {
+    if over {
+      return "The event is over. Everyone’s photos clear up when the countdown ends."
+    }
+    var when = "when the film is developed"
+    if let at = event.delayedRevealAt {
+      when = "on \(EndFormat.date(at)) at \(EndFormat.time(at))"
+    }
+    if model.shotsLeft == 0 {
+      return "That was your last photo. Everyone else’s clear up \(when)."
+    }
+    return "Only yours are sharp for now. Everyone else’s clear up \(when)."
   }
 
   // MARK: Grid
@@ -799,7 +1100,8 @@ private struct GalleryView: View {
         .padding(.horizontal, Theme.gutter)
         .padding(.top, 24)
     } else {
-      let time = tileCountdown(to: event.endsAt, now: now)
+      // A tile counts down to when it clears up: the end, or a delayed reveal.
+      let time = tileCountdown(to: event.delayedRevealAt ?? event.endsAt, now: now)
       LazyVGrid(columns: columns, spacing: GalleryTokens.gap) {
         ForEach(tiles) { tile in
           switch tile.kind {
@@ -835,6 +1137,43 @@ private struct GalleryView: View {
     .zoomSource(id: shot.id, in: zoom)
     .accessibilityLabel("Your photo" + (mission.map { ", for the mission: \($0.body)" } ?? ""))
     .accessibilityHint("Opens the photo")
+  }
+}
+
+/// The large countdown of the developing state's header — days, hours and
+/// minutes; minutes and seconds in the last hour — with an optional line
+/// above it saying what it runs to.
+private struct BigCountdown: View {
+  let end: Date
+  let now: Date
+  var note: String?
+  /// How VoiceOver finishes the sentence: "…until the film is developed".
+  let spoken: String
+
+  var body: some View {
+    let parts = galleryCountdownParts(to: end, now: now)
+    VStack(alignment: .leading, spacing: 2) {
+      if let note {
+        Text(note)
+          .font(Fonts.body(14))
+          .foregroundStyle(Theme.textMuted)
+      }
+      HStack(alignment: .firstTextBaseline, spacing: GalleryTokens.countdownGap) {
+        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+          HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(part.value).font(Fonts.numeral(GalleryTokens.countdownSize)).foregroundStyle(Theme.text)
+            Text(part.unit.uppercased())
+              .font(Fonts.medium(GalleryTokens.countdownUnitSize))
+              .foregroundStyle(Theme.textFaint)
+          }
+        }
+      }
+      .monospacedDigit()
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(parts.map { "\($0.value) \($0.unit)" }.joined(separator: ", ") + " " + spoken)
   }
 }
 

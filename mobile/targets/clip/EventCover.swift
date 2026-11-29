@@ -40,12 +40,18 @@ enum EventCover {
   /// The stock picture's number (1…6) the event shows: its `sample-N`, or
   /// the seeded default (also the stand-in for an upload).
   static func sampleNumber(for event: EventInfo) -> Int {
-    if let cover = event.cover, cover.hasPrefix("sample-"),
+    sampleNumber(eventId: event.id, cover: event.cover)
+  }
+
+  /// The same, from the two values alone: 11's invitation knows the event
+  /// only through `invite_preview()`.
+  static func sampleNumber(eventId: String, cover: String?) -> Int {
+    if let cover, cover.hasPrefix("sample-"),
        let n = Int(cover.dropFirst("sample-".count)),
        (1...coverCount).contains(n), cover == "sample-\(n)" {
       return n
     }
-    return sampleIndices(seed: event.id, count: 1)[0] + 1
+    return sampleIndices(seed: eventId, count: 1)[0] + 1
   }
 
   /// A bundled stock picture. Flattened into the bundle like `Fonts/`; the
@@ -162,10 +168,24 @@ actor LookStill {
 /// The event image in the moment's look, aspect-filled into whatever frame
 /// it is given. Fades in once drawn; nothing (the page) before.
 struct CoverImage: View {
-  let event: EventInfo
+  let eventId: String
+  let cover: String?
+  let look: FilmLook
   @State private var image: UIImage?
 
-  private var key: String { "\(event.id)|\(event.cover ?? "-")|\(event.look.rawValue)" }
+  init(event: EventInfo) {
+    self.init(eventId: event.id, cover: event.cover, look: event.look)
+  }
+
+  /// For 11's invitation, which is drawn before the guest is a member
+  /// (`invite_preview()`); the event image is readable by the invited.
+  init(eventId: String, cover: String?, look: FilmLook) {
+    self.eventId = eventId
+    self.cover = cover
+    self.look = look
+  }
+
+  private var key: String { "\(eventId)|\(cover ?? "-")|\(look.rawValue)" }
 
   var body: some View {
     GeometryReader { geo in
@@ -184,18 +204,20 @@ struct CoverImage: View {
   }
 
   private func load() async {
-    let event = self.event
-    let look = event.look
-    let stillKey = "upload|\(event.id)|\(look.rawValue)"
-    if event.cover == "upload", let hit = await LookStill.shared.cached(stillKey) {
+    let eventId = self.eventId
+    let cover = self.cover
+    let look = self.look
+    let stillKey = "upload|\(eventId)|\(look.rawValue)"
+    if cover == "upload", let hit = await LookStill.shared.cached(stillKey) {
       image = hit
       return
     }
     // The stock picture first: the choice itself, or the stand-in for an upload.
-    if let sample = await LookStill.shared.sample(EventCover.sampleNumber(for: event), look: look) {
+    let number = EventCover.sampleNumber(eventId: eventId, cover: cover)
+    if let sample = await LookStill.shared.sample(number, look: look) {
       image = sample
     }
-    guard event.cover == "upload", let data = await EventCover.uploadedData(eventId: event.id),
+    guard cover == "upload", let data = await EventCover.uploadedData(eventId: eventId),
           !Task.isCancelled,
           let uploaded = await LookStill.shared.render(data, look: look, key: stillKey)
     else { return }

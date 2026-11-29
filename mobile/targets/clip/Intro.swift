@@ -83,7 +83,8 @@ struct IntroScreen: View {
   }
 
   private var pages: [Page] {
-    var list: [Page] = [.roll, .hidden]
+    // With a live reveal (1.3.0) nothing is hidden: that page is left out.
+    var list: [Page] = event.revealMode == "live" ? [.roll] : [.roll, .hidden]
     if let count = event.missionsPerGuest, count > 0 { list.append(.missions(count)) }
     list.append(.develop)
     return list
@@ -250,13 +251,18 @@ struct IntroScreen: View {
     }
   }
 
+  /// The last page, by the host's reveal mode (1.3.0): the end; a live
+  /// reveal's end (the cameras close, nothing is waited for); or the time a
+  /// delayed reveal shows the photos.
   private var developPage: some View {
-    layout {
+    let live = event.revealMode == "live"
+    let shown = event.delayedRevealAt ?? event.endsAt
+    return layout {
       VStack(spacing: 4) {
-        Text(EndFormat.date(event.endsAt))
+        Text(EndFormat.date(shown))
           .font(Fonts.numeral(IntroTokens.date))
           .tracking(-0.4)
-        Text(EndFormat.time(event.endsAt))
+        Text(EndFormat.time(shown))
           .font(Fonts.numeral(IntroTokens.numeral))
           .tracking(-1)
           .monospacedDigit()
@@ -266,8 +272,16 @@ struct IntroScreen: View {
       .foregroundStyle(Theme.text)
       .accessibilityElement(children: .combine)
     } words: {
-      Headline(plain: "Developed ", emphasis: "together.", size: IntroTokens.headline)
-      caption("Then the cameras close and everyone sees every photo at once.")
+      if live {
+        Headline(plain: "Everyone sees ", emphasis: "everything.", size: IntroTokens.headline)
+        caption("Photos show up for the whole group as they’re taken. The cameras close at this time.")
+      } else if event.delayedRevealAt != nil {
+        Headline(plain: "Developed ", emphasis: "together.", size: IntroTokens.headline)
+        caption("The cameras close \(EndFormat.date(event.endsAt)) at \(EndFormat.time(event.endsAt)). Then, at this time, everyone sees every photo at once.")
+      } else {
+        Headline(plain: "Developed ", emphasis: "together.", size: IntroTokens.headline)
+        caption("Then the cameras close and everyone sees every photo at once.")
+      }
     }
   }
 }

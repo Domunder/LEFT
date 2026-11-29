@@ -35,9 +35,16 @@ enum CameraTokens {
   /// Both side slots, equal so the counter sits on the centre line.
   static let headerSideWidth: CGFloat = 76
   static let countdownTop: CGFloat = 12
-  /// Under the safe area: where "Next photo" starts. The capsule is hidden while
-  /// a mission is armed, so the note takes its place, a clear gap under the counter.
-  static let armedOffset: CGFloat = 90
+  /// Under the safe area: where "Next photo" starts — directly under the roll
+  /// counter since 1.3.0 (the missions capsule moved to the header's top right).
+  static let armedOffset: CGFloat = 72
+  /// The compact missions capsule in the header's right slot: target and "1/3".
+  static let missionsTop: CGFloat = 6
+  static let missionsHeight: CGFloat = 32
+  static let missionsPaddingX: CGFloat = 11
+  static let missionsGap: CGFloat = 5
+  static let missionsIcon: CGFloat = 12
+  static let missionsFont: CGFloat = 13
 
   static let scrimTop: [Color] = [.black.opacity(0.45), .black.opacity(0)]
   static let scrimTopHeight: CGFloat = 130
@@ -164,6 +171,135 @@ enum AlbumTokens {
   static let demoSize: CGFloat = 10
   static let demoTracking: CGFloat = 1.2
   static let demoBg = Color.white.opacity(0.1)
+}
+
+/// 11's invitation (1.3.0) — `InviteCard` in theme.ts.
+enum InviteTokens {
+  /// The picture as the whole screen's background: clear at the top, dark
+  /// only behind the text, the name field and the button.
+  static let fullFade = Gradient(stops: [
+    .init(color: Theme.bg.opacity(0), location: 0.42),
+    .init(color: Theme.bg.opacity(0.45), location: 0.62),
+    .init(color: Theme.bg.opacity(0.82), location: 0.82),
+    .init(color: Theme.bg.opacity(0.94), location: 1),
+  ])
+  /// The picture in a box above a host's list of names: dimmed all over, so
+  /// the text reads on a bright one.
+  static let compactFade = Gradient(stops: [
+    .init(color: Theme.bg.opacity(0.3), location: 0),
+    .init(color: Theme.bg.opacity(0.74), location: 0.4),
+    .init(color: Theme.bg.opacity(0.94), location: 1),
+  ])
+  static let boxHeight: CGFloat = 250
+  static let boxRadius: CGFloat = 24
+  static let boxTop: CGFloat = 16
+  static let boxPaddingBottom: CGFloat = 18
+  static let paddingX: CGFloat = 4
+  static let chipPaddingX: CGFloat = 12
+  static let chipPaddingY: CGFloat = 6
+  static let chipGap: CGFloat = 6
+  static let chipIcon: CGFloat = 11
+  static let chipFont: CGFloat = 12
+  static let chipBg = Theme.bg.opacity(0.5)
+  static let chipBorder = Color.white.opacity(0.14)
+  static let chipBottom: CGFloat = 12
+  static let nameSize: CGFloat = 40
+  static let nameGap: CGFloat = 14
+  static let factsGap: CGFloat = 7
+  static let factGap: CGFloat = 8
+  static let factIcon: CGFloat = 13
+  static let factFont: CGFloat = 14
+  static let factColor = Theme.text.opacity(0.78)
+  /// Between the invitation and the name field under it.
+  static let formTop: CGFloat = 24
+  /// The headline under the box when the host listed names.
+  static let listHeadline: CGFloat = 34
+}
+
+/// The guest book (1.3.0) — `Guestbook` in theme.ts. A print's text is part of
+/// the drawing: sizes are fractions of its width and do not follow Dynamic Type.
+enum GuestbookTokens {
+  static let paper = Color(hex: 0xF6F3EC)
+  static let paperEdge = Color(hex: 0xDCD7CC)
+  static let ink = Color(hex: 0x23201C)
+  static let inkSoft = Color(hex: 0x23201C).opacity(0.5)
+  static let photoBg = Color(hex: 0xD9D5CC)
+  static let photoEdge = Color.black.opacity(0.14)
+  static let photoRadius: CGFloat = 2
+  /// Corner radius as a fraction of the width, and its least value.
+  static let radius: CGFloat = 0.022
+  static let radiusMin: CGFloat = 3
+  /// The paper border around the picture, as a fraction of the width.
+  static let frame: CGFloat = 0.062
+  /// The written strip under the picture.
+  static let foot: CGFloat = 0.3
+  static let noteSize: CGFloat = 0.1
+  static let authorSize: CGFloat = 0.075
+  static let authorMin: CGFloat = 10
+  /// A note without a picture: larger words on the same print.
+  static let textOnlyNoteSize: CGFloat = 0.115
+  static let shadow = Color.black.opacity(0.35)
+  static let shadowRadius: CGFloat = 9
+  static let shadowY: CGFloat = 5
+  /// Degrees; the grid's prints lie slightly askew, in this order.
+  static let tilt: [Double] = [-2.2, 1.6, 1.2, -1.8, -0.8, 2.3]
+
+  static let headerGap: CGFloat = 20
+  static let introGap: CGFloat = 10
+  static let introBottom: CGFloat = 28
+  static let gridGap: CGFloat = 18
+  static let gridBottom: CGFloat = 80
+  static let gridNoteLines = 2
+  static let pollSeconds: UInt64 = 20
+
+  /// The row that advertises the book under the gallery's and the album's
+  /// header and at the top of Your photos.
+  static let teaserRadius: CGFloat = 18
+  static let teaserPadding: CGFloat = 10
+  static let teaserGap: CGFloat = 12
+  static let teaserCopyGap: CGFloat = 1
+  static let teaserTitle: CGFloat = 17
+  static let teaserLine: CGFloat = 13
+  static let teaserBg = Color.white.opacity(0.05)
+  static let teaserBorder = Color.white.opacity(0.1)
+  static let teaserIconBox: CGFloat = 40
+  static let teaserIconRadius: CGFloat = 10
+  static let teaserIcon: CGFloat = 18
+  static let teaserIconTilt: Double = -6
+  static let teaserChevron: CGFloat = 13
+  static let teaserMarginX: CGFloat = 12
+  static let teaserTop: CGFloat = 18
+  static let teaserShotsBottom: CGFloat = 18
+
+  /// "Add to the guest book": two rows on a sheet.
+  static let chooserGap: CGFloat = 10
+  static let chooserRowGap: CGFloat = 14
+  static let chooserPadding: CGFloat = 14
+  static let chooserRadius: CGFloat = 20
+  static let chooserIconBox: CGFloat = 44
+  static let chooserIconBg = Color.white.opacity(0.08)
+  static let chooserIcon: CGFloat = 18
+  static let chooserUsedOpacity: Double = 0.45
+
+  /// The composer: the print, as wide as this share of the screen.
+  static let composeWidth: CGFloat = 0.62
+  static let composeGap: CGFloat = 22
+  static let composeTilt: Double = -3
+  static let noteMax = 150
+  static let fieldRadius: CGFloat = 18
+  static let fieldPadding: CGFloat = 16
+  static let fieldMinHeight: CGFloat = 96
+  /// The polaroid's picture: a centred square, this many pixels a side.
+  static let photoPixels: CGFloat = 1080
+  static let photoQuality: CGFloat = 0.8
+
+  /// An entry opened large.
+  static let detailBackdrop = Color.black.opacity(0.92)
+  static let detailInset: CGFloat = 36
+  static let detailActionGap: CGFloat = 18
+  static let detailActionsBottom: CGFloat = 24
+  static let detailButton: CGFloat = 48
+  static let chromeInset: CGFloat = 12
 }
 
 /// The developing state's countdown: days, hours and minutes; minutes and

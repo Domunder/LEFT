@@ -33,7 +33,17 @@ import {
   isConfigured,
   isDemo,
   albumOpensAt,
-  isDeveloped,
+  isLiveReveal,
+  isOver,
+  isRevealed,
+  invitePreview,
+  previewCoverUrl,
+  hasGuestbook,
+  loadGuestbook,
+  addGuestbookEntry,
+  editGuestbookEntry,
+  deleteGuestbookEntry,
+  GUESTBOOK_NOTE_MAX,
   joinEvent,
   listMembers,
   listPhotoMissions,
@@ -48,6 +58,9 @@ import {
   startDemo,
   type Event,
   type GalleryPhoto,
+  type Guestbook,
+  type GuestbookEntry,
+  type InvitePreview,
   type Mission,
   type MissionName,
   type Photo,
@@ -56,7 +69,17 @@ import { BrowserCamera, CameraError, type CameraFailure } from './camera';
 import { develop, LookRenderer, lookStill } from './look-gl';
 import { drain, enqueue, onQueue, pending, setQueuedMission, startQueue, type Shot } from './queue';
 
-type View = 'loading' | 'get-app' | 'join' | 'intro' | 'waiting' | 'camera' | 'developing' | 'album' | 'error';
+type View =
+  | 'loading'
+  | 'get-app'
+  | 'join'
+  | 'intro'
+  | 'waiting'
+  | 'camera'
+  | 'developing'
+  | 'album'
+  | 'guestbook'
+  | 'error';
 
 /**
  * Loose on purpose: the server decides whether a code exists. (The app's
@@ -169,6 +192,7 @@ export async function start() {
   setUpViewer();
   setUpIntro();
   setUpWaiting();
+  setUpGuestbook();
 
   if (state.code === DEMO_CODE) return openDemo();
 
@@ -298,7 +322,10 @@ function setUpJoin() {
       renderNames([]);
     }
   };
-  showJoin = () => void loadNames();
+  showJoin = () => {
+    void loadNames();
+    void loadInvitation();
+  };
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -344,6 +371,73 @@ function setUpJoin() {
   });
 }
 
+/**
+ * The invitation on the join form (the app's 11, 1.3.0): the host's picture in
+ * the moment's look, who invites, the name, and one fact per line — when it
+ * runs, when the photos show, the roll. Without `invite_preview()` (an older
+ * server, a dead code) the form stays the plain one.
+ */
+let invitationFor = '';
+async function loadInvitation() {
+  if (invitationFor === state.code) return;
+  let preview: InvitePreview | null = null;
+  try {
+    await ensureGuest();
+    preview = await invitePreview(state.code);
+  } catch {
+    preview = null;
+  }
+  if (!preview) return;
+  invitationFor = state.code;
+
+  $('join-eyebrow').textContent = preview.host_name ? `Invited by ${preview.host_name}` : 'You’re invited';
+  $('join-title').textContent = preview.name;
+  $('join-lede').hidden = true;
+
+  const starts = preview.starts_at ? new Date(preview.starts_at) : null;
+  const ends = new Date(preview.ends_at);
+  $('invite-when').textContent =
+    starts && starts.getTime() > Date.now() && preview.status === 'setup'
+      ? `Starts ${formatEndDate(starts)} at ${formatEndTime(starts)}`
+      : `Until ${formatEndDate(ends)} at ${formatEndTime(ends)}`;
+  $('invite-reveal').textContent = revealLine(preview);
+  // A link opened after the end: say so, and that the album is waiting.
+  const facts = { status: preview.status, ends_at: preview.ends_at, reveal_mode: preview.reveal_mode ?? undefined, reveal_delay_hours: preview.reveal_delay_hours ?? undefined };
+  if (isOver(facts)) {
+    $('invite-when').textContent = `Ended ${formatEndDate(ends)} at ${formatEndTime(ends)}`;
+    if (isRevealed(facts)) $('invite-reveal').textContent = 'The photos are developed';
+  }
+  $('invite-roll').textContent = preview.roll_size === null ? 'Unlimited photos each' : `${preview.roll_size} photos each`;
+  $('invite-facts').hidden = false;
+
+  const box = $('invite-cover');
+  const img = $<HTMLImageElement>('invite-cover-img');
+  const url = await previewCoverUrl(preview).catch(() => null);
+  if (!url) return;
+  const src = await lookStill(url, preview.look).catch(() => url);
+  img.onload = () => (box.hidden = false);
+  img.src = src;
+}
+
+/** "Photos show …" — by the reveal the host chose. */
+function revealLine(event: {
+  status: Event['status'];
+  ends_at: string;
+  reveal_mode?: Event['reveal_mode'] | null;
+  reveal_delay_hours?: number | null;
+}): string {
+  if (event.reveal_mode === 'live') return 'Photos show as they are taken';
+  const when = new Date(
+    albumOpensAt({
+      status: event.status,
+      ends_at: event.ends_at,
+      reveal_mode: event.reveal_mode ?? undefined,
+      reveal_delay_hours: event.reveal_delay_hours ?? undefined,
+    })
+  );
+  return `Photos show ${formatEndDate(when)} at ${formatEndTime(when)}`;
+}
+
 // ---------------------------------------------------------------------------
 // Routing between the event's states
 // ---------------------------------------------------------------------------
@@ -375,7 +469,7 @@ async function enter(eventId: string) {
   // No realtime here: a light poll is enough to notice the host starting or
   // developing early. The clock is checked every second by the countdown.
   state.poll = setInterval(() => void refreshEvent(), 15_000);
-  if (!isDeveloped(state.event) && store.get(introKey(state.event.id)) !== '1') return showIntro();
+  if (!isOver(state.event) && store.get(introKey(state.event.id)) !== '1') return showIntro();
   await route();
 }
 
@@ -383,10 +477,18 @@ async function refreshEvent() {
   if (!state.event || document.visibilityState !== 'visible') return;
   try {
     const next = await getEvent(state.event.id);
-    const changed = next.status !== state.event.status || next.ends_at !== state.event.ends_at;
+    const previous = state.event;
+    const changed =
+      next.status !== previous.status ||
+      next.ends_at !== previous.ends_at ||
+      next.reveal_mode !== previous.reveal_mode ||
+      next.reveal_delay_hours !== previous.reveal_delay_hours;
     state.event = next;
-    // The intro is not interrupted; it continues to the right screen when it ends.
-    if (changed && root().dataset.view !== 'intro') await route();
+    const view = root().dataset.view;
+    renderTeasers();
+    // The intro and the guest book are not interrupted; they go on to the right screen when left.
+    if (changed && view !== 'intro' && view !== 'guestbook') await route();
+    else if (view === 'waiting') showWaiting();
     else if (root().dataset.view === 'camera') void loadMissions();
     else if (root().dataset.view === 'developing') {
       await refreshRoll();
@@ -400,11 +502,14 @@ async function refreshEvent() {
 
 async function route() {
   const event = state.event!;
-  if (isDeveloped(event)) {
+  // Over and revealed: the album, and nothing left to wait for.
+  if (isOver(event) && isRevealed(event)) {
     if (state.poll) clearInterval(state.poll);
     return showAlbum();
   }
   if (event.status === 'setup') return showWaiting();
+  // Over, but a delayed reveal is still to come: the gallery, counting down to it.
+  if (isOver(event)) return showDeveloping(false);
 
   await refreshRoll();
   if (shotsLeft() === 0) return showDeveloping(true);
@@ -462,9 +567,11 @@ function setUpCamera() {
     b.setAttribute('aria-pressed', String(flashOn));
     b.setAttribute('aria-label', flashOn ? 'Flash on' : 'Flash off');
   });
-  $('my-shots').addEventListener('click', () => void openMyShots());
+  // The tile opens the gallery at the guest's own photos (the app merged
+  // "Your shots" into its album, 2026-11-29): the time left, "Develop now"
+  // and the guest book are there too.
+  $('my-shots').addEventListener('click', () => showDeveloping(false, true));
   $('invite').addEventListener('click', () => void invite());
-  $('ends-in').addEventListener('click', () => showDeveloping(false));
   $('missions').addEventListener('click', () => openMissionList(false));
   $('armed-clear').addEventListener('click', () => arm(null));
   setUpMissionSheet();
@@ -479,7 +586,6 @@ function setUpCamera() {
 async function showCamera() {
   show('camera');
   renderCount();
-  renderEndsIn();
   startTick();
   void showLastShot();
   demoHint();
@@ -789,6 +895,14 @@ function showIntro() {
   const ends = new Date(albumOpensAt(event));
   $('intro-date').textContent = formatEndDate(ends);
   $('intro-time').textContent = formatEndTime(ends);
+  if (event.reveal_mode === 'live') {
+    $('intro-end-title').innerHTML = 'Shared <em>as you shoot.</em>';
+    $('intro-end-text').textContent =
+      'Everyone sees the photos as they are taken. Then the cameras close, and the album stays right here on this link.';
+  } else if (event.reveal_mode === 'delayed') {
+    $('intro-end-text').textContent =
+      'The cameras close before that. Then everyone sees every photo at once, right here on this link.';
+  }
 
   show('intro');
   $('intro-pager').scrollLeft = 0;
@@ -834,8 +948,13 @@ function setUpWaiting() {
 function showWaiting() {
   const event = state.event!;
   $('waiting-roll').textContent = event.roll_size === null ? 'Unlimited photos each' : `${event.roll_size} photos each`;
-  const ends = new Date(albumOpensAt(event));
-  $('waiting-ends').textContent = `Develops ${formatEndDate(ends)} at ${formatEndTime(ends)}`;
+  $('waiting-ends').textContent = revealLine(event);
+  // 1.3.0: a planned start — the server starts the event by itself.
+  const startsAt = (event as Event & { starts_at?: string | null }).starts_at;
+  const starts = startsAt ? new Date(startsAt) : null;
+  const planned = !!starts && starts.getTime() > Date.now() - 120_000;
+  $('waiting-starts-row').hidden = !planned;
+  if (planned) $('waiting-starts').textContent = `Starts ${formatEndDate(starts!)} at ${formatEndTime(starts!)}`;
   show('waiting');
 
   void listMembers(event.id)
@@ -875,21 +994,36 @@ function paintCover(img: HTMLImageElement, event: Event) {
 
 function setUpDeveloping() {
   $('dev-camera').addEventListener('click', () => void showCamera());
+  $('dev-guestbook').addEventListener('click', () => void showGuestbook('developing'));
+  $('album-guestbook').addEventListener('click', () => void showGuestbook('album'));
   $('dev-develop').addEventListener('click', () => void developNow());
 }
 
-function showDeveloping(empty: boolean) {
+function showDeveloping(empty: boolean, focusMine = false) {
   const event = state.event!;
-  $('dev-title').textContent = empty ? 'That’s your roll · developing in' : 'Developing in';
+  // Reveal modes (1.3.0): a live reveal shows everyone's photos while the
+  // event runs; a delayed one keeps the smudges after the end, until its time.
+  const live = isLiveReveal(event);
+  const over = isOver(event);
+  $('dev-title').textContent = live
+    ? 'The event ends in'
+    : over
+      ? 'The photos show in'
+      : empty
+        ? 'That’s your roll · developing in'
+        : 'Developing in';
   const when = new Date(albumOpensAt(event));
   const demo = isDemo(event);
   $('dev-lede').textContent = demo
     ? 'A demo with sample guests. Their photos stay hidden, like everyone’s at a real event, until the film is developed. ' +
       'Here you are the host, so you can develop it now.'
-    : `Everyone’s photos appear ${formatEndDate(when)} at ${formatEndTime(when)}. ` +
-      'The web has no notifications, so set a reminder and open this link again then.';
-  // Nothing to be reminded of: a demo is developed by hand, in a minute.
-  $('calendar').hidden = demo;
+    : live
+      ? `Everyone’s photos show as they are taken. The cameras close ${formatEndDate(when)} at ${formatEndTime(when)}.`
+      : (over ? 'The event is over. ' : '') +
+        `Everyone’s photos appear ${formatEndDate(when)} at ${formatEndTime(when)}. ` +
+        'The web has no notifications, so set a reminder and open this link again then.';
+  // Nothing to be reminded of: a demo is developed by hand, in a minute; a live reveal shows already.
+  $('calendar').hidden = demo || live;
   devEmpty = empty;
   renderDevActions();
   paintCover($<HTMLImageElement>('dev-cover'), event);
@@ -897,7 +1031,14 @@ function showDeveloping(empty: boolean) {
   show('developing');
   renderCountdown();
   startTick();
-  void loadGallery();
+  renderTeasers();
+  void loadGallery().then(() => {
+    if (!focusMine || root().dataset.view !== 'developing') return;
+    // From the camera's tile: "where did my picture go".
+    document
+      .querySelector<HTMLElement>('#gallery [data-mine]')
+      ?.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  });
   void drain();
 }
 
@@ -907,13 +1048,15 @@ let devEmpty = false;
 function renderDevActions() {
   const event = state.event;
   const back = $('dev-camera');
-  back.hidden = devEmpty || !event || event.status !== 'live' || shotsLeft() === 0;
+  back.hidden = devEmpty || !event || event.status !== 'live' || isOver(event) || shotsLeft() === 0;
 
   // The host's "Develop now" (the app's, on its developing state). On the web
   // the host is in practice the visitor of a demo. The one primary button is
   // the camera while there are frames left, this one after.
   const develop = $('dev-develop');
-  develop.hidden = !event || event.host_id !== state.userId || event.status !== 'live' || isDeveloped(event);
+  // Also after the end, while a delayed reveal is still to come ("Develop now" means now).
+  develop.hidden =
+    !event || event.host_id !== state.userId || event.status === 'setup' || (isOver(event) && isRevealed(event));
   develop.classList.toggle('pill-primary', back.hidden);
   develop.classList.toggle('pill-glass', !back.hidden);
   develop.classList.toggle('glass', !back.hidden);
@@ -947,8 +1090,9 @@ async function developNow() {
   await route();
 }
 
+/** 'mine' is "can be opened": the guest's own, and in a live reveal everyone's. */
 type Tile =
-  | { kind: 'mine'; id: string; takenAt: string; print: Print }
+  | { kind: 'mine'; id: string; takenAt: string; print: Print; own: boolean }
   | { kind: 'theirs'; id: string; takenAt: string; userId: string; author: string; blurhash: string | null };
 
 /** Thumbnails already signed (`photoId → url, signed at`), so a poll does not reload every image. */
@@ -968,22 +1112,26 @@ function loadGallery(): Promise<void> {
 async function buildGallery() {
   const event = state.event;
   if (!event) return;
+  // A live reveal: RLS hands out everyone's rows and files while the event runs.
+  const open = isRevealed(event);
   let rows: GalleryPhoto[];
   let names: Map<string, string>;
   let queue: Shot[];
   let mine: Photo[];
   try {
     const [gallery, members, queued, own] = await Promise.all([
-      eventGallery(event.id),
+      open ? Promise.resolve([] as GalleryPhoto[]) : eventGallery(event.id),
       listMembers(event.id),
       pending(event.id, state.userId),
       // Before the reveal RLS returns only the caller's own rows — with their paths.
       listPhotos(event.id).catch(() => [] as Photo[]),
     ]);
-    rows = gallery;
     names = new Map(members.map((m) => [m.user_id, m.display_name]));
     queue = queued;
-    mine = own.filter((p) => p.user_id === state.userId);
+    mine = open ? own : own.filter((p) => p.user_id === state.userId);
+    rows = open
+      ? own.map((p) => ({ id: p.id, user_id: p.user_id, taken_at: p.taken_at, blurhash: null }) as unknown as GalleryPhoto)
+      : gallery;
   } catch {
     // Offline, or a server without event_gallery() yet: keep what is on screen.
     return;
@@ -993,9 +1141,10 @@ async function buildGallery() {
   // Sign the thumbnails not signed yet (or about to expire).
   const now = Date.now();
   const unsigned = mine.filter((p) => p.thumb_path && !(now - (signedThumbs.get(p.id)?.at ?? 0) < SIGNED_FOR_MS));
-  if (unsigned.length) {
-    const urls = await signedUrls(unsigned.map((p) => p.thumb_path!)).catch(() => new Map<string, string>());
-    for (const p of unsigned) {
+  for (let i = 0; i < unsigned.length; i += 500) {
+    const batch = unsigned.slice(i, i + 500);
+    const urls = await signedUrls(batch.map((p) => p.thumb_path!)).catch(() => new Map<string, string>());
+    for (const p of batch) {
       const url = urls.get(p.thumb_path!);
       if (url) signedThumbs.set(p.id, { url, at: now });
     }
@@ -1021,14 +1170,14 @@ async function buildGallery() {
         : row?.storage_path
           ? () => signOne(row.storage_path!)
           : () => Promise.reject(new Error('This photo is still on its way.')),
-      author: 'You',
+      author: !row || row.user_id === state.userId ? 'You' : (names.get(row.user_id ?? '') ?? 'A guest'),
       photo: row,
     };
   };
 
   const tiles: Tile[] = rows.map((row) =>
-    row.user_id === state.userId
-      ? { kind: 'mine', id: row.id, takenAt: row.taken_at, print: ownPrint(row.id) }
+    open || row.user_id === state.userId
+      ? { kind: 'mine', id: row.id, takenAt: row.taken_at, print: ownPrint(row.id), own: row.user_id === state.userId }
       : {
           kind: 'theirs',
           id: row.id,
@@ -1041,7 +1190,9 @@ async function buildGallery() {
   // Frames the server has not seen yet (not claimed) are the guest's own too.
   const seen = new Set(rows.map((r) => r.id));
   for (const shot of queue) {
-    if (!seen.has(shot.id)) tiles.push({ kind: 'mine', id: shot.id, takenAt: shot.takenAt, print: ownPrint(shot.id) });
+    if (!seen.has(shot.id)) {
+      tiles.push({ kind: 'mine', id: shot.id, takenAt: shot.takenAt, print: ownPrint(shot.id), own: true });
+    }
   }
   tiles.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
 
@@ -1061,7 +1212,7 @@ async function buildGallery() {
 
   // Redraw only when something changed: a poll that brings nothing new leaves the grid alone.
   const key = tiles
-    .map((t) => (t.kind === 'mine' ? `m:${t.id}:${t.print.thumb}` : `t:${t.id}:${t.blurhash ?? ''}:${t.author}`))
+    .map((t) => (t.kind === 'mine' ? `m:${t.id}:${t.print.thumb}:${t.print.author}` : `t:${t.id}:${t.blurhash ?? ''}:${t.author}`))
     .join('|');
   if (key === galleryKey) return;
   galleryKey = key;
@@ -1079,7 +1230,8 @@ function renderGallery(tiles: Tile[]) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'gtile press';
-        button.setAttribute('aria-label', 'Your photo');
+        button.setAttribute('aria-label', tile.own ? 'Your photo' : `Photo by ${tile.print.author}`);
+        if (tile.own) button.dataset.mine = '';
         if (tile.print.thumb) {
           const img = document.createElement('img');
           img.src = tile.print.thumb;
@@ -1088,7 +1240,7 @@ function renderGallery(tiles: Tile[]) {
           img.decoding = 'async';
           button.append(img);
         }
-        button.append(label('gtile-name', 'You'));
+        button.append(label('gtile-name', tile.print.author));
         const index = own.indexOf(tile.print);
         button.addEventListener('click', () => openViewer(own, index, button));
         li.append(button);
@@ -1161,19 +1313,24 @@ function setCalendar(event: Event, when: Date) {
   link.download = `left-${state.code}.ics`;
 }
 
+const phaseOf = (event: Event) => `${isOver(event)}:${isRevealed(event)}`;
+let phase = '';
+
 function startTick() {
   if (state.tick) clearInterval(state.tick);
+  if (state.event) phase = phaseOf(state.event);
   state.tick = setInterval(() => {
     const event = state.event;
     if (!event) return;
-    if (isDeveloped(event)) {
-      clearInterval(state.tick!);
-      // The reveal is by the clock: the photos are readable at ends_at.
-      void route();
+    // The end and the reveal are by the clock: when either passes, the screen follows.
+    const now = phaseOf(event);
+    if (now !== phase) {
+      phase = now;
+      const view = root().dataset.view;
+      if (view !== 'guestbook' && view !== 'intro') void route();
       return;
     }
     renderCountdown();
-    renderEndsIn();
   }, 1000);
 }
 
@@ -1209,13 +1366,6 @@ function tileCountdown(): string {
   return `${pad(m)}m ${pad(s % 60)}s`;
 }
 
-function renderEndsIn() {
-  const s = Math.floor(remaining() / 1000);
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  $('ends-in').textContent = `Develops in ${d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${Math.max(1, m)}m`}`;
-}
 
 // ---------------------------------------------------------------------------
 // Photos: the guest's own (before the reveal) and the album (after)
@@ -1261,11 +1411,6 @@ async function signOne(path: string): Promise<string> {
   return url;
 }
 
-async function openMyShots() {
-  const [prints] = await Promise.all([myShots().catch(() => []), loadMissions()]);
-  if (prints.length === 0) return toast('No photos yet.');
-  openViewer(prints, prints.length - 1, null);
-}
 
 let album: Print[] = [];
 
@@ -1318,6 +1463,7 @@ async function showAlbum() {
 
   renderHero();
   renderPrints(firstVisit);
+  renderTeasers();
   show('album');
   if (firstVisit && album.length) haptic(20);
 }
@@ -1454,7 +1600,9 @@ function updateViewer() {
   $('viewer-mission').textContent = mission ? `Mission · ${mission}` : '';
   $('viewer-mission').hidden = !mission;
   // Your shots, before the reveal: say which mission a photo was for.
-  const tagging = viewing !== album && state.missions.length > 0 && !!state.event && !isDeveloped(state.event);
+  // One's own photo, while the event runs: say which mission it was for.
+  const own = !print.photo || print.photo.user_id === state.userId;
+  const tagging = viewing !== album && own && state.missions.length > 0 && !!state.event && !isOver(state.event);
   $('viewer-tag').hidden = !tagging;
 
   const host = state.event?.host_id === state.userId;
@@ -1573,7 +1721,7 @@ function renderMissions() {
   const total = state.missions.length;
   const done = state.missions.filter((m) => m.photoId !== null).length;
   capsule.hidden = total === 0;
-  capsule.textContent = `Missions ${done}/${total}`;
+  $('missions-count').textContent = `${done}/${total}`;
   capsule.setAttribute('aria-label', `Missions, ${done} of ${total} done`);
 
   const armed = state.missions.find((m) => m.id === state.armedId);
@@ -1658,10 +1806,10 @@ function openMissionList(intro: boolean, photoId: string | null = null) {
   } else {
     $('mission-title').innerHTML = 'Your <em>missions.</em>';
     $('mission-lede').textContent = intro
-      ? `Small challenges from the host — ${missions.length === 1 ? 'one' : missions.length} for you. Tap Missions, pick one, then take the photo. Already took it? Mark it in Your shots. Nobody sees them until the film is developed.`
+      ? `Small challenges from the host — ${missions.length === 1 ? 'one' : missions.length} for you. Tap Missions, pick one, then take the photo. Already took it? Open your photos and mark it there. Nobody sees them until the film is developed.`
       : done === missions.length
         ? 'All done. Nobody sees them until the film is developed.'
-        : 'Pick one, then take the photo. Already took it? Mark it in Your shots.';
+        : 'Pick one, then take the photo. Already took it? Open your photos and mark it there.';
     list.replaceChildren(
       ...missions.map((m) => {
         const isDone = m.photoId !== null;
@@ -1686,7 +1834,7 @@ function closeMissionList() {
   $('mission-sheet').hidden = true;
 }
 
-/** From Your shots: the queue carries it if the photo is still there, else the server directly. */
+/** From the gallery's viewer: the queue carries it if the photo is still there, else the server directly. */
 async function tagPhoto(photoId: string, missionId: string | null) {
   closeMissionList();
   try {
@@ -1697,4 +1845,323 @@ async function tagPhoto(photoId: string, missionId: string | null) {
   }
   await loadMissions();
   updateViewer();
+}
+
+// ---------------------------------------------------------------------------
+// The guest book (1.3.0) — polaroids and notes every member sees at once. One
+// polaroid and one note each; the author can change the words. Open before,
+// during and after the event, for as long as the host leaves it on.
+// ---------------------------------------------------------------------------
+
+let book: Guestbook | null = null;
+let bookFrom: 'developing' | 'album' = 'developing';
+let bookPoll: ReturnType<typeof setInterval> | null = null;
+const TILTS = [-2.4, 1.8, -1.2, 2.6, 1.1, -1.9];
+
+/** The rows that lead into the book: under the gallery's header and the album's. */
+function renderTeasers() {
+  const on = hasGuestbook(state.event);
+  for (const id of ['dev-guestbook', 'album-guestbook']) $(id).hidden = !on;
+  if (!on) return;
+  const count = book?.entries.length ?? null;
+  const line =
+    count === null || count === 0
+      ? 'Leave a polaroid or a few words.'
+      : `${count} ${count === 1 ? 'entry' : 'entries'} · add yours`;
+  document.querySelectorAll<HTMLElement>('[data-bind="gb-line"]').forEach((el) => (el.textContent = line));
+  if (book === null) void readBook().then(() => book && renderTeasers());
+}
+
+async function readBook() {
+  const event = state.event;
+  if (!event) return;
+  try {
+    book = await loadGuestbook(event.id, state.userId);
+  } catch {
+    /* offline, or a server without the guest book: keep what there was */
+  }
+}
+
+function setUpGuestbook() {
+  $('gb-back').addEventListener('click', leaveGuestbook);
+  $('gb-add').addEventListener('click', () => openBookSheet());
+  $('gb-sheet-scrim').addEventListener('click', () => ($('gb-sheet').hidden = true));
+  $('gb-write').addEventListener('click', () => {
+    $('gb-sheet').hidden = true;
+    openComposer({ kind: 'note' });
+  });
+  for (const id of ['gb-take-input', 'gb-pick-input']) {
+    const input = $<HTMLInputElement>(id);
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      input.value = '';
+      $('gb-sheet').hidden = true;
+      if (!file) return;
+      void squareJpeg(file)
+        .then((photo) => openComposer({ kind: 'photo', photo }))
+        .catch(() => toast('That photo could not be opened.'));
+    });
+  }
+  $('gb-entry-scrim').addEventListener('click', closeEntry);
+  $('gb-entry-close').addEventListener('click', closeEntry);
+  $('gb-entry-edit').addEventListener('click', () => {
+    const entry = openEntryRef;
+    if (!entry) return;
+    closeEntry();
+    openComposer({ kind: 'edit', entry });
+  });
+  $('gb-entry-delete').addEventListener('click', () => void removeEntry());
+  $('gb-compose-close').addEventListener('click', closeComposer);
+  $('gb-compose-save').addEventListener('click', () => void saveEntry());
+  $<HTMLTextAreaElement>('gb-note').maxLength = GUESTBOOK_NOTE_MAX;
+  $('gb-note').addEventListener('input', renderComposer);
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('gb-compose').hidden) closeComposer();
+    else if (!$('gb-sheet').hidden) $('gb-sheet').hidden = true;
+    else if (!$('gb-entry').hidden) closeEntry();
+  });
+}
+
+async function showGuestbook(from: 'developing' | 'album') {
+  bookFrom = from;
+  show('guestbook');
+  renderBook();
+  await readBook();
+  renderBook();
+  if (bookPoll) clearInterval(bookPoll);
+  // No realtime: a light poll while the book is open.
+  bookPoll = setInterval(() => {
+    if (document.visibilityState !== 'visible' || root().dataset.view !== 'guestbook') return;
+    void readBook().then(renderBook);
+  }, 20_000);
+}
+
+function leaveGuestbook() {
+  if (bookPoll) clearInterval(bookPoll);
+  bookPoll = null;
+  const event = state.event;
+  // Back where the guest came from — unless the event moved on meanwhile.
+  if (event && bookFrom === 'developing' && !(isOver(event) && isRevealed(event)) && event.status !== 'setup') {
+    return showDeveloping(devEmpty);
+  }
+  void route();
+}
+
+/** One print. The grid clips a long note in CSS; opened large it shows all of it. */
+function polaroid(
+  entry: { photo: string | null; note: string | null; author: string | null },
+  faint = false
+): HTMLElement {
+  const paper = document.createElement('div');
+  paper.className = `polaroid${entry.photo ? '' : ' words-only'}`;
+  if (entry.photo) {
+    const frame = document.createElement('div');
+    frame.className = 'polaroid-photo';
+    const img = document.createElement('img');
+    img.src = entry.photo;
+    img.alt = '';
+    img.decoding = 'async';
+    frame.append(img);
+    paper.append(frame);
+  }
+  const words = document.createElement('div');
+  words.className = 'polaroid-words';
+  if (entry.note) {
+    const note = document.createElement('p');
+    note.className = `polaroid-note${faint ? ' faint' : ''}`;
+    note.textContent = entry.note;
+    words.append(note);
+  }
+  if (entry.author) {
+    const author = document.createElement('p');
+    author.className = 'polaroid-author';
+    author.textContent = `— ${entry.author}`;
+    words.append(author);
+  }
+  paper.append(words);
+  return paper;
+}
+
+let bookKey = '';
+function renderBook() {
+  const event = state.event;
+  const on = hasGuestbook(event);
+  const left = book ? Number(book.canPhoto) + Number(book.canNote) : 0;
+  $('gb-add').hidden = !on || !book || left === 0;
+  $('gb-lede').textContent = !on
+    ? 'The host has switched the guest book off.'
+    : !book
+      ? 'Polaroids and notes for each other. Everyone here can see them right away.'
+      : left > 0
+        ? 'One polaroid and one note each. Everyone here can see them right away.'
+        : 'You’ve left your polaroid and your note. You can still change the words.';
+  const entries = book?.entries ?? [];
+  $('gb-empty').hidden = !book || entries.length > 0;
+
+  const key = entries.map((e) => `${e.id}:${e.note ?? ''}:${e.author ?? ''}:${e.photo ? 1 : 0}`).join('|');
+  if (key === bookKey && $('gb-grid').childElementCount === entries.length) return;
+  bookKey = key;
+  $('gb-grid').replaceChildren(
+    ...entries.map((entry, i) => {
+      const li = document.createElement('li');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.style.transform = `rotate(${TILTS[i % TILTS.length]}deg)`;
+      button.setAttribute('aria-label', `${entry.author ?? 'A guest'}${entry.note ? `: ${entry.note}` : ''}`);
+      button.append(polaroid({ ...entry, author: entry.author ?? 'A guest' }));
+      button.addEventListener('click', () => openEntry(entry));
+      li.append(button);
+      return li;
+    })
+  );
+}
+
+let openEntryRef: GuestbookEntry | null = null;
+
+function openEntry(entry: GuestbookEntry) {
+  openEntryRef = entry;
+  $('gb-entry-print').replaceChildren(polaroid({ ...entry, author: entry.author ?? 'A guest' }));
+  const host = state.event?.host_id === state.userId;
+  $('gb-entry-edit').hidden = !entry.mine;
+  $('gb-entry-delete').hidden = !(entry.mine || host);
+  $('gb-entry').hidden = false;
+  $('gb-entry-close').focus({ preventScroll: true });
+}
+
+function closeEntry() {
+  $('gb-entry').hidden = true;
+  openEntryRef = null;
+}
+
+async function removeEntry() {
+  const entry = openEntryRef;
+  const event = state.event;
+  if (!entry || !event) return;
+  if (!confirm('Delete this entry? It is removed from the guest book for everyone.')) return;
+  try {
+    await deleteGuestbookEntry(event.id, entry);
+    closeEntry();
+    await readBook();
+    renderBook();
+    toast('Entry deleted.');
+  } catch (e) {
+    toast(messageFor(e));
+  }
+}
+
+function openBookSheet() {
+  if (!book) return;
+  const used = 'Already in the book.';
+  const set = (id: string, available: boolean, sub: string) => {
+    const row = $(id);
+    row.setAttribute('aria-disabled', String(!available));
+    if (row instanceof HTMLButtonElement) row.disabled = !available;
+    const input = row.querySelector('input');
+    if (input) input.disabled = !available;
+    const line = row.querySelector<HTMLElement>('[data-gb-sub]');
+    if (line) line.textContent = available ? sub : used;
+  };
+  set('gb-take', book.canPhoto, 'A selfie, straight into the book.');
+  set('gb-pick', book.canPhoto, 'One from this phone.');
+  set('gb-write', book.canNote, 'Just a few words.');
+  $('gb-sheet').hidden = false;
+}
+
+type SquarePhoto = { blob: Blob; size: number; url: string };
+
+/** A centred square at 1080 px, JPEG — the polaroid's picture. Its own colours: no look on the web. */
+async function squareJpeg(file: File): Promise<SquarePhoto> {
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const side = Math.min(bitmap.width, bitmap.height);
+  const size = Math.min(1080, side);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('No canvas');
+  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  if (!blob) throw new Error('No picture');
+  return { blob, size, url: URL.createObjectURL(blob) };
+}
+
+type Draft =
+  | { kind: 'note' }
+  | { kind: 'photo'; photo: SquarePhoto }
+  | { kind: 'edit'; entry: GuestbookEntry };
+
+let draft: Draft | null = null;
+let savingEntry = false;
+let myName: string | null = null;
+
+function openComposer(next: Draft) {
+  draft = next;
+  const note = $<HTMLTextAreaElement>('gb-note');
+  note.value = next.kind === 'edit' ? (next.entry.note ?? '') : '';
+  $('gb-compose').hidden = false;
+  document.body.style.overflow = 'hidden';
+  renderComposer();
+  note.focus({ preventScroll: true });
+  // The name the print is signed with: the guest's on this moment's roster.
+  const event = state.event;
+  if (event && myName === null) {
+    void getMyMember(event.id, state.userId)
+      .then((member) => {
+        myName = member?.display_name ?? null;
+        if (draft) renderComposer();
+      })
+      .catch(() => undefined);
+  }
+}
+
+function closeComposer() {
+  if (draft?.kind === 'photo') URL.revokeObjectURL(draft.photo.url);
+  draft = null;
+  $('gb-compose').hidden = true;
+  document.body.style.overflow = '';
+}
+
+function renderComposer() {
+  if (!draft) return;
+  const text = $<HTMLTextAreaElement>('gb-note').value;
+  const trimmed = text.trim();
+  const photo = draft.kind === 'photo' ? draft.photo.url : draft.kind === 'edit' ? draft.entry.photo : null;
+  $('gb-compose-print').replaceChildren(
+    polaroid({ photo, note: trimmed || 'A few words…', author: myName }, trimmed.length === 0)
+  );
+  $('gb-count').textContent = `${text.length}/${GUESTBOOK_NOTE_MAX}`;
+  const save = $<HTMLButtonElement>('gb-compose-save');
+  const changed = draft.kind !== 'edit' || trimmed !== (draft.entry.note ?? '');
+  save.disabled = savingEntry || !changed || (photo === null && trimmed.length === 0);
+  save.textContent = savingEntry ? 'Saving…' : draft.kind === 'edit' ? 'Save' : 'Add';
+}
+
+async function saveEntry() {
+  const event = state.event;
+  if (!draft || !event || savingEntry) return;
+  const text = $<HTMLTextAreaElement>('gb-note').value;
+  savingEntry = true;
+  renderComposer();
+  try {
+    if (draft.kind === 'edit') await editGuestbookEntry(draft.entry.id, text);
+    else await addGuestbookEntry(event.id, text, draft.kind === 'photo' ? draft.photo : null);
+    haptic(20);
+    savingEntry = false;
+    closeComposer();
+    await readBook();
+    renderBook();
+  } catch (e) {
+    savingEntry = false;
+    renderComposer();
+    const hint = (e as { hint?: string } | null)?.hint;
+    toast(
+      hint === 'guestbook_full'
+        ? 'You’ve already left that in the book.'
+        : hint === 'guestbook_off'
+          ? 'The host has switched the guest book off.'
+          : messageFor(e)
+    );
+  }
 }

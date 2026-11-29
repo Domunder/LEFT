@@ -778,6 +778,21 @@ cannot UPDATE a photo row or DELETE a roster row — `create_event()`,
   so it is a small native SwiftUI target — "The App Clip" below. On an iPhone
   the clip's card appears over `/j/` (the `apple-itunes-app` meta tag,
   `Base.astro`'s `appClip`); the web camera stays for everyone else.
+- **1.3.0 on the web (2026-11-29):** reveal modes (`isOver` / `isRevealed` /
+  `isLiveReveal` in `api.ts`; a live reveal shows everyone's photos in the
+  gallery while the event runs, a delayed one keeps the smudges after the end
+  and no longer falls back to the camera); the invitation on the join form
+  through `invite_preview` (cover, host, when, reveal, roll — the old form
+  if the call fails) and "Starts …" while waiting; the guest book (teaser
+  row in gallery and album, the book, a note or a photo from the phone, edit
+  and delete; Caveat via `@fontsource/caveat`; **the web polaroid has no
+  look** and no report button); the camera's top right is the missions
+  capsule, the countdown pill is gone, and the tile left of the shutter opens
+  the gallery at the guest's own photos ("Your shots" as a screen is gone);
+  the viewer's delete / report stand top right. Walked in a desktop browser
+  against staging on a developed moment (invitation, album, guest book add /
+  edit / delete). **Not walked: a running event (camera header, live and
+  delayed reveal), a photo polaroid. Never on a phone.**
 - **Not seen on a phone:** real camera resolution in Safari/Chrome, the torch
   (only Chrome on Android exposes it), the white front flash, save via the
   share sheet, in-app browsers.
@@ -865,6 +880,22 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
   takes its place with a gap under the counter; tapping the note opens the
   list. Your photos' single frame pages sideways through all frames
   (`TabView` page style).
+- **1.3.0 in the clip (2026-11-29), written on Windows, never compiled:**
+  reveal modes (`EventInfo.isRevealed()` / `waitsFor()`; the album while a
+  live reveal runs, the smudge gallery after the end of a delayed one), the
+  invitation on 11 through `invite_preview` and "Starts …" on 12, the guest
+  book (`Guestbook.swift`: teaser row, book, a photo from the phone
+  (`PhotosPicker`) or a note, edit, delete — **no selfie camera, no report,
+  system serif italic instead of Caveat**), the compact missions capsule top
+  right. **The countdown left the camera's header and stands in Your photos'
+  top right**, which leads to the developing state and the host's "Develop
+  now". `getEvent` asks for the four new columns and falls back to the old
+  list on a 4xx (code 42703 is remembered for the run), so the clip still
+  works against a server without the migrations — that fallback was only
+  checked against an unknown column, not a real old server. Request shapes
+  checked over HTTP against the local stack. Likeliest compile errors: the
+  larger view builders in `Screens.swift` (`NameScreen`, `AlbumView`) and
+  `Guestbook.swift`'s picker and composer.
 - **Swift sources must be saved as UTF-8.** `LEFTClipActivity.swift` was once
   saved through a Windows codepage and showed "itâ€™s" on the Lock Screen.
 - **Live Activity (2026-11-18, the user: "stay in the notifications so I can
@@ -1206,12 +1237,10 @@ host. **Local only, never seen on a device.**
   after the end, counting down to the reveal, without the camera button. 11's
   invitation, the guest intro and 12 say when the photos show.
 - **Not adapted:** the Moments list treats a delayed film as developed from
-  the end (its album then shows the countdown). **The web camera** waits for a
-  delayed reveal but has no live reveal (others stay smudges until the end).
-  **The App Clip knows neither mode**: after the end of a delayed film its
-  album shows only the guest's own photos until the reveal. Its event query
-  names its columns, so adding the two there would break the clip on a server
-  without the migration — do it together with the production migration.
+  the end (its album then shows the countdown). The web camera and the App
+  Clip know all three modes since 2026-11-29 (see their sections; the clip
+  never compiled). A released 1.2.0 clip knows neither: after the end of a
+  delayed film its album shows only the guest's own photos until the reveal.
 - A new route needs the typed-routes file regenerated (`expo start`); I
   patched the local, gitignored `.expo/types/router.d.ts` by hand.
 
@@ -1286,8 +1315,9 @@ guest, outsider and host. **Local only, never seen on a device.**
   **Entries are added and edited before, during and after the event**: no
   door ever asked for the event's state (checked with SQL on an ended event).
   **Not seen on a device.**
-- **Not built:** the live wall on the website; the guest book in the web
-  camera and the App Clip.
+- **Not built:** the live wall on the website. The web camera has the guest
+  book since 2026-11-29 (see "The web camera"); the App Clip's is written,
+  never compiled (see "The App Clip").
 
 ## The "Original" look (1.3.0, 2026-11-28)
 
