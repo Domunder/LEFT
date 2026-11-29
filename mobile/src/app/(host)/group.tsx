@@ -50,6 +50,7 @@ import {
   type Event,
   type EventMember,
 } from '@/lib/events';
+import { handMissionsEvent } from '@/lib/missions';
 import { t } from '@/i18n';
 import { formatEndDate, formatEndTime, formatTimeUntil } from '@/lib/event-end';
 import { askForPushOnce, claimPushExplainer } from '@/lib/push';
@@ -387,9 +388,12 @@ export default function GroupScreen() {
               ? `${t('missions.rowAddTitle')}. ${t('missions.rowAddExample')}`
               : t('missions.rowA11y', { status: missionsStatus(event.missions_per_guest) })
           }
-          onPress={() =>
-            router.push({ pathname: '/(host)/missions', params: { eventId: event.id } })
-          }
+          onPress={() => {
+            // Off: the screen draws its mock from this event at once (only the
+            // host is on 10). On, it waits for the list rather than show it empty.
+            if (event.missions_per_guest === null) handMissionsEvent(event, event.host_id);
+            router.push({ pathname: '/(host)/missions', params: { eventId: event.id } });
+          }}
           scale={Press.cardScale}
           style={styles.missions}>
           <View style={styles.missionsBadge}>

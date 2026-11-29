@@ -1465,6 +1465,12 @@ The screens are **not seen on a device**; a real purchase never ran.
 - **The Missions screen explains itself once:** while missions are off, the
   header's switch and intro line are hidden and the empty state's text and
   "Switch on" are the only ones.
+- **"Add photo missions" opens without a loading line** (2026-11-29, the
+  user): 10 hands its event over (`handMissionsEvent` / `takeMissionsEvent`
+  in `lib/missions.ts`) while missions are off, so the off screen and its
+  mock draw on the first frame and the list is read behind them; the mock's
+  width starts from the window. With missions on the screen still waits
+  for the list. **Not seen on a device.**
 - **Missions off shows a mock** (2026-11-29, the user):
   `components/ui/mission-phone.tsx` under the copy and "Switch on" — the top
   of an iPhone rising from the bottom edge like Landing's, the event's own

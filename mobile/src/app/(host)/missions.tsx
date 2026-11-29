@@ -102,6 +102,7 @@ import {
   deletePerson,
   generateMissions,
   listHostMissions,
+  takeMissionsEvent,
   MAX_EVENT_MISSIONS,
   MISSIONS_PER_GUEST_DEFAULT,
   MissionsLockedError,
@@ -166,11 +167,24 @@ export default function MissionsScreen() {
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   /** The missions-off picture's width: the column's, measured. */
-  const [stageWidth, setStageWidth] = useState(0);
+  // Guessed from the window (the screen's side padding), so the mock draws on
+  // the first frame; the layout corrects it if the guess is off.
+  const [stageWidth, setStageWidth] = useState(() =>
+    Math.round(window.width - 2 * Spacing.screenX)
+  );
   const toast = useToast();
   const { eventId } = useLocalSearchParams<{ eventId?: string }>();
 
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  // 10's event, when it handed one: drawn at once, the list read behind it.
+  const [state, setState] = useState<LoadState>(() => {
+    const handed = takeMissionsEvent(eventId);
+    return handed
+      ? {
+          kind: 'ready',
+          data: { event: handed.event, missions: { pool: [], people: [] }, userId: handed.userId },
+        }
+      : { kind: 'loading' };
+  });
   const [members, setMembers] = useState<EventMember[]>([]);
   /** A re-read failed after the screen had loaded: the list may be stale. */
   const [stale, setStale] = useState(false);

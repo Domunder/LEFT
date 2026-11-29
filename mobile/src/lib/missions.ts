@@ -14,6 +14,7 @@
  *     own cards; `listPhotoMissions()` then returns only their own photos' tags.
  */
 
+import type { Event } from './events';
 import { getSupabase } from './supabase';
 import { t } from '@/i18n';
 import type { Database } from '@/types/database';
@@ -165,6 +166,24 @@ export async function setMissionsPerGuest(
     p_per_guest: perGuest as number,
   });
   if (error) throw describeLocked(error);
+}
+
+/*
+  10 hands its event to the Missions screen as the row is tapped, so the
+  screen draws at once — the "Add photo missions" mock without a loading
+  line in front of it (2026-11-29, the user) — and reads the list behind it.
+  Taken once; only the host ever opens that screen from 10.
+*/
+let handed: { event: Event; userId: string } | null = null;
+
+export function handMissionsEvent(event: Event, userId: string): void {
+  handed = { event, userId };
+}
+
+export function takeMissionsEvent(eventId: string | undefined): { event: Event; userId: string } | null {
+  const found = handed && handed.event.id === eventId ? handed : null;
+  handed = null;
+  return found;
 }
 
 export type HostMissions = {
