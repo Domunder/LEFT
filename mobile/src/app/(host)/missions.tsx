@@ -153,11 +153,14 @@ function describeWriteError(e: unknown): string {
   if (isDuplicate(e)) return t('missions.nameDuplicate');
 
   // The count limits ("an event can have at most 200 missions") are raised with
-  // hint 'limit' and a message written to be read; capitalise it and show it.
+  // hint 'limit'; the number comes from the server's English message.
   const hint = (e as { hint?: unknown } | null)?.hint;
   const message = (e as { message?: unknown } | null)?.message;
   if (hint === 'limit' && typeof message === 'string' && message) {
-    return `${message[0].toUpperCase()}${message.slice(1)}.`;
+    const max = message.match(/\d+/)?.[0] ?? '';
+    return message.includes('people')
+      ? t('missions.limitPeople', { max })
+      : t('missions.limitMissions', { max });
   }
 
   return messageFor(e);

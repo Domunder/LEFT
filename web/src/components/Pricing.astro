@@ -1,392 +1,445 @@
 ---
 /**
- * The pricing page's body (2026-11-29, the user: "design the pricing page
- * better"; replaces four identical cards). One question — how many guests? —
- * answered by a slider: the price, once, and where the group sits on one
- * scale of the four plans. Without JavaScript the scale alone still reads.
- * Then what every event has, and what paying adds. Past the largest plan:
- * an email (`SITE.eventsEmail`).
+ * The pricing page's picker (2026-11-29, the user: "do the exact same as in
+ * the app also with a mock"; replaces the slider). The app's 05.1: "How many
+ * people for your event?", one bar for the group with its price, the rolls,
+ * and the top of the guests' camera, whose counter rolls to the chosen roll.
+ *
+ * The site shows four plans (`TIERS`). The unlimited roll comes with a paid
+ * plan here; `left_small` ($9.99, unlimited for 50) stays unlisted on the
+ * website, as decided 2026-11-16. Without JavaScript the first plan and 24
+ * photos stand as drawn.
  */
+import Phone from './Phone.astro';
+import StoreButtons from './StoreButtons.astro';
+import partyToast from '../assets/photos/party-toast.jpg';
 import { SITE, TIERS } from '../site';
+import { dict, fmt, langOf, usd } from '../i18n';
 
+const lang = langOf(Astro.url);
+const d = dict(lang).pricing;
+const p = d.picker;
 const largest = TIERS[TIERS.length - 1].guests;
-const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(`An event with more than ${largest} guests`)}`;
-const price = (p: number) => (p === 0 ? 'Free' : `$${p}`);
-const START = 80;
-const startTier = TIERS.find((t) => START <= t.guests) ?? TIERS[TIERS.length - 1];
-const tiers = TIERS.map((t) => ({ guests: t.guests, price: price(t.price), note: t.note }));
-
-const EVERY = [
-  'All four film looks',
-  'Missions for your guests',
-  'Everyone’s photos in one album at the end',
-  'Guests join by QR code — no account',
-  'Rolls of 5, 10, 16, 24 or 36 photos',
-];
-const PAID = ['Room for more guests', 'An unlimited roll — up to 150 photos per guest'];
+const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(fmt(d.mailSubject, { n: largest }))}`;
+const price = (n: number) => (n === 0 ? d.free : usd(lang, n));
+const ROLLS = [5, 10, 16, 24, 36, 0] as const; // 0 = unlimited
+const START_ROLL = 24;
+const tiers = TIERS.map((t, i) => ({ price: price(t.price), free: t.price === 0, note: d.notes[i] }));
+const copy = {
+  each: p.rollEach,
+  unlimited: p.rollUnlimited,
+  onceFree: d.onceFree,
+  oncePaid: d.oncePaid,
+  noSub: p.noSub,
+};
 ---
 
-<section class="calc" data-calc data-tiers={JSON.stringify(tiers)}>
-  <div class="wrap">
-    <div class="panel reveal">
-      <div class="ask">
-        <label for="guests" class="eyebrow">How many guests?</label>
-        <p class="count"><b data-count>{START}</b> <span>guests</span></p>
-        <input
-          id="guests"
-          type="range"
-          min="5"
-          max={largest + 20}
-          step="5"
-          value={START}
-          data-range
-          aria-describedby="calc-answer"
-        />
-      </div>
+<section class="pick" data-pick data-tiers={JSON.stringify(tiers)} data-copy={JSON.stringify(copy)}>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap grid">
+    <div class="copy">
+      <p class="eyebrow enter">{d.eyebrow}</p>
+      <h1 class="enter" style="--i:1">{p.h1[0]} <em>{p.h1[1]}</em></h1>
+      <p class="lede enter" style="--i:2">{p.lede}</p>
+    </div>
 
-      <div class="answer" id="calc-answer" aria-live="polite">
-        <p class="big" data-price>{price(startTier.price)}</p>
-        <p class="once" data-once>{startTier.price === 0 ? 'Nothing to pay, for the whole event.' : 'Once, for the whole event.'}</p>
-        <p class="note" data-note>{startTier.note}</p>
-        <a class="mail" href={mail} data-mail hidden>Write to {SITE.eventsEmail}</a>
-      </div>
+    <div class="controls enter" style="--i:3">
+        <div class="seg" role="radiogroup" aria-label={d.scaleAria} style={`--n:${TIERS.length}`}>
+          <span class="thumb" aria-hidden="true"></span>
+          {
+            TIERS.map((t, i) => (
+              <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-tier={i}>
+                <b>{price(t.price)}</b>
+                <span>{fmt(p.upTo, { n: t.guests })}</span>
+              </button>
+            ))
+          }
+        </div>
+        <p class="note" data-note>{d.notes[0]}</p>
 
-      <ol class="scale" aria-label="The four plans">
-        {
-          TIERS.map((t, i) => (
-            <li class:list={[{ on: t === startTier }]} data-seg={i}>
-              <span class="bar" />
-              <span class="p">{price(t.price)}</span>
-              <span class="g">up to {t.guests}</span>
-            </li>
-          ))
-        }
-      </ol>
+        <p class="label">{p.rollLabel}</p>
+        <div class="rolls" role="radiogroup" aria-label={p.rollLabel}>
+          {
+            ROLLS.map((r) => (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={r === START_ROLL ? 'true' : 'false'}
+                data-roll={r}
+                disabled={r === 0}
+              >
+                {r === 0 ? '∞' : r}
+              </button>
+            ))
+          }
+        </div>
+        <p class="each" data-each>{fmt(p.rollEach, { n: START_ROLL })}</p>
+        <p class="hint" data-hint>{p.unlimitedPaid}</p>
+
+        <div class="sum">
+          <p class="total"><b data-price>{price(TIERS[0].price)}</b> <span data-once>{d.onceFree}</span></p>
+          <StoreButtons />
+          <p class="fine">
+            {d.fine} <a href={mail}>{fmt(d.paid.more, { n: largest })} {d.paid.writeUs}</a>
+          </p>
+        </div>
+    </div>
+
+    <div class="mock enter" style="--i:2" data-mock>
+      <Phone screen="camera" photo={partyToast} title={p.mockTitle} shotsLeft={START_ROLL} eager label={p.phone} />
+      <script is:inline>
+        // The page drives this counter; the phone's own shooting loop stays off.
+        document.currentScript.previousElementSibling.querySelector('[data-count]')?.removeAttribute('data-count');
+      </script>
     </div>
   </div>
-</section>
-
-<section class="incl">
-  <div class="wrap incl-grid">
-    <div class="col reveal" data-reveal="left">
-      <p class="eyebrow">Every event</p>
-      <h2>Free is <em>the real thing.</em></h2>
-      <ul>{EVERY.map((x) => <li>{x}</li>)}</ul>
-    </div>
-    <div class="col paid reveal" data-reveal="right">
-      <p class="eyebrow">A paid event adds</p>
-      <h2>Just <em>more room.</em></h2>
-      <ul>{PAID.map((x) => <li>{x}</li>)}</ul>
-      <p class="more">
-        More than {largest} guests? <a href={mail}>Write to us.</a>
-      </p>
-    </div>
-  </div>
-  <p class="wrap fine">
-    The host pays once, per event, in the app. No subscription. Guests never pay. Prices may vary slightly by store
-    and country.
-  </p>
 </section>
 
 <script>
-  for (const root of document.querySelectorAll<HTMLElement>('[data-calc]')) {
-    const tiers: { guests: number; price: string; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
-    const range = root.querySelector<HTMLInputElement>('[data-range]')!;
-    const count = root.querySelector<HTMLElement>('[data-count]')!;
+  for (const root of document.querySelectorAll<HTMLElement>('[data-pick]')) {
+    const tiers: { price: string; free: boolean; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
+    const copy: Record<string, string> = JSON.parse(root.dataset.copy ?? '{}');
+    const segs = [...root.querySelectorAll<HTMLButtonElement>('[data-tier]')];
+    const rolls = [...root.querySelectorAll<HTMLButtonElement>('[data-roll]')];
+    const thumb = root.querySelector<HTMLElement>('.thumb')!;
+    const note = root.querySelector<HTMLElement>('[data-note]')!;
+    const each = root.querySelector<HTMLElement>('[data-each]')!;
+    const hint = root.querySelector<HTMLElement>('[data-hint]')!;
     const priceEl = root.querySelector<HTMLElement>('[data-price]')!;
     const once = root.querySelector<HTMLElement>('[data-once]')!;
-    const note = root.querySelector<HTMLElement>('[data-note]')!;
-    const mail = root.querySelector<HTMLElement>('[data-mail]')!;
-    const segs = [...root.querySelectorAll<HTMLElement>('[data-seg]')];
-    const largest = tiers[tiers.length - 1].guests;
+    const counter = root.querySelector<HTMLElement>('[data-mock] .roll')!;
+    const digits = counter.querySelector<HTMLElement>('b')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const show = () => {
-      const n = Number(range.value);
-      const over = n > largest;
-      const i = over ? -1 : tiers.findIndex((t) => n <= t.guests);
-      count.textContent = over ? `${largest}+` : String(n);
-      range.style.setProperty('--fill', `${((n - Number(range.min)) / (Number(range.max) - Number(range.min))) * 100}%`);
-      segs.forEach((s, k) => s.classList.toggle('on', k === i));
-      mail.hidden = !over;
-      if (over) {
-        priceEl.textContent = 'Let’s talk';
-        once.textContent = 'Bigger than our largest plan.';
-        note.textContent = '';
+    let tier = 0;
+    let roll = Number(rolls.find((b) => b.getAttribute('aria-checked') === 'true')?.dataset.roll ?? 24);
+
+    const setCounter = (text: string) => {
+      if (digits.textContent === text) return;
+      if (still) {
+        digits.textContent = text;
         return;
       }
-      const t = tiers[i];
-      priceEl.textContent = t.price;
-      once.textContent = t.price === 'Free' ? 'Nothing to pay, for the whole event.' : 'Once, for the whole event.';
-      note.textContent = t.note;
+      counter.classList.remove('rolling');
+      void counter.offsetWidth;
+      counter.classList.add('rolling');
+      setTimeout(() => (digits.textContent = text), 160);
     };
-    range.addEventListener('input', show);
+
+    const show = () => {
+      const t = tiers[tier];
+      if (t.free && roll === 0) roll = 24;
+      segs.forEach((b, i) => b.setAttribute('aria-checked', String(i === tier)));
+      thumb.style.translate = `${tier * 100}% 0`;
+      rolls.forEach((b) => {
+        const r = Number(b.dataset.roll);
+        b.setAttribute('aria-checked', String(r === roll));
+        b.disabled = r === 0 && t.free;
+      });
+      hint.style.visibility = t.free ? '' : 'hidden';
+      note.textContent = t.note;
+      each.textContent = roll === 0 ? copy.unlimited : copy.each.replace('{n}', String(roll));
+      priceEl.textContent = t.price;
+      once.textContent = t.free ? copy.onceFree : `${copy.oncePaid} ${copy.noSub}`;
+      setCounter(roll === 0 ? '∞' : String(roll));
+    };
+
+    segs.forEach((b, i) => b.addEventListener('click', () => ((tier = i), show())));
+    rolls.forEach((b) => b.addEventListener('click', () => ((roll = Number(b.dataset.roll)), show())));
+
+    // Arrow keys move inside each group, as radio groups do.
+    const arrows = (list: HTMLButtonElement[]) => (e: KeyboardEvent) => {
+      const k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+      if (!k) return;
+      e.preventDefault();
+      const live = list.filter((b) => !b.disabled);
+      const at = live.indexOf(document.activeElement as HTMLButtonElement);
+      const next = live[(at + k + live.length) % live.length];
+      next.focus();
+      next.click();
+    };
+    segs.forEach((b) => b.addEventListener('keydown', arrows(segs)));
+    rolls.forEach((b) => b.addEventListener('keydown', arrows(rolls)));
     show();
   }
 </script>
 
 <style>
-  .calc {
-    padding-top: 0;
-    padding-bottom: 0;
-  }
-
-  .panel {
+  .pick {
     position: relative;
-    display: grid;
-    gap: clamp(28px, 4vw, 44px) clamp(28px, 5vw, 72px);
-    padding: clamp(26px, 4.5vw, 56px);
-    border-radius: var(--radius);
-    border: 1px solid var(--line);
-    background:
-      radial-gradient(80% 120% at 100% 0%, rgba(240, 190, 140, 0.1), transparent 60%),
-      var(--card);
-    overflow: hidden;
+    padding-top: clamp(120px, 14vw, 160px);
+    padding-bottom: clamp(40px, 6vw, 80px);
+    overflow-x: clip;
   }
 
-  .ask {
+  .pick .glow {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    top: -40%;
+  }
+
+  /* Narrow: words, the phone, the choices. Wide: the phone beside both. */
+  .grid {
     display: grid;
-    gap: 14px;
+    grid-template-areas: 'copy' 'mock' 'controls';
+    gap: 24px;
+  }
+
+  .grid > * {
+    min-width: 0;
+  }
+
+  .copy {
+    grid-area: copy;
+  }
+
+  .controls {
+    grid-area: controls;
+  }
+
+  .mock {
+    grid-area: mock;
+  }
+
+  .copy {
+    display: grid;
+    gap: 18px;
     align-content: start;
   }
 
-  .count {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
+  h1 {
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
   }
 
-  .count b {
-    font-family: var(--numeral);
-    font-weight: 400;
-    font-size: clamp(4.2rem, 10vw, 7rem);
-    line-height: 0.9;
+  h1 em {
+    display: block;
+  }
+
+  .controls {
+    display: grid;
+    gap: 12px;
+    margin-top: 14px;
+    max-width: 560px;
+  }
+
+  /* The group: one bar, a thumb sliding under the chosen plan (`GroupSegments`). */
+  .seg {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    padding: 5px;
+    border-radius: 999px;
+    background: rgba(240, 237, 232, 0.07);
+    border: 1px solid var(--line);
+  }
+
+  .thumb {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / var(--n));
+    border-radius: 999px;
+    background: var(--ink);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    transition: translate 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .seg button {
+    position: relative;
+    display: grid;
+    gap: 1px;
+    justify-items: center;
+    padding: 10px 4px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ink-70);
+    font: inherit;
+    cursor: pointer;
+    transition: color 0.3s var(--ease), scale 0.2s var(--ease);
+  }
+
+  .seg button:active {
+    scale: 0.96;
+  }
+
+  .seg b {
+    font-weight: 600;
+    font-size: 1rem;
     font-variant-numeric: tabular-nums;
   }
 
-  .count span {
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: clamp(1.4rem, 2.6vw, 2rem);
-    color: var(--ink-70);
+  .seg span {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    text-align: center;
+    opacity: 0.8;
   }
 
-  /* The slider: a thin line, lit up to the thumb. */
-  input[type='range'] {
-    --fill: 50%;
-    appearance: none;
-    -webkit-appearance: none;
-    width: 100%;
-    height: 32px;
-    margin: 6px 0 0;
-    background: transparent;
-    cursor: pointer;
+  @media (max-width: 520px) {
+    .seg b {
+      font-size: 0.85rem;
+    }
+    .seg span {
+      font-size: 0.62rem;
+    }
+    .rolls button {
+      font-size: 1.25rem;
+    }
   }
 
-  input[type='range']::-webkit-slider-runnable-track {
-    height: 4px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, var(--amber) var(--fill), rgba(240, 237, 232, 0.14) var(--fill));
-  }
-
-  input[type='range']::-moz-range-track {
-    height: 4px;
-    border-radius: 4px;
-    background: linear-gradient(90deg, var(--amber) var(--fill), rgba(240, 237, 232, 0.14) var(--fill));
-  }
-
-  input[type='range']::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 28px;
-    height: 28px;
-    margin-top: -12px;
-    border-radius: 50%;
-    background: var(--ink);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-    transition: transform 0.2s var(--ease);
-  }
-
-  input[type='range']::-moz-range-thumb {
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: 50%;
-    background: var(--ink);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-  }
-
-  input[type='range']:active::-webkit-slider-thumb {
-    transform: scale(0.92);
-  }
-
-  input[type='range']:focus-visible {
-    outline: 2px solid var(--amber);
-    outline-offset: 6px;
-    border-radius: 8px;
-  }
-
-  .answer {
-    display: grid;
-    gap: 8px;
-    align-content: start;
-  }
-
-  .big {
-    font-family: var(--serif);
-    font-weight: 300;
-    font-size: clamp(3.6rem, 8vw, 6rem);
-    line-height: 0.95;
-    letter-spacing: -0.02em;
-    color: var(--amber);
-  }
-
-  .once {
-    font-family: var(--serif);
-    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  .seg button[aria-checked='true'] {
+    color: var(--ink-dark);
   }
 
   .note {
+    padding-left: 6px;
     color: var(--ink-55);
     font-size: 0.9rem;
-    min-height: 1.4em;
   }
 
-  .mail {
-    color: var(--ink);
-    font-weight: 600;
-    text-underline-offset: 4px;
-    text-decoration-color: var(--ink-30);
-  }
-
-  /* One scale for the four plans; the one the group falls in is lit. */
-  .scale {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-  }
-
-  .scale li {
-    display: grid;
-    gap: 6px;
+  .label {
+    margin-top: 18px;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     color: var(--ink-55);
-    transition: color 0.3s var(--ease);
   }
 
-  .scale .bar {
-    height: 6px;
-    border-radius: 6px;
-    background: rgba(240, 237, 232, 0.1);
-    margin-bottom: 8px;
-    transition: background 0.3s var(--ease);
+  /* The rolls, one row of pills. */
+  .rolls {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
   }
 
-  .scale .p {
-    font-weight: 600;
-    font-size: 1.05rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .scale .g {
-    font-size: 0.85rem;
-  }
-
-  .scale li.on {
+  .rolls button {
+    height: 52px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: rgba(240, 237, 232, 0.04);
     color: var(--ink);
+    font-family: var(--numeral);
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: background 0.25s var(--ease), color 0.25s var(--ease), scale 0.2s var(--ease), opacity 0.25s;
   }
 
-  .scale li.on .bar {
-    background: var(--amber);
+  .rolls button:active:not(:disabled) {
+    scale: 0.94;
   }
 
-  .scale li.on .p {
+  .rolls button[aria-checked='true'] {
+    background: var(--ink);
+    color: var(--ink-dark);
+    border-color: var(--ink);
+  }
+
+  .rolls button:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .seg button:focus-visible,
+  .rolls button:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+
+  .each {
+    padding-left: 6px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.15rem;
+  }
+
+  .hint {
+    padding-left: 6px;
+    color: var(--ink-55);
+    font-size: 0.85rem;
+    margin-top: -6px;
+  }
+
+  .sum {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+  }
+
+  .total b {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(2.6rem, 5vw, 3.4rem);
+    line-height: 1;
     color: var(--amber);
   }
 
-  @media (min-width: 900px) {
-    .panel {
-      grid-template-columns: 1.15fr 1fr;
-    }
-    .scale {
-      grid-column: 1 / -1;
-    }
-  }
-
-  /* What is included */
-  .incl {
-    padding-top: clamp(14px, 2vw, 20px);
-  }
-
-  .incl-grid {
-    display: grid;
-    gap: 14px;
-  }
-
-  .col {
-    display: grid;
-    gap: 16px;
-    align-content: start;
-    padding: clamp(26px, 4vw, 44px);
-    border-radius: var(--radius);
-    border: 1px solid var(--line);
-  }
-
-  .col.paid {
-    background: var(--card);
-  }
-
-  .col h2 {
-    font-size: clamp(1.9rem, 3.6vw, 2.6rem);
-  }
-
-  .col ul {
-    list-style: none;
-    margin: 6px 0 0;
-    padding: 0;
-  }
-
-  .col li {
-    display: flex;
-    gap: 14px;
-    align-items: baseline;
-    padding: 13px 0;
-    border-top: 1px solid var(--line);
+  .total span {
     color: var(--ink-70);
   }
 
-  .col li::before {
-    content: '';
-    flex: none;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--amber);
-    transform: translateY(-2px);
-  }
-
-  .more {
-    margin-top: 8px;
-    color: var(--ink-55);
-    font-size: 0.95rem;
-  }
-
-  .more a {
-    color: var(--ink);
-    text-underline-offset: 4px;
-    text-decoration-color: var(--ink-30);
-  }
-
   .fine {
-    margin-top: 28px;
-    text-align: center;
     color: var(--ink-55);
-    font-size: 0.875rem;
+    font-size: 0.82rem;
+    max-width: 52ch;
   }
 
-  @media (min-width: 860px) {
-    .incl-grid {
-      grid-template-columns: 1.2fr 1fr;
+  .fine a {
+    color: var(--ink-70);
+    text-underline-offset: 3px;
+  }
+
+  /* The top of the guests' camera, fading into the page (05.1's close-up). */
+  .mock {
+    position: relative;
+    justify-self: center;
+    width: min(100%, 440px);
+    height: clamp(320px, 88vw, 560px);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 98%);
+    mask-image: linear-gradient(180deg, #000 62%, transparent 98%);
+  }
+
+  .mock :global(.phone) {
+    max-width: none;
+  }
+
+  /* The counter rolls to the new roll: out upwards, in from below. */
+  .mock :global(.roll.rolling b) {
+    animation: roll 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @keyframes roll {
+    0% { translate: 0 0; opacity: 1; }
+    45% { translate: 0 -40%; opacity: 0; }
+    55% { translate: 0 40%; opacity: 0; }
+    100% { translate: 0 0; opacity: 1; }
+  }
+
+  @media (min-width: 960px) {
+    .grid {
+      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-areas: 'copy mock' 'controls mock';
+      grid-template-rows: auto 1fr;
+      gap: 0 56px;
+    }
+    .mock {
+      width: 520px;
+      height: 660px;
+      align-self: start;
+      margin-top: -20px;
     }
   }
 </style>

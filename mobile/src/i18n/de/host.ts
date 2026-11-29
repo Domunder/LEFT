@@ -27,7 +27,7 @@ export const host: Translation<typeof source> = {
     one: '*{count}*/{capacity} Personen\nist dabei.',
     other: '*{count}*/{capacity} Personen\nsind dabei.',
   },
-  loadingGroup: 'Deine Gruppe lädt…',
+  loadingGroup: 'Deine Gruppe wird geladen…',
   groupLoadFailed:
     'Deine Gruppe konnte nicht geladen werden.\nPrüfe deine Verbindung und versuche es erneut.',
   waitingForMembers: 'Warten auf Gäste…',
@@ -40,7 +40,7 @@ export const host: Translation<typeof source> = {
   startTitle: 'Event starten?',
   startBody: 'Ab jetzt können alle fotografieren. Das lässt sich nicht rückgängig machen.',
   startBodyMissions:
-    'Ab jetzt können alle fotografieren. Die Missionen werden verteilt und lassen sich danach nicht mehr ändern, und Gäste können ihren Namen nicht mehr ändern.',
+    'Ab jetzt können alle fotografieren. Die Missionen werden verteilt und stehen danach fest, und Gäste können ihren Namen nicht mehr ändern.',
   notYet: 'Noch nicht',
   start: 'Starten',
   starting: 'Startet…',
@@ -52,7 +52,7 @@ export const host: Translation<typeof source> = {
   coverHeadline: 'Deine *Einladung.*',
   coverBody: 'Das sehen deine Gäste, wenn sie den Link öffnen.',
   momentLoadFailed: 'Dieser Moment konnte nicht geladen werden.',
-  saving: 'Speichert…',
+  saving: 'Wird gespeichert…',
 
   purchaseUnsettled: 'Dein Kauf wurde noch nicht bestätigt',
   eventNotCreated: 'Das Event wurde nicht erstellt',

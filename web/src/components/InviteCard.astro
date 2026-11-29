@@ -8,6 +8,9 @@ import { Image } from 'astro:assets';
 import QRCode from 'qrcode';
 import logo from '../assets/left-logo.png';
 import { SITE } from '../site';
+import { dict, langOf } from '../i18n';
+
+const d = dict(langOf(Astro.url)).common.invitation;
 
 type Props = { class?: string };
 const { class: className } = Astro.props;
@@ -21,14 +24,14 @@ for (let row = 0; row < qr.size; row++) {
 }
 ---
 
-<div class:list={['invitation', className]} role="img" aria-label="A wedding invitation for Lena and Tom with a QR code: scan to share your photos with us">
-  <span class="eyebrow-i">Together with their families</span>
+<div class:list={['invitation', className]} role="img" aria-label={d.aria}>
+  <span class="eyebrow-i">{d.eyebrow}</span>
   <span class="name">Lena <i>&amp;</i> Tom</span>
-  <span class="date">Saturday, 14 June · Villa Rosa</span>
+  <span class="date">{d.date}</span>
   <span class="rule"></span>
   <svg class="qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges" aria-hidden="true"><path d={qrPath} /></svg>
-  <span class="line">Scan to share your photos with us</span>
-  <span class="foot"><Image src={logo} alt="" width={32} height={32} />made with LEFT</span>
+  <span class="line">{d.line}</span>
+  <span class="foot"><Image src={logo} alt="" width={32} height={32} />{d.foot}</span>
 </div>
 
 <style>

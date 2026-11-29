@@ -16,4 +16,6 @@ export const errors: Translation<typeof source> = {
   noSessionToLink: 'Es gibt keine Sitzung zum Verknüpfen',
   linkIncomplete: 'Die Verknüpfung wurde nicht abgeschlossen',
   nameLength: 'Der Name muss zwischen 1 und {max} Zeichen lang sein',
+  offline: 'LEFT ist gerade nicht erreichbar. Prüfe deine Verbindung und versuch es noch mal.',
+  generic: 'Etwas ist schiefgelaufen. Bitte versuch es noch mal.',
 };

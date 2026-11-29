@@ -3,7 +3,7 @@ import type { Translation } from '../types';
 
 export const settings: Translation<typeof source> = {
   title: 'Einstellungen',
-  guestDetail: 'Nicht angemeldet — deine Momente hängen an diesem Telefon.',
+  guestDetail: 'Nicht angemeldet — deine Momente sind an dieses Telefon gebunden.',
   notSignedIn: 'Du bist nicht angemeldet.',
   language: 'Sprache',
   languageRow: 'Sprache der App',
@@ -48,6 +48,6 @@ export const settings: Translation<typeof source> = {
   contactAddress: 'Schreib an {email}.',
   // 1.3.0 · changing your name (name-sheet)
   nameTitle: "Dein Name",
-  nameHint: "Alle in deinen Momenten sehen ihn, auch in denen, in denen du schon bist.",
+  nameHint: "Sichtbar für alle in deinen Momenten — auch in denen, bei denen du schon dabei bist.",
   nameEditA11y: "Deinen Namen ändern, {name}",
 };

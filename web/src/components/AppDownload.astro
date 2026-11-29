@@ -1,0 +1,87 @@
+---
+/**
+ * The last word on a page (2026-11-29, the user, after ONCE's footer): a
+ * line, the store buttons, and two large phones — the camera and the
+ * developed album — rising from the bottom edge.
+ */
+import Phone from './Phone.astro';
+import StoreButtons from './StoreButtons.astro';
+import partyDance from '../assets/photos/party-dance.jpg';
+import partyFloor from '../assets/photos/party-floor.jpg';
+import weddingToast from '../assets/photos/wedding-toast.jpg';
+import { dict, langOf } from '../i18n';
+
+const d = dict(langOf(Astro.url)).common.getApp;
+---
+
+<section class="dl">
+  <div class="glow" aria-hidden="true"></div>
+  <div class="wrap head reveal">
+    <h2>{d.title[0]} <em>{d.title[1]}</em></h2>
+    <p class="lede">{d.lede}</p>
+    <StoreButtons />
+  </div>
+  <div class="phones">
+    <div class="ph left reveal" data-reveal="left">
+      <Phone screen="camera" photo={partyDance} tile={partyFloor} title="Summer party" shotsLeft={12} label={d.cameraLabel} />
+    </div>
+    <div class="ph right reveal" data-reveal="right">
+      <Phone screen="album" photo={weddingToast} guestbookRow={false} label={d.albumLabel} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .dl {
+    position: relative;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .dl .glow {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    bottom: -30%;
+    top: auto;
+  }
+
+  .head {
+    display: grid;
+    gap: 18px;
+    justify-items: center;
+    text-align: center;
+    max-width: 720px;
+  }
+
+  h2 {
+    font-size: clamp(2.4rem, 5.4vw, 4rem);
+  }
+
+  h2 em {
+    display: block;
+  }
+
+  .phones {
+    display: flex;
+    justify-content: center;
+    gap: clamp(14px, 3vw, 40px);
+    margin-top: clamp(40px, 6vw, 72px);
+    height: clamp(340px, 52vw, 620px);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+
+  .ph {
+    width: clamp(200px, 36vw, 380px);
+  }
+
+  .ph :global(.phone) {
+    max-width: none;
+  }
+
+  .ph.left {
+    margin-top: clamp(30px, 5vw, 70px);
+  }
+</style>

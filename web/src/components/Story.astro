@@ -36,6 +36,10 @@ import weddingCrowd from '../assets/photos/wedding-crowd.jpg';
 import logo from '../assets/left-logo.png';
 import { LENA_TOM, LENA_TOM_COVER, LENA_TOM_INVITE } from '../store/lena-tom';
 import { SITE } from '../site';
+import { dict, fmt, langOf } from '../i18n';
+
+const d = dict(langOf(Astro.url)).story;
+const invitation = dict(langOf(Astro.url)).common.invitation;
 
 const qr = QRCode.create(`${SITE.url}${SITE.demoPath}`, { errorCorrectionLevel: 'M' }).modules;
 let qrPath = '';
@@ -54,16 +58,7 @@ const SCENES = [weddingDance, weddingFriends, weddingCrowd];
  */
 const BACKDROPS = [linen, weddingDance, LENA_TOM_COVER];
 /** What happens right now, one plain line per step (the user: "not so clear what happens"). */
-const STEPS = [
-  'Your QR code, printed on the wedding invitation.',
-  'A guest points their phone camera at it.',
-  'The invitation opens. A name, then Join.',
-  'You’re in — with a roll of 24, like everyone.',
-  'Each photo drops into your roll. 21 left.',
-  'Everyone’s photos arrive — blurred until the end.',
-  'Time’s up. The film develops.',
-  'Everyone’s photos, sharp, for everyone.',
-];
+const STEPS = d.steps;
 /** The album: twelve prints of Lena & Tom with who took them; three more leave the phone. */
 const TILES = LENA_TOM.slice(0, 12);
 const PRINTS = [LENA_TOM[14], LENA_TOM[16], LENA_TOM[19]];
@@ -80,7 +75,7 @@ const ICON = {
 const QR_GLYPH =
   'M3 11h2v2H3v-2m8-6h2v4h-2V5m-2 6h4v4h-2v-2H9v-2m6 0h2v2h2v-2h2v2h-2v2h2v4h-2v2h-2v-2h-4v2h-2v-4h4v-2h2v-2h-2v-2m4 8v-4h-2v4h2M15 3h6v6h-6V3m2 2v2h2V5h-2M3 3h6v6H3V3m2 2v2h2V5H5m-2 10h6v6H3v-6m2 2v2h2v-2H5z';
 /** The invitation, printed: the same words on the card on the table and under the phone's lens. */
-const CARD = { date: 'Saturday, 14 June · Villa Rosa', line: 'Scan to share your photos with us' };
+const CARD = { date: invitation.date, line: invitation.line };
 
 const pct = (fraction: number) => `${(fraction * 100).toFixed(4)}%`;
 const screenW = device.framePngWidth * device.screenWidthFraction;
@@ -95,14 +90,10 @@ const geometry = [
   `--sr:${pct(radius / screenW)} / ${pct(radius / screenH)}`,
 ].join(';');
 
-const CHAPTERS = [
-  { n: '01', name: 'Scan', line: ['Scan', 'the invite.'], sub: 'Print the code on your invitation or set it on the tables. Guests scan it with their camera — no app, no account.' },
-  { n: '02', name: 'Shoot', line: ['Shoot', 'your roll.'], sub: 'Everyone gets the same few frames. So you look up, and make each one count.' },
-  { n: '03', name: 'Develop', line: ['Then it', 'develops.'], sub: 'Nobody sees a thing until the end. Then everyone’s photos arrive at once.' },
-];
+const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` }));
 ---
 
-<section id="how" class="story" data-story aria-label="How LEFT works: scan, shoot, develop">
+<section id="how" class="story" data-story aria-label={d.aria}>
   <div class="stage">
     <div class="backdrops" aria-hidden="true">
       {
@@ -116,7 +107,7 @@ const CHAPTERS = [
 
     <!-- Left: the chapters. -->
     <div class="side side-left">
-      <ol class="index" aria-label="Chapters">
+      <ol class="index" aria-label={d.chaptersAria}>
         {
           CHAPTERS.map((chapter, index) => (
             <li>
@@ -167,13 +158,13 @@ const CHAPTERS = [
       <!-- The invitation on the table: first alone, then the phone comes over it. -->
       <div class="card-stage" data-card aria-hidden="true">
         <div class="invitation">
-          <span class="inv-eyebrow">Together with their families</span>
+          <span class="inv-eyebrow">{invitation.eyebrow}</span>
           <span class="inv-name">Lena <i>&amp;</i> Tom</span>
           <span class="inv-date">{CARD.date}</span>
           <span class="inv-rule"></span>
           <svg class="inv-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges"><path d={qrPath} /></svg>
           <span class="inv-line">{CARD.line}</span>
-          <span class="inv-foot"><Image src={logo} alt="" width={32} height={32} />made with LEFT</span>
+          <span class="inv-foot"><Image src={logo} alt="" width={32} height={32} />{invitation.foot}</span>
         </div>
       </div>
 
@@ -185,7 +176,7 @@ const CHAPTERS = [
             <div class="scan" data-scan>
               <Image src={linen} alt="" widths={[600, 1000]} sizes="300px" loading="eager" class="scan-linen" />
               <div class="paper" data-paper>
-                <span class="paper-eyebrow">Together with their families</span>
+                <span class="paper-eyebrow">{invitation.eyebrow}</span>
                 <span class="paper-name">Lena <i>&amp;</i> Tom</span>
                 <span class="paper-date">{CARD.date}</span>
                 <svg class="paper-qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shape-rendering="crispEdges">
@@ -194,7 +185,7 @@ const CHAPTERS = [
                 <span class="paper-line">{CARD.line}</span>
               </div>
               <span class="dim" data-dim></span>
-              <p class="scan-title">Scan the host’s <em>QR code.</em></p>
+              <p class="scan-title">{d.scanTitle[0]} <em>{d.scanTitle[1]}</em></p>
               <span class="brackets" data-brackets><i></i><i></i><i></i><i></i></span>
               <span class="check" data-check>
                 <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -206,15 +197,15 @@ const CHAPTERS = [
               <Image src={LENA_TOM_INVITE} alt="" width={804} height={1748} fit="cover" class="look-golden" />
               <span class="invite-shade"></span>
               <div class="invite-text">
-                <small>Invited by Lena &amp; Tom</small>
+                <small>{d.invitedBy}</small>
                 <p class="invite-name">Lena <i>&amp;</i> Tom</p>
                 <ul>
-                  <li>Until Saturday, 23:00</li>
-                  <li>Photos show when it ends</li>
-                  <li>24 photos each</li>
+                  <li>{d.until}</li>
+                  <li>{d.photosShow}</li>
+                  <li>{d.each}</li>
                 </ul>
                 <span class="field glass"><span data-typed></span><i class="caret"></i></span>
-                <span class="join" data-join>Join</span>
+                <span class="join" data-join>{d.join}</span>
               </div>
             </div>
 
@@ -238,7 +229,7 @@ const CHAPTERS = [
                         <span class="wheel-win"><span class="strip" data-tens>{DIGITS.map((d) => <b>{d}</b>)}</span></span>
                         <span class="wheel-win"><span class="strip" data-ones>{[...DIGITS, 0].map((d) => <b>{d}</b>)}</span></span>
                       </span>
-                      <small>Left</small>
+                      <small>{d.left}</small>
                     </span>
                   </span>
                   <span class="cam-right">
@@ -278,8 +269,8 @@ const CHAPTERS = [
                   <div class="gal-text">
                     <p class="gal-title">Lena <i>&amp;</i> Tom</p>
                     <p class="gal-clock"><b data-clock-h>02</b><small>h</small><b data-clock-m>59</b><small>m</small></p>
-                    <p class="gal-meta" data-gal-meta>0 photos so far</p>
-                    <p class="gal-done"><b>22</b><small>Photos</small><i></i><b>6</b><small>People</small></p>
+                    <p class="gal-meta" data-gal-meta data-so-far-from={d.soFarFrom}>{fmt(d.soFar, { n: 0 })}</p>
+                    <p class="gal-done"><b>22</b><small>{d.photos}</small><i></i><b>6</b><small>{d.people}</small></p>
                   </div>
                 </div>
                 <div class="gal-grid">
@@ -314,22 +305,22 @@ const CHAPTERS = [
             <span class="big-win"><span class="strip" data-big-ones>{[...DIGITS, 0].map((d) => <b>{d}</b>)}</span></span>
           </span>
           <span class="big-label">
-            <span data-label-each>photos each</span>
-            <span data-label-left>left on your roll</span>
+            <span data-label-each>{d.bigEach}</span>
+            <span data-label-left>{d.bigLeft}</span>
           </span>
         </div>
         <div class="big-layer" data-big-clock>
           <span class="big-num" data-big-clock-text>02:59</span>
-          <span class="big-label"><span>until it develops</span></span>
+          <span class="big-label"><span>{d.bigUntil}</span></span>
         </div>
         <div class="big-layer" data-big-done>
           <span class="big-num">22</span>
-          <span class="big-label"><span>photos, from six people</span></span>
+          <span class="big-label"><span>{d.bigDone}</span></span>
         </div>
       </div>
     </div>
 
-    <a class="skip" href="#after-story">Skip <span aria-hidden="true">↓</span></a>
+    <a class="skip" href="#after-story">{d.skip} <span aria-hidden="true">↓</span></a>
   </div>
 </section>
 <span id="after-story"></span>
@@ -1828,6 +1819,8 @@ const CHAPTERS = [
     const clockH = $('[data-clock-h]');
     const clockM = $('[data-clock-m]');
     const galMeta = $('[data-gal-meta]');
+    /** "{n} photos so far, from 38 people", in the page's language. */
+    const soFarFrom = galMeta.dataset.soFarFrom ?? '{n}';
     const prints = $$('[data-print]');
     const printFogs = $$('[data-print-fog]');
     const big = $('[data-big]');
@@ -2012,7 +2005,7 @@ const CHAPTERS = [
         clockH.textContent = hh;
         clockM.textContent = mm;
         bigClockText.textContent = `${hh}:${mm}`;
-        galMeta.textContent = `${Math.round(span(p, 0.63, 0.8) * 412)} photos so far, from 38 people`;
+        galMeta.textContent = soFarFrom.replace('{n}', String(Math.round(span(p, 0.63, 0.8) * 412)));
       }
       galPage.style.transform = `translate3d(0, ${-96 * inOut(span(p, 0.86, 0.98))}px, 0)`;
 

@@ -1,0 +1,7 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "LEFT utilise ton appareil photo pour que tu puisses prendre des photos pour l’album partagé de ton événement.",
+    "NSPhotoLibraryUsageDescription": "LEFT a besoin d’accéder à tes photos pour que tu puisses enregistrer les images de tes événements et ajouter les tiennes.",
+    "NSPhotoLibraryAddUsageDescription": "LEFT enregistre les images de tes événements dans ta photothèque."
+  }
+}

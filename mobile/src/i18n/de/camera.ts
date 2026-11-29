@@ -5,7 +5,7 @@ export const camera: Translation<typeof source> = {
   noConnection: 'Keine Verbindung',
   cantReachHeadline: 'Dein Event ist *nicht erreichbar.*',
   cantReachBody:
-    'Dieses Telefon hat das Event noch nie geöffnet und braucht dafür einmal eine Verbindung. Danach funktioniert die Kamera auch offline.',
+    'Dieses Telefon hat das Event noch nicht geöffnet und braucht dafür einmal eine Verbindung. Danach funktioniert die Kamera auch offline.',
   developedHeadline: 'Der Film ist *entwickelt.*',
   developedBody: 'Die Kameras sind geschlossen.',
   developedBodyUploading: {
@@ -16,15 +16,15 @@ export const camera: Translation<typeof source> = {
   openAlbum: 'Album öffnen',
   lastPhotoHeadline: 'Das war dein *letztes Foto.*',
   rollEmptyBody:
-    'Dein Film ist voll. Die Fotos von allen erscheinen gemeinsam, sobald der Film entwickelt ist.',
+    'Dein Film ist voll. Die Fotos von allen erscheinen gemeinsam bei der Enthüllung.',
   rollEmptyBodyUploading: {
-    one: 'Dein Film ist voll. Die Fotos von allen erscheinen gemeinsam, sobald der Film entwickelt ist. {count} Foto ist noch unterwegs.',
+    one: 'Dein Film ist voll. Die Fotos von allen erscheinen gemeinsam bei der Enthüllung. {count} Foto ist noch unterwegs.',
     other:
-      'Dein Film ist voll. Die Fotos von allen erscheinen gemeinsam, sobald der Film entwickelt ist. {count} Fotos sind noch unterwegs.',
+      'Dein Film ist voll. Die Fotos von allen erscheinen gemeinsam bei der Enthüllung. {count} Fotos sind noch unterwegs.',
   },
   developedIn: "Fotos sichtbar in",
   seeFilm: 'Stand des Films ansehen',
-  backToMoments: "Zurück zu deinen Events",
+  backToMoments: "Zurück zu deinen Momenten",
   permissionHeadline: 'LEFT braucht *deine Kamera.*',
   permissionBody:
     'Sie wird nur für Fotos von diesem Event genutzt. Es wird nichts aufgezeichnet, und es gibt kein Mikrofon.',
@@ -36,8 +36,8 @@ export const camera: Translation<typeof source> = {
     other: '{count} Fotos sind noch unterwegs.',
   },
 
-  noteFailed: 'Kamera nicht gestartet. Wechsle die Kamera.',
-  noteMissed: 'Nicht gespeichert. Versuch es noch mal.',
+  noteFailed: 'Die Kamera startet nicht. Wechsle die Kamera, um es neu zu versuchen.',
+  noteMissed: 'Das Foto wurde nicht gespeichert. Versuch es noch mal.',
   noteOffline: 'Offline. Deine Fotos sind gesichert.',
   flashOn: 'Blitz an',
   flashOff: 'Blitz aus',
@@ -70,7 +70,7 @@ export const camera: Translation<typeof source> = {
   missionChangeA11y: 'Mission: {mission}. Ändern.',
   missionMarkA11y: 'Dieses Foto einer Mission zuordnen',
   missionsLocked: 'Der Film ist entwickelt. Die Missionen sind gesperrt.',
-  missionNotYours: 'Diese Mission gehört nicht zu deinen.',
+  missionNotYours: 'Das ist keine deiner Missionen.',
   missionSaveFailed: 'Speichern fehlgeschlagen. Versuch es noch mal.',
 
   // 1.3.0 · the upload hint in the shutter bar

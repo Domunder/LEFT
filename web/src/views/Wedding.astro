@@ -1,0 +1,460 @@
+---
+/**
+ * LEFT for weddings (the user, 2026-11-29: "the weddings page is important
+ * for me"). The home page's language — Newsreader with an italic turn, the
+ * warm glow, real app screens — but static: no scroll story here. The
+ * invitation with the QR code carries the page, because that is how a
+ * wedding's guests get in. No pricing section: that lives on /pricing/.
+ */
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Phone from '../components/Phone.astro';
+import InviteCard from '../components/InviteCard.astro';
+import StoreButtons from '../components/StoreButtons.astro';
+import Faq from '../components/Faq.astro';
+import { lenaTom } from '../store/lena-tom';
+import { SITE, type Faq as FaqItem, type FaqIcon } from '../site';
+import { dict, fmt, langOf, localize } from '../i18n';
+import '@fontsource/caveat/500.css';
+
+import weddingDance from '../assets/photos/wedding-dance.jpg';
+import weddingCrowd from '../assets/photos/wedding-crowd.jpg';
+import weddingFriends from '../assets/photos/wedding-friends.jpg';
+import weddingMono from '../assets/photos/wedding-mono.jpg';
+import weddingChampagne from '../assets/photos/wedding-champagne.jpg';
+import weddingToast from '../assets/photos/wedding-toast.jpg';
+import grandpaDance from '../assets/photos/grandpa-dance.jpg';
+import dinnerCandle from '../assets/photos/dinner-candle.jpg';
+
+const lang = langOf(Astro.url);
+const d = dict(lang).wedding;
+const { title, description } = d;
+const reasons = d.reasons;
+
+/** Prints on the wall, as guests took them. `look` is the CSS stand-in for the film. */
+const PRINTS = [
+  { src: weddingCrowd, by: 'Mia', look: 'golden' },
+  { src: grandpaDance, by: 'Jonas', look: 'golden' },
+  { src: weddingMono, by: 'Aylin', look: 'mono' },
+  { src: weddingToast, by: 'Marc', look: 'golden' },
+  { src: dinnerCandle, by: 'Nina', look: 'golden' },
+];
+const prints = PRINTS.map((print, i) => ({ ...print, alt: d.printAlts[i] }));
+
+const SCREENS = ['invite', 'camera', 'album'] as const;
+const day = d.day.map((moment, i) => ({ ...moment, screen: SCREENS[i] }));
+
+const ICONS: FaqIcon[] = ['users', 'film', 'wifi', 'clock', 'image', 'heart', 'trash'];
+const faq: FaqItem[] = d.faq.map((item, i) => ({ ...item, icon: ICONS[i] }));
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'LEFT', item: new URL(localize(lang, '/'), SITE.url).href },
+      { '@type': 'ListItem', position: 2, name: d.crumb, item: new URL(localize(lang, '/wedding/'), SITE.url).href },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<Base title={title} description={description} jsonLd={jsonLd} ogImage="/og-wedding.jpg">
+  <!-- The invitation on the table, the phone over it. -->
+  <section class="hero">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow enter" style="--i:0">{d.eyebrow}</p>
+        <h1>
+          <span class="line"><span style="--i:1">{d.h1[0]}</span></span>
+          <span class="line"><span style="--i:2"><em>{d.h1[1]}</em></span></span>
+        </h1>
+        <p class="lede enter" style="--i:3">{d.lede}</p>
+        <div class="enter" style="--i:4"><StoreButtons /></div>
+        <ul class="facts enter" style="--i:5">
+          {d.facts.map((fact) => <li>{fact}</li>)}
+        </ul>
+      </div>
+      <div class="hero-visual enter" style="--i:2" aria-hidden="true">
+        <Picture src={weddingFriends} alt="" widths={[200]} sizes="200px" formats={['webp']} class="hero-blur look-golden" />
+        <InviteCard class="hero-card" />
+        <Phone screen="camera" class="hero-phone" photo={weddingDance} tile={weddingToast} title="Lena & Tom" shotsLeft={21} eager label="" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Why: one statement, three plain reasons. -->
+  <section class="why">
+    <div class="wrap why-grid">
+      <h2 class="reveal">{d.why[0]} <em>{d.why[1]}</em></h2>
+      <ol class="reasons">
+        {
+          reasons.map((reason, index) => (
+            <li class="reveal">
+              <span class="r-n">0{index + 1}</span>
+              <div>
+                <h3>{reason.title}</h3>
+                <p>{reason.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- The prints, as guests took them. -->
+  <section class="wall" aria-label={d.wallAria}>
+    <ul class="prints">
+      {
+        prints.map((print, index) => (
+          <li class="print reveal" style={`--t:${[-4, 2.5, -1.5, 3.5, -2.5][index]}deg`}>
+            <Picture src={print.src} alt={print.alt} formats={['avif', 'webp']} widths={[320, 560]} sizes="(min-width: 900px) 240px, 44vw" width={560} height={700} fit="cover" class={`look-${print.look}`} />
+            <span class="by">{fmt(d.by, { name: print.by })}</span>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="wall-note reveal">{d.wallNote}</p>
+  </section>
+
+  <!-- The day, in three moments. -->
+  <section class="day">
+    <div class="wrap">
+      <div class="section-head center reveal">
+        <p class="eyebrow">{d.dayEyebrow}</p>
+        <h2>{d.dayTitle[0]} <em>{d.dayTitle[1]}</em></h2>
+      </div>
+      <ol class="moments">
+        {
+          day.map((moment, index) => (
+            <li class:list={['moment', { flip: index % 2 === 1 }]}>
+              <div class="m-shot reveal" data-reveal="scale">
+                {moment.screen === 'invite' && <Phone screen="invite" label={d.labels.invite} />}
+                {moment.screen === 'camera' && (
+                  <Phone screen="camera" photo={weddingChampagne} tile={weddingCrowd} title="Lena & Tom" shotsLeft={23} label={d.labels.camera} />
+                )}
+                {moment.screen === 'album' && (
+                  <Phone screen="album" photo={lenaTom(8)} guestbookRow={false} label={d.labels.album} />
+                )}
+              </div>
+              <div class="m-copy reveal" data-reveal={index % 2 === 1 ? 'left' : 'right'}>
+                <p class="when">{moment.when}</p>
+                <h3>
+                  {moment.title[0]} <em>{moment.title[1]}</em>
+                </h3>
+                <p>{moment.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <Faq items={faq} compact more={{ href: localize(lang, '/pricing/'), label: d.faqMore }} />
+</Base>
+
+<style>
+  /* ── Hero ─────────────────────────────────────────────────────────── */
+  .hero {
+    padding-top: clamp(112px, 13vw, 150px);
+    padding-bottom: clamp(40px, 6vw, 72px);
+    overflow: hidden;
+  }
+
+  .hero .glow {
+    right: -10%;
+    top: 0;
+  }
+
+  .hero-grid {
+    display: grid;
+    gap: 48px;
+    align-items: center;
+  }
+
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: 1.05fr 1fr;
+      gap: 32px;
+    }
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 22px;
+    justify-items: start;
+  }
+
+  .hero-copy h1 em {
+    display: block;
+  }
+
+  .facts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    color: var(--ink-55);
+    font-size: 0.875rem;
+  }
+
+  .facts li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .facts li::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+
+  /* The card lies on a warm, blurred room; the phone stands in front of it. */
+  .hero-visual {
+    position: relative;
+    height: clamp(440px, 52vw, 600px);
+    display: grid;
+    place-items: center;
+  }
+
+  .hero-visual :global(.hero-blur) {
+    position: absolute;
+    inset: 4% 2%;
+    width: 96%;
+    height: 92%;
+    object-fit: cover;
+    border-radius: 40px;
+    filter: blur(40px) saturate(1.1);
+    opacity: 0.45;
+    transform: scale(1.05);
+  }
+
+  .hero-visual :global(.hero-card) {
+    position: absolute;
+    left: 2%;
+    top: 4%;
+    width: min(56%, 320px);
+    rotate: -6deg;
+  }
+
+  .hero-visual :global(.hero-phone) {
+    position: absolute;
+    right: 2%;
+    bottom: 0;
+    width: min(40%, 232px);
+    rotate: 5deg;
+    filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.6));
+  }
+
+  /* ── Why ──────────────────────────────────────────────────────────── */
+  .why-grid {
+    display: grid;
+    gap: 40px;
+  }
+
+  @media (min-width: 900px) {
+    .why-grid {
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 80px;
+      align-items: start;
+    }
+    .why h2 {
+      position: sticky;
+      top: 120px;
+    }
+  }
+
+  .why h2 em {
+    display: block;
+  }
+
+  .reasons {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .reasons li {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 8px;
+    padding-block: 28px;
+    border-top: 1px solid var(--line);
+  }
+
+  .reasons li:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .r-n {
+    font: 400 1.05rem/1.6 var(--numeral);
+    color: var(--amber);
+  }
+
+  .reasons h3 {
+    font-size: 1.35rem;
+  }
+
+  .reasons p {
+    margin-top: 8px;
+    color: var(--ink-70);
+  }
+
+  /* ── The wall of prints ───────────────────────────────────────────── */
+  .wall {
+    padding-block: clamp(24px, 4vw, 48px) clamp(72px, 10vw, 120px);
+    overflow: hidden;
+  }
+
+  .prints {
+    list-style: none;
+    margin: 0 auto;
+    padding: 0 20px;
+    max-width: 1280px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 18px 6px;
+  }
+
+  .print {
+    width: clamp(150px, 19vw, 240px);
+    padding: 10px 10px 0;
+    background: #f3eee6;
+    border-radius: 3px;
+    rotate: var(--t);
+    box-shadow: 0 30px 50px -24px rgba(0, 0, 0, 0.8);
+    transition: rotate 0.5s var(--ease), translate 0.5s var(--ease);
+  }
+
+  .print:hover {
+    rotate: 0deg;
+    translate: 0 -6px;
+  }
+
+  .print :global(img) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+  }
+
+  .by {
+    display: block;
+    padding: 8px 2px 10px;
+    font: 500 1.15rem/1 'Caveat', cursive;
+    color: #3a332c;
+    text-align: center;
+  }
+
+  .wall-note {
+    margin-top: 32px;
+    text-align: center;
+    color: var(--ink-55);
+    font-size: 0.875rem;
+  }
+
+  /* ── The day ──────────────────────────────────────────────────────── */
+  .day {
+    padding-top: 0;
+    overflow-x: clip;
+  }
+
+  .moments {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(56px, 8vw, 96px);
+  }
+
+  .moment {
+    display: grid;
+    gap: 32px;
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .moment {
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+    }
+    .moment.flip .m-shot {
+      order: 2;
+    }
+  }
+
+  /* A close-up: the phone larger than its frame, cut, on a warm ground. */
+  .m-shot {
+    position: relative;
+    height: clamp(320px, 34vw, 420px);
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(70% 70% at 50% 30%, rgba(240, 180, 120, 0.16), transparent 70%),
+      var(--card);
+  }
+
+  .m-shot :global(.phone) {
+    position: absolute;
+    left: 50%;
+    top: 36px;
+    width: min(74%, 330px);
+    translate: -50% 0;
+  }
+
+  .moment:first-child .m-shot :global(.phone) {
+    top: auto;
+    bottom: 32px;
+  }
+
+  .m-copy {
+    display: grid;
+    gap: 14px;
+    max-width: 460px;
+  }
+
+  .when {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--amber);
+  }
+
+  .m-copy h3 {
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
+    font-weight: 300;
+    line-height: 1.1;
+  }
+
+  .m-copy h3 em {
+    display: block;
+    font-style: italic;
+  }
+
+  .m-copy p:last-child {
+    color: var(--ink-70);
+  }
+</style>

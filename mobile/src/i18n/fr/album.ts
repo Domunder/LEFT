@@ -8,7 +8,7 @@ export const album: Translation<typeof source> = {
 
   countdownA11y: '{time} avant que la pellicule soit développée',
   soFar:
-    '{photos} pour l’instant, par {people}.\nToutes apparaîtront quand la pellicule sera développée.',
+    '{photos} pour l’instant, par {people}.\nCelles de tout le monde apparaîtront quand la pellicule sera développée.',
   camera: 'Appareil photo',
   backToCamera: 'Retour à l’appareil photo',
   developing: 'Développement…',
@@ -40,7 +40,7 @@ export const album: Translation<typeof source> = {
   photoOfByMission: 'Photo {index} sur {count}, par {author}, une mission',
 
   add: 'Ajouter',
-  addA11y: 'Ajouter des photos de ta photothèque, {count} restantes',
+  addA11y: 'Ajouter des photos de ta photothèque, il en reste {count}',
   adding: { one: 'Ajout de {count} photo…', other: 'Ajout de {count} photos…' },
   addFailed: 'Impossible d’ajouter les photos.',
 
@@ -86,10 +86,10 @@ export const album: Translation<typeof source> = {
   guestbookHeadline: 'Le *livre d’or.*',
   guestbookBody: "Laisse un polaroid et un mot. Tout le monde ici le voit tout de suite.",
   guestbookTeaserEmpty: 'Laisse un polaroid ou quelques mots.',
-  guestbookTeaserCount: { one: '1 mot · ajoute le tien', other: '{count} mots · ajoute le tien' },
+  guestbookTeaserCount: { one: '1 entrée · ajoute la tienne', other: '{count} entrées · ajoute la tienne' },
   guestbookLeft: { one: 'Tu peux encore en ajouter 1.', other: 'Tu peux encore en ajouter {count}.' },
   guestbookFull: "Tu as laissé ton polaroid et ton mot.",
-  guestbookChooseTitle: "Dans le *livre d’or.*",
+  guestbookChooseTitle: "Ajouter au *livre d’or.*",
   guestbookTakeSub: "Un selfie carré, dans le look de ce moment.",
   guestbookPickSub: "Une image de ton téléphone.",
   guestbookWriteSub: "Juste quelques mots.",
@@ -106,7 +106,7 @@ export const album: Translation<typeof source> = {
   endedWaiting: "L’événement est terminé. Les photos de tout le monde seront visibles le {date} à {time}. D’ici là, tu ne vois que les tiennes.",
   /** A host-only event: the note above the photos, for a guest and for the host. */
   hostOnlyGuest: 'Seul l’hôte voit les photos de tout le monde. Tu vois les tiennes.',
-  hostOnlyHost: 'Toi seul vois les photos de tout le monde. Les invités voient les leurs.',
+  hostOnlyHost: 'Il n’y a que toi qui vois les photos de tout le monde. Les invités voient les leurs.',
   guestbookTake: 'Prendre un polaroid',
   guestbookPick: 'Choisir une photo',
   guestbookWrite: 'Écrire un mot',
@@ -127,7 +127,7 @@ export const album: Translation<typeof source> = {
   guestbookDeleteFailed: 'Impossible de supprimer l’entrée.',
   guestbookDeleteA11y: 'Supprimer cette entrée',
   guestbookEditA11y: 'Modifier cette entrée',
-  guestbookEditHeadline: 'Change tes *mots.*',
+  guestbookEditHeadline: 'Modifie ton *mot.*',
   guestbookEditSaving: 'Enregistrement…',
   guestbookEditFailed: 'Impossible d’enregistrer ton entrée.',
   guestbookReportTitle: 'Signaler cette entrée ?',

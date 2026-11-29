@@ -1,0 +1,210 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Phone from '../components/Phone.astro';
+import Story from '../components/Story.astro';
+import UseCases from '../components/UseCases.astro';
+import HostSteps from '../components/HostSteps.astro';
+import Testimonials from '../components/Testimonials.astro';
+import StoreButtons from '../components/StoreButtons.astro';
+import Faq from '../components/Faq.astro';
+import { HOME_FAQ, LOOKS, SITE, TIERS } from '../site';
+import { dict, fmt, langOf, localize } from '../i18n';
+
+import weddingCouple from '../assets/photos/wedding-couple.jpg';
+
+/** The home page, in every language (src/pages/index.astro and src/pages/{lang}/index.astro). */
+const lang = langOf(Astro.url);
+const d = dict(lang).home;
+const { title, description } = d;
+/** The questions keep their icons from site.ts; the words come from the language. */
+const faq = HOME_FAQ.map((item, i) => ({ ...item, ...d.faq[i] }));
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE.name,
+    url: SITE.url,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'LEFT',
+    description,
+    url: new URL(localize(lang, '/'), SITE.url).href,
+    inLanguage: lang,
+    applicationCategory: 'PhotographyApplication',
+    operatingSystem: 'iOS, Android',
+    offers: {
+      '@type': 'AggregateOffer',
+      priceCurrency: 'USD',
+      lowPrice: 0,
+      highPrice: TIERS[TIERS.length - 1].price,
+      offerCount: TIERS.length,
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<Base title={title} description={description} jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="glow" aria-hidden="true" data-parallax="0.18"></div>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow enter">{d.eyebrow}</p>
+        <h1>
+          <span class="line"><span style="--i:1">{d.h1[0]}</span></span>
+          <span class="line"><span style="--i:2"><em>{d.h1[1]}</em></span></span>
+        </h1>
+        <p class="lede enter" style="--i:4">{d.lede}</p>
+        <div class="enter" style="--i:5"><StoreButtons /></div>
+        <p class="hint enter" style="--i:6">{d.hint}</p>
+      </div>
+    </div>
+  </section>
+
+  <Story />
+  <UseCases />
+
+  <section id="looks" class="looks">
+    <div class="wrap looks-grid">
+      <div class="looks-copy reveal" data-reveal="left">
+        <p class="eyebrow">{d.looks.eyebrow}</p>
+        <h2>{d.looks.title[0]} <em>{d.looks.title[1]}</em></h2>
+        <p class="lede">{d.looks.lede}</p>
+        <ul class="look-list">
+          {
+            LOOKS.map((look) => (
+              <li>
+                <Picture
+                  src={weddingCouple}
+                  alt={fmt(d.looks.alt, { name: look.name })}
+                  formats={['avif', 'webp']}
+                  widths={[280, 560]}
+                  sizes="(min-width: 900px) 250px, 44vw"
+                  width={560}
+                  height={700}
+                  fit="cover"
+                  class={`look-${look.id}`}
+                />
+                <h3>{look.name}</h3>
+                <p>{d.looks.blurbs[look.id]}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="looks-phone reveal" data-reveal="right">
+        <Phone
+          screen="looks"
+          photo={weddingCouple}
+          label={d.looks.phone}
+        />
+      </div>
+    </div>
+  </section>
+
+  <Testimonials />
+  <HostSteps />
+  <Faq items={faq} compact more={{ href: localize(lang, '/pricing/'), label: d.faqMore }} />
+</Base>
+
+<style>
+  /* Hero */
+  .hero {
+    padding-top: clamp(120px, 14vw, 160px);
+    padding-bottom: clamp(16px, 3vw, 32px);
+    /* Sideways only: cut at the bottom, the glow drew a line above the story. */
+    overflow-x: clip;
+  }
+
+  .hero .glow {
+    /* Centred by margins: the parallax script owns `translate`. */
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    top: -30%;
+  }
+
+  /* 1.3.0: the words alone, centred; the story under them shows the app. */
+  .hero-grid {
+    display: grid;
+    justify-items: center;
+  }
+
+  .hero-copy {
+    display: grid;
+    gap: 22px;
+    justify-items: center;
+    text-align: center;
+    max-width: 680px;
+  }
+
+  .hint {
+    color: var(--ink-55);
+    font-size: 0.875rem;
+  }
+
+
+  .looks {
+    overflow-x: clip;
+  }
+
+  .looks-grid {
+    display: grid;
+    gap: 56px;
+    align-items: center;
+  }
+
+  .looks-copy {
+    display: grid;
+    gap: 20px;
+  }
+
+  .look-list {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px 14px;
+  }
+
+  .look-list :global(img) {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 18px;
+    margin-bottom: 12px;
+  }
+
+  .look-list p {
+    color: var(--ink-70);
+    font-size: 0.9rem;
+  }
+
+  .looks-phone {
+    display: grid;
+    justify-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .looks-grid {
+      grid-template-columns: 1.5fr 0.7fr;
+    }
+    .look-list {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+</style>

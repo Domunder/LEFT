@@ -1813,9 +1813,36 @@ The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
 - Informal address (du / tu / tú / tu), standard German with ß, European
   Spanish. Look names and "LEFT" are not translated. Dev-only messages stay
   English.
+- **Reviewed 2026-11-29** (one pass per language, by Claude, still no native
+  speaker): terms made consistent, grammar fixed. A release build shows
+  `errors.generic` / `errors.offline` instead of a raw server message
+  (`messageFor()`); development still shows the raw one. **The iOS permission
+  dialogs are localized** (`mobile/locales/*.json`, `locales` in app.json,
+  `CFBundleAllowMixedLocalizations`) — they follow the phone's language, not
+  the in-app pick. Needs a new native build.
 - **Not seen on a device:** whether the user stays on Settings after
   switching, and whether longer words fit (German "Hinzufügen", French
   "Appareil photo", 09's two buttons, 10's Missions row).
+
+## The website's languages (2026-11-29)
+
+- **leftmoment.com speaks the app's five languages** (the user): English at
+  the root, `/de/`, `/fr/`, `/es/`, `/it/`. **Only the core pages**: home,
+  weddings, missions, pricing (`TRANSLATED` in `web/src/i18n/index.ts`). The
+  guides, comparisons, blog, legal texts and the web camera (`/j/`) stay
+  English — their keywords need research per language, not a translation.
+- `web/src/i18n/en.ts` is the source (it reads the home and pricing FAQ,
+  tier notes and look lines from `site.ts`); `de`/`fr`/`es`/`it` are typed
+  against it. Components read the language from the URL (`langOf`). The
+  page bodies live in `web/src/views/`; `src/pages/{lang}/*.astro` are
+  three-line wrappers. Translated pages carry `hreflang` (x-default English);
+  the header has a language picker (globe and code, `.lang`) and the footer
+  a switcher. No automatic redirect.
+- **Not translated on purpose:** the phone mockups' in-app text
+  (`Phone.astro`), the testimonials (real people's own words). Prices stay
+  US dollars, written the language's way ("14,99 $").
+- Translated by Claude, **read by no native speaker**; wedding pages address
+  the couple in the plural (ihr / vous / vosotros / voi), the rest is informal.
 
 ## Analytics and legal texts
 

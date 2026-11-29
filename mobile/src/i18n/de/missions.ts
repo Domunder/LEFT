@@ -10,13 +10,13 @@ export const missions: Translation<typeof source> = {
   rowA11y: 'Missionen, {status}',
   // 10's row while missions are off and the event has not started
   rowAddTitle: 'Foto-Missionen hinzufügen',
-  rowAddExample: 'Zum Beispiel: „Ein Foto mit jemandem, den du noch nicht kennst.“',
+  rowAddExample: 'Zum Beispiel: „Ein Foto mit jemandem, den du noch nie getroffen hast.“',
   lockedStartedError: 'Das Event läuft schon, die Missionen sind gesperrt.',
   nameDuplicate: 'Dieser Name steht schon auf der Liste.',
   noEvent: 'Kein Event vorhanden.',
   select: 'Auswählen',
   loadFailed: 'Die Missionen konnten nicht geladen werden.',
-  loading: 'Missionen laden…',
+  loading: 'Missionen werden geladen…',
   hostOnly: 'Nur der Gastgeber kann die Missionen dieses Events ändern.',
   nobodyJoined: 'Noch ist niemand dabei',
   joined: '{joined} dabei',
@@ -42,7 +42,7 @@ export const missions: Translation<typeof source> = {
   unlinkFailed: '{name} konnte nicht getrennt werden.',
   linkToJoined: 'Das ist jemand, der schon dabei ist',
   linkFailed: '{name} konnte nicht verknüpft werden.',
-  deleting: 'Löscht…',
+  deleting: 'Wird gelöscht…',
   deleteCount: '{count} löschen',
   tickToDelete: 'Missionen zum Löschen antippen',
   staleNote:
@@ -53,7 +53,7 @@ export const missions: Translation<typeof source> = {
   offBodyLocked: 'Keine Missionen. Du kannst sie einschalten, bevor das Event startet.',
   offBody:
     'Gib jedem Gast eine kleine Foto-Mission. Du kannst die Liste ändern, bevor das Event startet.',
-  switchingOn: 'Schaltet ein…',
+  switchingOn: 'Wird eingeschaltet…',
   switchOn: 'Missionen aktivieren',
   /** The mission shown on the mock camera while missions are off. */
   mockMission: 'wer am besten tanzt',
@@ -78,7 +78,7 @@ export const missions: Translation<typeof source> = {
   nameRequired: 'Gib zuerst einen Namen ein.',
   tooLong: 'Höchstens {max} Zeichen.',
   tooShort: 'Mindestens {min} Zeichen.',
-  addSomeone: 'Jemanden vorab hinzufügen',
+  addSomeone: 'Jemanden hinzufügen, der noch nicht da ist',
   namePlaceholder: 'Name',
   nameYou: '{name} (du)',
   assignedA11y: 'Für {name}. Ändern, wer sie bekommt',
@@ -135,4 +135,6 @@ export const missions: Translation<typeof source> = {
   nameTaken: 'Jemand anderes nutzt diesen Namen schon',
   alreadyDealt: 'Deine Missionen wurden schon verteilt',
   fixedOnceStarted: 'Die Missionen stehen fest, sobald das Event gestartet ist',
+  limitMissions: 'Ein Event kann höchstens {max} Missionen haben.',
+  limitPeople: 'Ein Event kann höchstens {max} Personen auflisten.',
 };

@@ -6,43 +6,27 @@
  */
 import Phone from './Phone.astro';
 import weddingCouple from '../assets/photos/wedding-couple.jpg';
+import { dict, langOf } from '../i18n';
 
-const STEPS = [
-  {
-    n: '1',
-    title: ['Create', 'your event.'],
-    body: 'A name, a film look and how many photos everyone gets. Free for up to 50 guests.',
-    focus: 'top',
-  },
-  {
-    n: '2',
-    title: ['Share', 'the QR code.'],
-    body: 'Print it on the invitation, set it on the tables or send the link. Guests are in within seconds.',
-    focus: 'bottom',
-  },
-  {
-    n: '3',
-    title: ['Get', 'everyone’s album.'],
-    body: 'When it ends, every photo develops at once — one album, from every point of view.',
-    focus: 'top',
-  },
-] as const;
+const d = dict(langOf(Astro.url)).hostSteps;
+const FOCUS = ['top', 'bottom', 'top'] as const;
+const STEPS = d.steps.map((step, i) => ({ ...step, n: String(i + 1), focus: FOCUS[i] }));
 ---
 
 <section id="steps" class="how">
   <div class="wrap">
     <div class="section-head center reveal">
-      <p class="eyebrow">How it works</p>
-      <h2>Ready in <em>a minute.</em></h2>
+      <p class="eyebrow">{d.eyebrow}</p>
+      <h2>{d.title[0]} <em>{d.title[1]}</em></h2>
     </div>
     <ol class="steps">
       {
         STEPS.map((step, i) => (
           <li class="step reveal" style={`--d:${i * 0.08}s`}>
             <div class:list={['shot', step.focus]}>
-              {i === 0 && <Phone screen="looks" photo={weddingCouple} label="Creating an event in LEFT: picking the film look" />}
-              {i === 1 && <Phone screen="invite" label="LEFT's invite sheet with the event's QR code and link" />}
-              {i === 2 && <Phone screen="album" guestbookRow={false} label="A developed LEFT album: everyone's photos in one place" />}
+              {i === 0 && <Phone screen="looks" photo={weddingCouple} label={d.labels[0]} />}
+              {i === 1 && <Phone screen="invite" label={d.labels[1]} />}
+              {i === 2 && <Phone screen="album" guestbookRow={false} label={d.labels[2]} />}
             </div>
             <div class="copy">
               <span class="n">{step.n}</span>

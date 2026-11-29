@@ -14,5 +14,7 @@ export const errors = {
   anonymousNoSession: 'Anonymous sign-in returned no session',
   noSessionToLink: 'There is no session to link',
   linkIncomplete: 'Linking did not complete',
+  offline: "Couldn't reach LEFT. Check your connection and try again.",
+  generic: 'Something went wrong. Please try again.',
   nameLength: 'Name must be between 1 and {max} characters',
 } satisfies Namespace;

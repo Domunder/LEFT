@@ -2,7 +2,7 @@ import type { onboarding as source } from '../en/onboarding';
 import type { Translation } from '../types';
 
 export const onboarding: Translation<typeof source> = {
-  eventHeadline: '¿Cuál es el nombre\n*de tu evento?*',
+  eventHeadline: '¿Cómo se llama\n*tu evento?*',
   eventNameLabel: 'Nombre del evento',
   suggestWedding: 'Boda de {name}',
   suggestWeddingNoName: 'Nuestra boda',
@@ -37,14 +37,14 @@ export const onboarding: Translation<typeof source> = {
   endingA11y: 'Termina el {date} a las {time}, {until}',
   endingA11yPast: 'Termina el {date} a las {time}, que ya ha pasado',
   endingDeveloped: 'El evento termina {until}.',
-  endingPast: 'Eso ya ha pasado — elige una hora posterior.',
+  endingPast: 'Esa hora ya ha pasado: elige una posterior.',
   endingStarts: 'Empieza',
   endingEnds: 'Termina',
   endingBeforeStart: 'El final tiene que ser después del inicio.',
   endingPrevMonth: 'Mes anterior',
   endingNextMonth: 'Mes siguiente',
 
-  groupHeadline: '¿Cuántas personas\n*en tu evento?*',
+  groupHeadline: '¿Cuántas personas\n*habrá en tu evento?*',
   groupSubcopy: 'Cada persona recibe su propio carrete.',
   groupUpTo: 'Hasta {count} personas',
   rollLabel: 'Fotos por persona',
@@ -63,7 +63,7 @@ export const onboarding: Translation<typeof source> = {
   /** Without the ellipsis: three dots run after it. */
   creatingShort: 'Creando tu evento',
   createdHeadline: '*{name}* está listo.',
-  createdBody: 'Ahora invita a tus invitados.',
+  createdBody: 'Ahora, a invitar a tu gente.',
   changeEnding: 'Cambiar hora de fin',
   errorEndPassed: 'Esa hora de fin ya ha pasado. Elige otra.',
   errorIncomplete: 'Falta algo. Vuelve atrás y complétalo.',
@@ -74,7 +74,7 @@ export const onboarding: Translation<typeof source> = {
   // 04.1 · The invitation (1.3.0)
   inviteHeadline: 'Diseña tu *invitación.*',
   inviteBody: 'Lo primero que ven tus invitados al abrir el enlace.',
-  inviteChangeImage: 'Cambiar imagen',
+  inviteChangeImage: 'Cambiar portada',
   invitePreview: 'Vista previa',
   inviteUseDefault: 'Usar la imagen por defecto',
   invitePreviewA11y: 'Ver la invitación a pantalla completa',

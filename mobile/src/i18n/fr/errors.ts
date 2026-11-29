@@ -16,4 +16,6 @@ export const errors: Translation<typeof source> = {
   noSessionToLink: 'Aucune session à associer',
   linkIncomplete: 'L’association n’a pas abouti',
   nameLength: 'Le nom doit comporter entre 1 et {max} caractères',
+  offline: 'Impossible de joindre LEFT. Vérifie ta connexion et réessaie.',
+  generic: 'Un problème est survenu. Réessaie.',
 };

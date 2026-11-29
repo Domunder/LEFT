@@ -17,7 +17,7 @@ export const library: Translation<typeof source> = {
   statusNotStarted: 'Pas commencé',
   statusDeveloped: 'Développé',
   statusLive: 'En cours',
-  statusTimeLeft: 'encore {time}',
+  statusTimeLeft: 'Encore {time}',
 
   heroUnlimitedRoll: 'pellicule illimitée',
   heroPhotosEach: 'photos chacun',
@@ -73,7 +73,7 @@ export const library: Translation<typeof source> = {
   pilePhotos: {one: "{count} photo",other: "{count} photos"},
   pileA11y: "{title}. {meta}. Feuillette les tirages ou ouvre l’album.",
   sampleName: "Mariage de Lena & Tom",
-  sampleNote: "Un album d’exemple. Le tien sera ici dès que ton premier moment sera développé.",
+  sampleNote: "Un album d’exemple. Le tien apparaîtra ici dès que ton premier moment sera développé.",
   startShort: "Photos limitées pour chacun. Cachées jusqu’au développement.",
   sectionActive: "En cours",
   newPile: "Nouveau moment",

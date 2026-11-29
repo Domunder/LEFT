@@ -1,0 +1,56 @@
+---
+/**
+ * Pricing, on a page of its own (2026-11-29, the user: "move the pricing
+ * section to a separate sub page"). Since the same day (the user, after
+ * ONCE): the app's group-and-roll picker (`Pricing.astro`), voices, the use
+ * cases, the questions (`PRICING_FAQ`) and two large phones with the store.
+ */
+import Base from '../layouts/Base.astro';
+import Pricing from '../components/Pricing.astro';
+import Faq from '../components/Faq.astro';
+import Testimonials from '../components/Testimonials.astro';
+import UseCases from '../components/UseCases.astro';
+import AppDownload from '../components/AppDownload.astro';
+import { SITE, TIERS } from '../site';
+import { dict, fmt, langOf, localize } from '../i18n';
+
+const lang = langOf(Astro.url);
+const d = dict(lang).pricing;
+const { title, description } = d;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'LEFT',
+    description,
+    url: new URL(localize(lang, '/pricing/'), SITE.url).href,
+    inLanguage: lang,
+    applicationCategory: 'PhotographyApplication',
+    operatingSystem: 'iOS, Android',
+    offers: TIERS.map((tier) => ({
+      '@type': 'Offer',
+      price: tier.price,
+      priceCurrency: 'USD',
+      description: fmt(d.offer, { n: tier.guests }),
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: d.faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<Base title={title} description={description} jsonLd={jsonLd}>
+  <Pricing />
+  <Testimonials />
+  <UseCases />
+  <Faq items={d.faq} compact />
+  <AppDownload />
+</Base>
