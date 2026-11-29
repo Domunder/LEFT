@@ -90,6 +90,8 @@ function Banner({
   const reduceMotion = useReducedMotion();
   /** 0 = not there yet, 1 = in place. */
   const arrived = useSharedValue(0);
+  /** Popped banners only: 0 = the display's size, 1 = out in front of the phone. */
+  const grown = useSharedValue(0);
 
   useEffect(() => {
     const delay = T.arrive.delayMs + index * T.arrive.staggerMs;
@@ -99,7 +101,14 @@ function Banner({
         ? withTiming(1, { duration: T.arrive.fadeMs, reduceMotion: ReduceMotion.Never })
         : withSpring(1, { ...T.arrive.spring, reduceMotion: ReduceMotion.Never })
     );
-  }, [arrived, index, reduceMotion]);
+    if (!popped) return;
+    grown.value = reduceMotion
+      ? 1
+      : withDelay(
+          delay + P.growDelayMs,
+          withSpring(1, { ...P.grow, reduceMotion: ReduceMotion.Never })
+        );
+  }, [arrived, grown, index, popped, reduceMotion]);
 
   const style = useAnimatedStyle(
     () => ({
@@ -108,10 +117,14 @@ function Banner({
         ? []
         : [
             { translateY: (1 - arrived.value) * T.arrive.drop },
-            { scale: T.arrive.fromScale + (1 - T.arrive.fromScale) * arrived.value },
+            {
+              scale:
+                (T.arrive.fromScale + (1 - T.arrive.fromScale) * arrived.value) *
+                (popped ? P.fromScale + (1 - P.fromScale) * grown.value : 1),
+            },
           ],
     }),
-    [reduceMotion]
+    [reduceMotion, popped]
   );
 
   return (

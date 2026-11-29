@@ -78,7 +78,7 @@ import { useToast } from '@/components/ui/toast-host';
 import { Body, Caption, Display, Label } from '@/components/ui/typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollEdged } from '@/components/ui/scroll-edge';
-import { Colors, MissionPhone as Mock, MissionsEditor as T, Press, ScrollEdge as Edge, Springs } from '@/constants/theme';
+import { Colors, Spacing, MissionPhone as Mock, MissionsEditor as T, Press, ScrollEdge as Edge, Springs } from '@/constants/theme';
 import { MissionPhone } from '@/components/ui/mission-phone';
 import type { RollSize } from '@/lib/roll';
 import { Typography } from '@/constants/typography';
@@ -384,7 +384,12 @@ export default function MissionsScreen() {
   const { pool, people } = data.missions;
   /** The server's count unless a change to it is still in flight. */
   const perGuest = pendingPerGuest !== undefined ? pendingPerGuest : event.missions_per_guest;
-  const missionsOn = perGuest !== null;
+  /*
+    Switching on stays on the off screen ("Switching on…") until the server
+    has made the list and it is read: the list then stands there at once,
+    instead of an empty card that fills a second later (2026-11-29, the user).
+  */
+  const missionsOn = perGuest !== null && event.missions_per_guest !== null;
   /** The server refuses every write once the event has started or its end has passed. */
   const locked = event.status !== 'setup' || isDeveloped(event);
 
@@ -648,27 +653,11 @@ export default function MissionsScreen() {
             <View
               style={styles.empty}
               onLayout={(e) => setStageWidth(Math.round(e.nativeEvent.layout.width))}>
-              <Display size="xxs" style={styles.emptyHeadline}>
-                {t('missions.offHeadline')}
-              </Display>
               <Body small color={Colors.textDim} style={styles.centerText}>
                 {locked
                   ? t('missions.offBodyLocked')
                   : t('missions.offBody')}
               </Body>
-              {!locked ? (
-                <PillButton
-                  label={
-                    pendingPerGuest !== undefined
-                      ? t('missions.switchingOn')
-                      : t('missions.switchOn')
-                  }
-                  icon="target"
-                  disabled={pendingPerGuest !== undefined}
-                  onPress={() => void changePerGuest(MISSIONS_PER_GUEST_DEFAULT)}
-                  style={styles.emptyButton}
-                />
-              ) : null}
               {/* The camera with a mission jumping out of it; it runs down to the
                   screen's bottom edge, through the list's bottom padding. */}
               {stageWidth > 0 ? (
@@ -808,6 +797,23 @@ export default function MissionsScreen() {
         {bottom}
       </Screen>
 
+      {/* Off: the one button, at the bottom, over the foot of the mock phone
+          (2026-11-29, the user). */}
+      {!missionsOn && !locked ? (
+        <View
+          style={[styles.activate, { bottom: insets.bottom + Spacing.screenBottom }]}
+          pointerEvents="box-none">
+          <PillButton
+            label={
+              pendingPerGuest !== undefined ? t('missions.switchingOn') : t('missions.switchOn')
+            }
+            icon="target"
+            disabled={pendingPerGuest !== undefined}
+            onPress={() => void changePerGuest(MISSIONS_PER_GUEST_DEFAULT)}
+          />
+        </View>
+      ) : null}
+
       {assigning ? (
         <AssignSheet
           mission={assigning}
@@ -862,13 +868,13 @@ function Intro({ right, bare = false }: { right?: React.ReactNode; bare?: boolea
   return (
     <>
       <View style={styles.titleRow}>
-        <Display size="md" style={styles.title}>
+        <Display size="md" style={[styles.title, styles.centerText]}>
           {t('missions.title')}
         </Display>
-        {right}
+        {right ? <View style={styles.titleRight}>{right}</View> : null}
       </View>
       {bare ? null : (
-        <Body small color={Colors.textDim} style={styles.intro}>
+        <Body small color={Colors.textDim} style={[styles.intro, styles.centerText]}>
           {t('missions.intro')}
         </Body>
       )}
@@ -942,6 +948,14 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
   },
+  // Beside the centred title, not pushing it off centre.
+  titleRight: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
   intro: {
     marginBottom: T.introGap,
   },
@@ -983,14 +997,11 @@ const styles = StyleSheet.create({
   empty: {
     alignSelf: 'stretch',
     alignItems: 'center',
-    paddingTop: T.empty.paddingTop,
   },
-  emptyHeadline: {
-    marginBottom: T.empty.copyGap,
-    textAlign: 'center',
-  },
-  emptyButton: {
-    marginTop: T.empty.buttonGap,
+  activate: {
+    position: 'absolute',
+    left: Spacing.screenX,
+    right: Spacing.screenX,
   },
   section: {
     marginBottom: T.sectionGap,
@@ -1017,12 +1028,12 @@ const styles = StyleSheet.create({
     gap: T.person.statusGap,
   },
   rowTitle: {
-    ...Typography.titleMd,
+    ...Typography.settingsRow,
     color: Colors.text,
   },
   rowDetail: {
     ...Typography.metaMd,
-    color: Colors.textFaint,
+    color: Colors.textDim,
   },
   actionLabel: {
     ...Typography.titleSm,

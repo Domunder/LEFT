@@ -29,6 +29,8 @@ export const camera: Translation<typeof source> = {
   permissionBody:
     'Sie wird nur für Fotos von diesem Event genutzt. Es wird nichts aufgezeichnet, und es gibt kein Mikrofon.',
   allowCamera: 'Kamera erlauben',
+  /** Refused before: the system will not ask again. */
+  permissionOffBody: 'Die Kamera ist für LEFT ausgeschaltet. Schalte sie in den Einstellungen ein, um Fotos zu machen.',
   uploading: {
     one: '{count} Foto ist noch unterwegs.',
     other: '{count} Fotos sind noch unterwegs.',

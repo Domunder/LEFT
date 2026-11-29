@@ -41,6 +41,10 @@ export const settings: Translation<typeof source> = {
 
   // 1.3.0 · contact
   contactSupport: 'Support kontaktieren',
+  /** The card with the stars and the support row. */
+  help: 'Hilfe & Feedback',
+  rate: 'LEFT bewerten',
+  rateStars: { one: '{count} Stern', other: '{count} Sterne' },
   contactAddress: 'Schreib an {email}.',
   // 1.3.0 · changing your name (name-sheet)
   nameTitle: "Dein Name",

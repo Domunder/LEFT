@@ -78,6 +78,6 @@ export const host = {
   settingsGuestbook: 'Guest book',
   /** Photo privacy: the switch, and the line under the list for each state. */
   settingsPhotoAccess: 'Guests see all photos',
-  settingsPhotoAccessEveryone: 'Every guest sees everyone’s photos once they are revealed.',
-  settingsPhotoAccessHost: 'Only you see everyone’s photos. Guests see their own.',
+  settingsPhotoAccessEveryone: 'After the reveal, every guest sees everyone’s photos.',
+  settingsPhotoAccessHost: 'Only you see all photos. Each guest sees only their own.',
 } satisfies Namespace;

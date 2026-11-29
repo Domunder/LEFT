@@ -45,6 +45,8 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -53,7 +55,7 @@ import {
 
 import { AmbientGlow } from '@/components/ui/ambient-glow';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
-import { Feather } from '@expo/vector-icons';
+import { Feather, FontAwesome } from '@expo/vector-icons';
 import { PressScale } from '@/components/ui/press-scale';
 import { Screen } from '@/components/ui/screen';
 import { SettingsGroup, SettingsListRow } from '@/components/ui/settings-group';
@@ -63,7 +65,8 @@ import { Body, Display } from '@/components/ui/typography';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollEdged } from '@/components/ui/scroll-edge';
 import { EMAIL as SUPPORT_EMAIL } from '@/constants/legal';
-import { Colors, Press, ScrollEdge as Edge, Settings as S } from '@/constants/theme';
+import { APP_STORE_REVIEW_URL } from '@/constants/store';
+import { Colors, Press, RateStars, ScrollEdge as Edge, Settings as S } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import {
   getLanguageChoice,
@@ -81,7 +84,9 @@ import {
   writePref,
   type NotificationPrefs,
 } from '@/lib/notification-prefs';
+import { haptic } from '@/lib/haptics';
 import { pushPermission, syncPush } from '@/lib/push';
+import { markRatedInSettings } from '@/lib/review';
 
 /** What the profile card shows, once the session has been read. */
 type Profile = {
@@ -127,6 +132,22 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const toast = useToast();
+
+  /*
+    Rate LEFT (2026-11-29, the user): the stars fill up to the one tapped, and
+    the App Store's own review page opens with the stars already there to
+    give. Apple does not let an app hand its rating over — the review is
+    written and sent in the App Store.
+  */
+  const [stars, setStars] = useState(0);
+  const rate = (n: number) => {
+    haptic.select();
+    setStars(n);
+    void markRatedInSettings();
+    setTimeout(() => {
+      void Linking.openURL(APP_STORE_REVIEW_URL).catch(() => undefined);
+    }, RateStars.openAfterMs);
+  };
 
   const [session, setSession] = useState<Session | null>(null);
   const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_PREFS);
@@ -417,15 +438,27 @@ export default function SettingsScreen() {
             </SettingsGroup>
           ) : null}
 
-          <SettingsGroup title={t('settings.account')}>
-            <SettingsListRow
-              icon="file-text" label={t('settings.terms')}
-              onPress={() => router.push('/(legal)/terms')}
-            />
-            <SettingsListRow
-              icon="shield" label={t('settings.privacyPolicy')}
-              onPress={() => router.push('/(legal)/privacy')}
-            />
+          <SettingsGroup title={t('settings.help')}>
+            {Platform.OS === 'ios' ? (
+              <SettingsListRow icon="star" label={t('settings.rate')}>
+                <View style={styles.stars} accessibilityRole="adjustable">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Pressable
+                      key={n}
+                      hitSlop={RateStars.hitSlop}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('settings.rateStars', { count: n })}
+                      onPress={() => rate(n)}>
+                      <FontAwesome
+                        name={n <= stars ? 'star' : 'star-o'}
+                        size={RateStars.size}
+                        color={n <= stars ? RateStars.on : RateStars.off}
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              </SettingsListRow>
+            ) : null}
             {/* 1.3.0: opens the mail app; a phone without one is told the address. */}
             <SettingsListRow
               icon="mail" label={t('settings.contactSupport')}
@@ -437,6 +470,17 @@ export default function SettingsScreen() {
                   )
                 );
               }}
+            />
+          </SettingsGroup>
+
+          <SettingsGroup title={t('settings.account')}>
+            <SettingsListRow
+              icon="file-text" label={t('settings.terms')}
+              onPress={() => router.push('/(legal)/terms')}
+            />
+            <SettingsListRow
+              icon="shield" label={t('settings.privacyPolicy')}
+              onPress={() => router.push('/(legal)/privacy')}
             />
             {/*
               Required for any app selling in-app purchases, and genuinely needed
@@ -475,6 +519,10 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  stars: {
+    flexDirection: 'row',
+    gap: RateStars.gap,
+  },
   root: {
     flex: 1,
     backgroundColor: Colors.bg,

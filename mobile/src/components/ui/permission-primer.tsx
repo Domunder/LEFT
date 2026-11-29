@@ -96,7 +96,16 @@ export function PermissionPrimer({
               style={[styles.fade, { height: stage.height * T.fade.share }]}
             />
             {overlay ? (
-              <View style={[styles.overlay, { top: phoneWidth * T.overlayAt }]}>{overlay}</View>
+              <View
+                style={[
+                  styles.overlay,
+                  {
+                    top: phoneWidth * T.overlayAt,
+                    width: Math.min(stage.width, Math.round(phoneWidth * T.overlayWidth)),
+                  },
+                ]}>
+                {overlay}
+              </View>
             ) : null}
           </>
         ) : null}
@@ -150,8 +159,7 @@ const styles = StyleSheet.create({
   },
   overlay: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    alignSelf: 'center',
   },
   later: {
     alignSelf: 'center',

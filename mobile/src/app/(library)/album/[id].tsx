@@ -89,6 +89,7 @@ import { pendingCount, subscribeToQueue } from '@/lib/upload-queue';
 import { listPhotoMissions } from '@/lib/missions';
 import { deletePhoto, reportPhoto } from '@/lib/photos';
 import { isPromptDismissed } from '@/lib/prompt-dismissal';
+import { askForReviewAfterAlbum } from '@/lib/review';
 import { signedUrls } from '@/lib/storage';
 
 type LoadState =
@@ -596,10 +597,14 @@ export default function AlbumScreen() {
 
   /** The viewer's photo — the status capsule steps above its mission caption. */
   const [viewerIndex, setViewerIndex] = useState(0);
+  /** The photos opened in the viewer of the developed album: the rating's moment. */
+  const viewed = useRef(new Set<string>());
 
   const follow = useCallback(
     (index: number) => {
       setViewerIndex(index);
+      const seen = viewerPhotos[index]?.id;
+      if (developed && seen) viewed.current.add(seen);
       // Before the reveal the viewer pages the own frames, which sit among the others.
       const at = developed ? index : hidden.findIndex((item) => item.id === mineBefore[index]?.id);
       if (at < 0) return;
@@ -609,7 +614,7 @@ export default function AlbumScreen() {
         animated: false,
       });
     },
-    [developed, hidden, mineBefore],
+    [developed, hidden, mineBefore, viewerPhotos],
   );
 
   const originFor = useCallback(
@@ -898,6 +903,9 @@ export default function AlbumScreen() {
           onClose={() => {
             setOpen(null);
             tags.closePicker();
+            // Looked through the developed album: Apple's rating sheet, once
+            // in a while (`lib/review.ts`; the user, 2026-11-29).
+            if (developed && !album?.event.demo) askForReviewAfterAlbum(viewed.current.size);
           }}
           renderActions={(viewed, index) => {
             if (!developed) {

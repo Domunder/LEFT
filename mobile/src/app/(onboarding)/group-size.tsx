@@ -428,6 +428,7 @@ export default function GroupSizeScreen() {
                 : null
           }
           name={scene.name}
+          source={scene.source}
         />
       )}
     </Screen>

@@ -40,6 +40,10 @@ export const settings = {
 
   // 1.3.0 · contact
   contactSupport: 'Contact support',
+  /** The card with the stars and the support row. */
+  help: 'Help & feedback',
+  rate: 'Rate LEFT',
+  rateStars: { one: '{count} star', other: '{count} stars' },
   contactAddress: 'Write to {email}.',
   // 1.3.0 · changing your name (name-sheet)
   nameTitle: "Your name",

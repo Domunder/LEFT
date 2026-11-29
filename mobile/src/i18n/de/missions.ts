@@ -54,7 +54,7 @@ export const missions: Translation<typeof source> = {
   offBody:
     'Gib jedem Gast eine kleine Foto-Mission. Du kannst die Liste ändern, bevor das Event startet.',
   switchingOn: 'Schaltet ein…',
-  switchOn: 'Missionen einschalten',
+  switchOn: 'Missionen aktivieren',
   /** The mission shown on the mock camera while missions are off. */
   mockMission: 'wer am besten tanzt',
   mockA11y: 'Die Kamera von LEFT mit einer Mission: Nächstes Foto, wer am besten tanzt.',

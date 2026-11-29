@@ -1575,6 +1575,80 @@ The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
   viewer left — the "short moment at full format" in the user's recording.
   It opens out of the same cut.
 
+- **Later the same day (the user), not seen on a device:** the Missions
+  screen while off has a centred title, no "Missions are off." line, and
+  "Activate missions" pinned at the bottom over the mock's foot; the mock's
+  note is slightly see-through (`MissionPhone.note.bg`). The notification
+  screen's banners arrive at the mock display's size and then grow to
+  `NotificationPop.width` (1.12) of the phone — at the stage's full width
+  they were too big. **After creating, 10 opens the QR sheet first and asks
+  about notifications when the sheet is put away** (`notifyAfterInvite` in
+  `(host)/group.tsx`; the notification screen came first before).
+
+- **The creation animation, second pass (the user: "something should fly
+  through the screen", and a film flicker):** while the server works, three
+  prints of the event's picture are thrown across the screen on arcs
+  (`Creating.prints`), and `Film` lays an old projector over everything —
+  Skia `FractalNoise` grain reseeded every `frameMs`, jumping scratches, a
+  dipping light (`Creating.film`). The words stay at least `minWorkingMs`
+  (2.2 s) so a print gets across. Reduced motion: neither. **Not seen on a
+  device — the grain's strength and the noise's colour matrix are guesses.**
+
+- **Third pass, the same day (the user), not seen on a device:** switching
+  missions on stays on the off screen ("Switching on…") until the list is
+  read, so it stands there at once (`missionsOn` also asks the server's
+  value); the Missions title is centred in both states with the switch
+  beside it, and its cards use Event settings' card numbers
+  (`MissionsEditor.card`, `row`). The creation overlay has more grain, **no
+  scratches** (removed — "strings that move from left to right") and the
+  logo top right. Event settings' privacy row says under its label what on
+  and off mean; a label beside the thumbnail is centred. **20 has a
+  "Testing" group in dev builds only** (`__DEV__`): the notification screen
+  (`notify` with `test=1`, which asks nothing) and `camera-primer`, a root
+  route showing the camera's permission screen on its own.
+
+- **The creation animation, third version (the user: the light, the flying
+  prints and the grain were "cheap", "static", "all over the screen" — all
+  deleted, do not bring them back):** one print with the event's picture
+  rises to the middle of the dark page, develops out of grey and sways while
+  the server works; when the event exists it turns over to **the invite's QR
+  code** and drops away downwards, and 10 opens with the invite sheet
+  (`CreatingOverlay`, tokens `Creating`; the logo top right stays). What the
+  earlier bullets say about a rising light, `Creating.prints` and `Film` is
+  history. 20's "Testing" group and the `camera-primer` route are removed
+  again; the privacy row's lines no longer start with "On:" / "Off:". The
+  camera permission mock takes three photos by itself (`CameraMock`'s
+  `clicks`); the notification banners are 70% opaque and slimmer. **Not seen
+  on a device.**
+
+- **No flip any more** (the user: a QR code that is gone before anyone could
+  scan it makes no sense): the print develops while turning slightly in
+  space with a light sweeping across it and "Creating your event" with
+  running dots under it; once the event exists it settles (straight, still,
+  a small lift on a spring, `Creating.settle`) and slides down as the invite
+  sheet comes up with the QR code. The QR code appears only in the sheet.
+- **Every "camera is off" state is the allow-camera screen**
+  (`components/ui/camera-permission.tsx`, the user): 13, the polaroid camera
+  and 08's scanner. Never asked: its button raises the dialog. Refused: the
+  same screen says the camera is off and the button opens Settings. The
+  polaroid camera no longer raises the system dialog by itself.
+- **20 has a "Help & feedback" card** (the user): "Rate LEFT" with five
+  stars (iOS only) and "Contact support" (moved out of Account). A tap fills
+  the stars and opens the App Store's review page
+  (`APP_STORE_REVIEW_URL`, `constants/store.ts`, id from `web/src/site.ts`).
+  **Apple lets no app submit a rating itself** — the stars only lead there;
+  the review is given in the App Store. Not seen on a device.
+
+- **Apple's rating sheet after the reveal** (`lib/review.ts`, the user):
+  when someone closes the viewer of a developed album after opening at least
+  three of its photos, `expo-store-review` asks for a rating — five stars in
+  the app, sent to the App Store without leaving. Once per phone in 120
+  days, never after the stars in Settings were used, never in a demo; Apple
+  adds its own limits and may not show it. No own "do you like LEFT?" screen
+  in front of it (App Store guideline 5.6.1). **`expo-store-review` is
+  native: needs a new build**; an older build never asks. In development and
+  TestFlight the sheet always shows and sends nothing.
+
 ## Languages (1.3.0, 2026-11-28)
 
 - **English, German, French, Spanish, Italian — the app only.** The web

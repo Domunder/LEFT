@@ -1345,6 +1345,21 @@ export const GroupSegments = {
  * counter rolls to the roll the host picks.
  */
 export const CameraMock = {
+  /**
+   * The mock taking a few photos by itself (the camera's permission screen,
+   * 2026-11-29): the shutter gives, the viewfinder blinks, the counter rolls
+   * down one. Not seen on a device.
+   */
+  click: {
+    firstMs: 1100,
+    everyMs: 1500,
+    pressScale: 0.82,
+    pressMs: 90,
+    releaseMs: 160,
+    blinkOpacity: 0.85,
+    blinkInMs: 50,
+    blinkOutMs: 170,
+  },
   viewfinderRadius: 32,
   /** Under the Dynamic Island. */
   top: 74,
@@ -1409,6 +1424,8 @@ export const PermissionPrimer = {
   phoneMaxWidth: 300,
   /** Where an overlay (the notifications) starts, down the phone, in phone widths. */
   overlayAt: 0.6,
+  /** The overlay's width over the phone's: a little wider than the phone. */
+  overlayWidth: 1.12,
   /** The phone's lower part going into the page. */
   fade: {
     share: 0.42,
@@ -2889,7 +2906,7 @@ export const MissionsEditor = {
     /** The one filled red in the app: a destructive action you dragged out yourself. */
     bg: 'rgb(204,72,62)',
     /** The row slides over the action, so it must be opaque: the card over `bg`. */
-    rowBg: '#151515',
+    rowBg: '#1a1a1a',
   },
 
   /** The column in front of every mission: a bullet, "+", or Select's check. */
@@ -2909,20 +2926,20 @@ export const MissionsEditor = {
 
   /** The bordered card a list of rows sits in — 20's settings card. */
   card: {
-    radius: 18,
-    border: 'rgba(255,255,255,0.08)',
-    bg: Colors.surfaceGhost,
+    radius: 20,
+    border: 'rgba(255,255,255,0.1)',
+    bg: 'rgba(255,255,255,0.04)',
     /** Lighter than the card's own edge, as on 20. */
-    divider: 'rgba(255,255,255,0.06)',
+    divider: 'rgba(255,255,255,0.08)',
   },
   /** Between person cards. */
   cardGap: 12,
 
   /** One mission, or the "Add a mission" row. */
   row: {
-    paddingY: 13,
+    paddingY: 15,
     paddingX: 16,
-    gap: 12,
+    gap: 14,
     /** The trailing delete button: a 44pt target around a small glyph. */
     actionSize: 44,
     /** The action's glyph, and the composer's plus. */
@@ -3160,7 +3177,8 @@ export const MissionPhone = {
     paddingRight: 18,
     gap: 12,
     radius: 22,
-    bg: '#1d1d1d',
+    /** Slightly see-through: the camera shows faintly behind it. */
+    bg: 'rgba(29,29,29,0.74)',
     border: 'rgba(255,255,255,0.14)',
     color: '#f0ede8',
     fontFamily: 'Inter_500Medium',
@@ -3188,28 +3206,44 @@ export const MissionPhone = {
  * real size over the stage, wider than the phone. Not seen on a device.
  */
 export const NotificationPop = {
-  gap: 10,
-  padding: 14,
-  radius: 22,
-  bg: '#262626',
-  border: 'rgba(255,255,255,0.12)',
-  icon: 42,
-  iconRadius: 10,
-  iconGap: 12,
-  titleSize: 15,
-  whenSize: 12,
-  bodySize: 14.5,
-  bodyLeading: 1.32,
+  /**
+   * They arrive on the phone's display, as wide as it, and then come out a
+   * little: wider than the phone by this much (2026-11-29, the user — at the
+   * stage's full width they were too big).
+   */
+  width: 1.12,
+  /** The display's width over the banners' final width: the size they arrive at. */
+  fromScale: 0.76,
+  /** After a banner has arrived, before it grows. */
+  growDelayMs: 420,
+  grow: { dampingRatio: 0.72, duration: 620 },
+  gap: 8,
+  padding: 11,
+  radius: 20,
+  /**
+   * Slightly see-through, and slim (2026-11-29, the user: "they look thick"):
+   * less padding, a smaller icon, a fainter edge and almost no shadow — a
+   * shadow shows through a see-through fill and made them heavy.
+   */
+  bg: 'rgba(44,44,46,0.7)',
+  border: 'rgba(255,255,255,0.08)',
+  icon: 34,
+  iconRadius: 8,
+  iconGap: 10,
+  titleSize: 14,
+  whenSize: 11.5,
+  bodySize: 13.5,
+  bodyLeading: 1.3,
   /** Room at the stage's sides, for the shadow. */
   inset: 2,
   shadow: Platform.select({
     ios: {
       shadowColor: '#000',
-      shadowOpacity: 0.5,
-      shadowRadius: 18,
-      shadowOffset: { width: 0, height: 10 },
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
     },
-    default: { elevation: 10 },
+    default: {},
   }),
 } as const;
 
@@ -3277,34 +3311,86 @@ export const AlbumEndedNote = {
 export const SettingsThumb = { size: 40, radius: 9 } as const;
 
 /**
- * 05.1 while the event is being made (2026-11-29): the choices go dark, a
- * warm light rises from the bottom edge, the words stand in the middle
- * (`components/ui/creating-overlay.tsx`). Not seen on a device.
+ * 05.1 while the event is being made (2026-11-29, third version): one print
+ * rises, develops, settles and drops away towards the invite sheet (`components/ui/creating-overlay.tsx`). Not seen on a
+ * device.
  */
 export const Creating = {
-  scrim: 'rgba(16,16,16,0.82)',
+  /** Not quite solid: the onboarding glow stays faintly behind the print. */
+  scrim: 'rgba(16,16,16,0.86)',
   fadeMs: 260,
   wordsMs: 380,
-  /** The light coming up. */
-  rise: { dampingRatio: 1, duration: 900 },
-  /** One breath, in or out. */
-  breathMs: 1700,
-  /** "… is ready": the light swells once and settles a little higher. */
-  swell: { dampingRatio: 0.7, duration: 700 },
-  swellRest: 0.35,
-  /** How long "is ready" stands before the screen moves on. */
-  readyHoldMs: 1300,
-  /** The words are up at least this long, however fast the server was. */
-  minWorkingMs: 900,
-  subGap: 12,
-  glow: {
-    height: '62%',
-    minOpacity: 0.6,
-    breathScale: 0.12,
-    swellScale: 0.3,
-    colors: ['rgba(240,150,70,0)', 'rgba(240,150,70,0.16)', 'rgba(244,170,96,0.5)'],
-    locations: [0, 0.55, 1],
-    edgeHeight: 120,
-    edgeColors: ['rgba(255,214,150,0)', 'rgba(255,214,150,0.42)'],
+  /** The print coming up from below. */
+  rise: { dampingRatio: 0.82, duration: 900 },
+  /** Out of grey, as a print does. */
+  develop: { delayMs: 350, ms: 2200 },
+  /** The sway while it waits. */
+  float: { ms: 2400, travel: 7, turn: 1.6 },
+  /**
+   * The print turning a little in space while it waits, on a second, slower
+   * clock — an object, not a picture on the page.
+   */
+  turn: { ms: 3100, y: 14, x: 5 },
+  /** A band of light crossing the picture, again and again. */
+  sheen: {
+    ms: 1500,
+    pauseMs: 700,
+    /** The band's width over the picture's. */
+    width: 0.5,
+    angle: 18,
+    colors: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0)'],
   },
+  /** The three dots after "Creating your event". */
+  dots: { size: 4, gap: 5, ms: 420, low: 0.25, left: 8 },
+  /** Coming to rest once the event exists: straight, still, a little closer. */
+  settle: { dampingRatio: 0.62, duration: 700 },
+  settleScale: 0.05,
+  perspective: 900,
+  /** Leaving downwards, where the sheet comes from. */
+  drop: { afterMs: 1300, ms: 420 },
+  /** From the turn to the next screen: the drop's wait and its travel. */
+  readyHoldMs: 1720,
+  /** The print is up at least this long, however fast the server was. */
+  minWorkingMs: 2000,
+  /** The print -> the words under it. */
+  wordsGap: 28,
+  wordsHeight: 64,
+  subGap: 8,
+  /** The mark in the top right corner. */
+  logo: { size: 26, top: 12, opacity: 0.9 },
+  print: {
+    /** Of the window's width, and its ceiling. */
+    width: 0.62,
+    maxWidth: 280,
+    border: 0.055,
+    foot: 0.2,
+    paper: '#f0ede8',
+    radius: 4,
+    tilt: -3,
+    /** How far below the middle it starts, as a share of the window's height. */
+    from: 0.7,
+    fog: '#8d8a84',
+    shadow: Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOpacity: 0.5,
+        shadowRadius: 24,
+        shadowOffset: { width: 0, height: 16 },
+      },
+      default: { elevation: 12 },
+    }),
+  },
+} as const;
+
+/**
+ * 20 · the stars in "Rate LEFT" (2026-11-29). A tap fills them up to that
+ * star and opens the App Store's review page a moment later.
+ */
+export const RateStars = {
+  size: 22,
+  gap: 6,
+  hitSlop: 6,
+  on: 'rgba(240,180,120,1)',
+  off: 'rgba(240,237,232,0.28)',
+  openAfterMs: 380,
 } as const;

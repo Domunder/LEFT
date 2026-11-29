@@ -165,38 +165,44 @@ export default function GroupScreen() {
 
   /*
     Straight from creating the event: the QR sheet comes up by itself, once,
-    as soon as there is an event to invite to. The host has also just made an
-    event that ends later, so this is where they are asked about notifications.
+    as soon as there is an event to invite to. When the host has put it away
+    again they are asked about notifications — the QR code first, the question
+    after it (2026-11-29, the user; the other way round before).
   */
   const invited = useRef(false);
-  const inviteAfterNotify = useRef<string | null>(null);
+  const notifyAfterInvite = useRef(false);
   const eventName = event?.name;
   useEffect(() => {
     if (invite !== '1' || !liveEventId || invited.current) return;
     invited.current = true;
-    const id = liveEventId;
-    // Once per install the notification screen comes first (`app/notify.tsx`);
-    // the invite sheet then opens when the host is back here.
-    void claimPushExplainer().then((explain) => {
-      if (!explain) {
-        openInvite(id);
-        askForPushOnce();
-        return;
-      }
-      inviteAfterNotify.current = id;
-      router.push({ pathname: '/notify', params: { role: 'host', eventName: eventName ?? '' } });
-    });
-  }, [invite, liveEventId, eventName, openInvite, router]);
+    notifyAfterInvite.current = true;
+    openInvite(liveEventId);
+  }, [invite, liveEventId, openInvite]);
 
   useFocusEffect(
     useCallback(() => {
-      const id = inviteAfterNotify.current;
-      if (!id) return;
-      inviteAfterNotify.current = null;
-      // A sheet pushed while the screen above is still leaving does not open.
-      const timer = setTimeout(() => openInvite(id), Group.inviteAfterMs);
-      return () => clearTimeout(timer);
-    }, [openInvite])
+      // Back here with the sheet gone.
+      if (!notifyAfterInvite.current || !invited.current) return;
+      notifyAfterInvite.current = false;
+      let cancelled = false;
+      // A screen pushed while the sheet is still leaving does not open.
+      const timer = setTimeout(() => {
+        // Once per install, and only while the phone has not been asked
+        // (`app/notify.tsx`); otherwise the plain question, if it is still open.
+        void claimPushExplainer().then((explain) => {
+          if (cancelled) return;
+          if (!explain) {
+            askForPushOnce();
+            return;
+          }
+          router.push({ pathname: '/notify', params: { role: 'host', eventName: eventName ?? '' } });
+        });
+      }, Group.inviteAfterMs);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
+    }, [eventName, router])
   );
 
   /*

@@ -59,6 +59,9 @@ export const onboarding: Translation<typeof source> = {
   ctaWorking: 'Un momento…',
   /** The overlay while the event is made, and when it is there. */
   creatingHeadline: 'Creando *tu evento…*',
+  creatingLine: 'Creando tu evento…',
+  /** Without the ellipsis: three dots run after it. */
+  creatingShort: 'Creando tu evento',
   createdHeadline: '*{name}* está listo.',
   createdBody: 'Ahora invita a tus invitados.',
   changeEnding: 'Cambiar hora de fin',

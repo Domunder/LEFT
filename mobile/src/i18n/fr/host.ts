@@ -77,6 +77,6 @@ export const host: Translation<typeof source> = {
   settingsGuestbook: 'Livre d’or',
   /** Photo privacy: the switch, and the line under the list for each state. */
   settingsPhotoAccess: 'Les invités voient toutes les photos',
-  settingsPhotoAccessEveryone: 'Chaque invité voit les photos de tout le monde dès qu’elles sont révélées.',
-  settingsPhotoAccessHost: 'Toi seul vois les photos de tout le monde. Les invités voient les leurs.',
+  settingsPhotoAccessEveryone: 'Après la révélation, chaque invité voit les photos de tous.',
+  settingsPhotoAccessHost: 'Toi seul vois toutes les photos. Chaque invité ne voit que les siennes.',
 };

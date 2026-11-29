@@ -66,7 +66,6 @@ import { useNetworkState } from 'expo-network';
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
-  Linking,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -95,9 +94,8 @@ import {
   type DeviceFilter,
 } from 'react-native-vision-camera';
 
-import { CameraMock } from '@/components/ui/camera-mock';
+import { CameraPermission } from '@/components/ui/camera-permission';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
-import { PermissionPrimer } from '@/components/ui/permission-primer';
 import { EventCountdown } from '@/components/ui/event-countdown';
 import { EventCoverImage } from '@/components/ui/event-cover-image';
 import { FilmCamera, type FilmCameraRef } from '@/components/ui/film-camera';
@@ -148,8 +146,6 @@ const BACK_LENSES: DeviceFilter = {
   physicalDevices: ['ultra-wide-angle', 'wide-angle', 'telephoto'],
 };
 
-/** What the permission screen's mock camera looks at. */
-const PRIMER_PHOTO = require('@/assets/images/landing/mountains.jpg');
 
 export default function CameraScreen() {
   const router = useRouter();
@@ -280,42 +276,17 @@ export default function CameraScreen() {
     itself as soon as the camera opened). Refused before: the state below,
     with the way into Settings.
   */
-  if (!permission.hasPermission && permission.canRequestPermission) {
-    return (
-      <PermissionPrimer
-        headline={t('camera.primerHeadline')}
-        body={t('camera.primerBody')}
-        allowLabel={t('camera.allowCamera')}
-        allowIcon="camera"
-        onAllow={() => void requestPermission()}
-        closeLabel={t('camera.backToMoments')}
-        onClose={leave}>
-        <CameraMock
-          look={event.look}
-          source={PRIMER_PHOTO}
-          name={event.name}
-          rollSize={event.roll_size as RollSize}
-        />
-      </PermissionPrimer>
-    );
-  }
-
   if (!permission.hasPermission) {
+    // Never asked: the dialog behind the button. Refused: the same screen,
+    // with the way into Settings (2026-11-29; a plain text state before).
     return (
-      <StateScreen onClose={leave} eyebrow={event.name}>
-        <Display size="md">{em(t('camera.permissionHeadline'))}</Display>
-        <Body small>{t('camera.permissionBody')}</Body>
-        <View style={styles.stateActions}>
-          <PillButton
-            label={permission.canRequestPermission ? t('camera.allowCamera') : t('common.openSettings')}
-            onPress={() =>
-              permission.canRequestPermission
-                ? void requestPermission()
-                : void Linking.openSettings()
-            }
-          />
-        </View>
-      </StateScreen>
+      <CameraPermission
+        canAsk={permission.canRequestPermission}
+        onAsk={() => void requestPermission()}
+        closeLabel={t('camera.backToMoments')}
+        onClose={leave}
+        event={{ name: event.name, look: event.look, rollSize: event.roll_size as RollSize }}
+      />
     );
   }
 

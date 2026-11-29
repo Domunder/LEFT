@@ -255,7 +255,16 @@ export default function EventSettingsScreen() {
                 size={T.rowIcon}
                 color={Colors.textMuted}
               />
-              <Text style={styles.rowLabel}>{t('host.settingsPhotoAccess')}</Text>
+              <View style={styles.rowText}>
+                <Text style={[styles.rowLabel, styles.rowLabelStacked]}>
+                  {t('host.settingsPhotoAccess')}
+                </Text>
+                <Text style={styles.rowValue}>
+                  {photoAccessOf(event) === 'host'
+                    ? t('host.settingsPhotoAccessHost')
+                    : t('host.settingsPhotoAccessEveryone')}
+                </Text>
+              </View>
               <ToggleSwitch
                 value={photoAccessOf(event) === 'everyone'}
                 disabled={busy}
@@ -281,11 +290,6 @@ export default function EventSettingsScreen() {
             </View>
           </View>
 
-          <Caption style={styles.note}>
-            {photoAccessOf(event) === 'host'
-              ? t('host.settingsPhotoAccessHost')
-              : t('host.settingsPhotoAccessEveryone')}
-          </Caption>
           {!inSetup ? (
             <Caption style={styles.note}>
               {over ? t('host.settingsEndOver') : t('host.settingsFixedNote')}
@@ -325,7 +329,7 @@ function Row({ icon, label, value, disabled = false, trailing, onPress }: RowPro
       style={[styles.row, styles.rowDivider, disabled && styles.rowDisabled]}>
       <Feather name={icon} size={T.rowIcon} color={Colors.textMuted} />
       <View style={styles.rowText}>
-        <Text style={styles.rowLabel}>{label}</Text>
+        <Text style={[styles.rowLabel, styles.rowLabelStacked]}>{label}</Text>
         {value ? (
           <Text style={styles.rowValue} numberOfLines={2}>
             {value}
@@ -380,6 +384,10 @@ const styles = StyleSheet.create({
   rowText: {
     flex: 1,
     gap: T.valueGap,
+    justifyContent: 'center',
+  },
+  rowLabelStacked: {
+    flex: 0,
   },
   rowLabel: {
     ...Typography.settingsRow,

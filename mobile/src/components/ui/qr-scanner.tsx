@@ -45,10 +45,10 @@ import Animated, {
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CameraPermission } from '@/components/ui/camera-permission';
 import { em } from '@/components/ui/rich';
-import { Body, Display } from '@/components/ui/typography';
+import { Display } from '@/components/ui/typography';
 import { Glass, GlassButton } from '@/components/ui/glass';
-import { PillButton } from '@/components/ui/pill-button';
 import { Colors, JoinSheet, Spacing, Springs } from '@/constants/theme';
 import { t } from '@/i18n';
 import { haptic } from '@/lib/haptics';
@@ -143,6 +143,19 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
 
   const outer = size + 2 * T.bracket.outset;
 
+  // Not allowed yet, or refused: the allow-camera screen (2026-11-29).
+  if (permission !== null && !granted) {
+    return (
+      <CameraPermission
+        purpose="scan"
+        canAsk={permission.canAskAgain !== false}
+        onAsk={() => void requestPermission()}
+        closeLabel={t('guest.scanClose')}
+        onClose={onClose}
+      />
+    );
+  }
+
   return (
     <View style={styles.root}>
       <View style={styles.scrim} pointerEvents="none" />
@@ -175,19 +188,7 @@ export function QrScanner({ onScan, onClose }: QrScannerProps) {
             ]}
           />
         </Animated.View>
-      ) : (
-        <View style={styles.prompt}>
-          <Display size="xs">{em(t('guest.scanPermissionHeadline'))}</Display>
-          <Body small>
-            {permission?.canAskAgain === false
-              ? t('guest.scanCameraOff')
-              : t('guest.scanPermissionBody')}
-          </Body>
-          {permission?.canAskAgain !== false ? (
-            <PillButton label={t('guest.scanAllow')} onPress={() => void requestPermission()} />
-          ) : null}
-        </View>
-      )}
+      ) : null}
 
       {granted ? (
         <>

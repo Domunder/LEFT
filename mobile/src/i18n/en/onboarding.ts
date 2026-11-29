@@ -63,6 +63,9 @@ export const onboarding = {
   ctaWorking: 'Working…',
   /** The overlay while the event is made, and when it is there. */
   creatingHeadline: 'Creating *your event…*',
+  creatingLine: 'Creating your event…',
+  /** Without the ellipsis: three dots run after it. */
+  creatingShort: 'Creating your event',
   createdHeadline: '*{name}* is ready.',
   createdBody: 'Now invite your guests.',
   changeEnding: 'Change ending time',

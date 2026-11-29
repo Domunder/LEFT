@@ -17,18 +17,17 @@
 
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useCameraDevice, useCameraPermission, usePhotoOutput } from 'react-native-vision-camera';
 
+import { CameraPermission } from '@/components/ui/camera-permission';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
 import { FilmCamera } from '@/components/ui/film-camera';
-import { PillButton } from '@/components/ui/pill-button';
-import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
 import { ShutterButton } from '@/components/ui/shutter-button';
 import { Spinner } from '@/components/ui/spinner';
-import { Body, Display } from '@/components/ui/typography';
+import { Body } from '@/components/ui/typography';
 import { DEFAULT_LOOK, LOOK_RECIPES } from '@/constants/looks';
 import { Guestbook, Spacing } from '@/constants/theme';
 import { t } from '@/i18n';
@@ -42,11 +41,6 @@ export default function PolaroidCameraScreen() {
   const { eventId, look } = useLocalSearchParams<{ eventId?: string; look?: string }>();
   const permission = useCameraPermission();
   const { requestPermission } = permission;
-  const canAsk = !permission.hasPermission && permission.canRequestPermission;
-
-  useEffect(() => {
-    if (canAsk) void requestPermission();
-  }, [canAsk, requestPermission]);
 
   const close = useCallback(
     () => (router.canGoBack() ? router.back() : router.replace('/(library)/films')),
@@ -54,28 +48,25 @@ export default function PolaroidCameraScreen() {
   );
   const film: FilmLook = look && look in LOOK_RECIPES ? (look as FilmLook) : DEFAULT_LOOK;
 
+  // The allow-camera screen first, never the bare dialog (2026-11-29).
+  if (!permission.hasPermission) {
+    return (
+      <CameraPermission
+        canAsk={permission.canRequestPermission}
+        onAsk={() => void requestPermission()}
+        closeLabel={t('common.close')}
+        onClose={close}
+      />
+    );
+  }
+
   return (
     <Screen>
       <View style={styles.header}>
         <CircleIconButton icon="x" accessibilityLabel={t('common.close')} onPress={close} />
       </View>
 
-      {!permission.hasPermission ? (
-        <View style={styles.state}>
-          <Display size="md">{em(t('camera.permissionHeadline'))}</Display>
-          <Body small>{t('camera.permissionBody')}</Body>
-          <PillButton
-            label={
-              permission.canRequestPermission ? t('camera.allowCamera') : t('common.openSettings')
-            }
-            onPress={() =>
-              permission.canRequestPermission
-                ? void requestPermission()
-                : void Linking.openSettings()
-            }
-          />
-        </View>
-      ) : eventId ? (
+      {eventId ? (
         <SquareCamera eventId={eventId} look={film} />
       ) : null}
     </Screen>

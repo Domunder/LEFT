@@ -12,7 +12,15 @@
 
 import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { LookPreview } from './look-preview';
 import { RollCounter } from './roll-counter';
@@ -28,9 +36,39 @@ type CameraMockProps = {
   source: number | string;
   name: string;
   rollSize: RollSize;
+  /** Take this many photos by itself: a click, a blink, the counter one down. */
+  clicks?: number;
 };
 
-export function CameraMock({ look, source, name, rollSize }: CameraMockProps) {
+export function CameraMock({ look, source, name, rollSize, clicks = 0 }: CameraMockProps) {
+  const reducedMotion = useReducedMotion();
+  const [taken, setTaken] = useState(0);
+  const press = useSharedValue(1);
+  const blink = useSharedValue(0);
+
+  useEffect(() => {
+    if (reducedMotion || taken >= clicks) return;
+    const timer = setTimeout(
+      () => {
+        press.value = withSequence(
+          withTiming(T.click.pressScale, { duration: T.click.pressMs }),
+          withTiming(1, { duration: T.click.releaseMs })
+        );
+        blink.value = withSequence(
+          withTiming(T.click.blinkOpacity, { duration: T.click.blinkInMs }),
+          withTiming(0, { duration: T.click.blinkOutMs })
+        );
+        setTaken((n) => n + 1);
+      },
+      taken === 0 ? T.click.firstMs : T.click.everyMs
+    );
+    return () => clearTimeout(timer);
+  }, [blink, clicks, press, reducedMotion, taken]);
+
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
+  const blinkStyle = useAnimatedStyle(() => ({ opacity: blink.value }));
+  const shotsLeft = rollSize === null ? null : Math.max(0, rollSize - taken);
+
   return (
     <View
       style={styles.root}
@@ -46,8 +84,11 @@ export function CameraMock({ look, source, name, rollSize }: CameraMockProps) {
           <Label small numberOfLines={1} color={Colors.textDim}>
             {name}
           </Label>
-          <RollCounter shotsLeft={rollSize} />
+          <RollCounter shotsLeft={shotsLeft} />
         </View>
+        {clicks > 0 ? (
+          <Animated.View style={[StyleSheet.absoluteFill, styles.blink, blinkStyle]} />
+        ) : null}
       </View>
 
       <View style={styles.bar}>
@@ -55,7 +96,7 @@ export function CameraMock({ look, source, name, rollSize }: CameraMockProps) {
           <LookPreview look={look} source={source} />
         </View>
         <View style={styles.shutter}>
-          <View style={styles.shutterInner} />
+          <Animated.View style={[styles.shutterInner, pressStyle]} />
         </View>
         <View style={[styles.tile, styles.tileIcon]}>
           <Feather name="user-plus" size={T.tileIcon} color={Colors.textMuted} />
@@ -68,6 +109,9 @@ export function CameraMock({ look, source, name, rollSize }: CameraMockProps) {
 const INNER = T.shutter - 2 * (T.shutterRing + T.shutterGap);
 
 const styles = StyleSheet.create({
+  blink: {
+    backgroundColor: Colors.bg,
+  },
   root: {
     flex: 1,
     backgroundColor: Colors.bg,

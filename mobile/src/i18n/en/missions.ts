@@ -52,7 +52,7 @@ export const missions = {
   offBody:
     'Give every guest a small photo mission. You can edit the list before the event starts.',
   switchingOn: 'Switching on…',
-  switchOn: 'Switch missions on',
+  switchOn: 'Activate missions',
   /** The mission shown on the mock camera while missions are off. */
   mockMission: 'the best dancer',
   mockA11y: 'LEFT’s camera with a mission on it: Next photo, the best dancer.',

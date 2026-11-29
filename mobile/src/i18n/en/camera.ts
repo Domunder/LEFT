@@ -28,6 +28,8 @@ export const camera = {
   permissionBody:
     'It is only used to take photos for this event. Nothing is recorded, and there is no microphone.',
   allowCamera: 'Allow camera',
+  /** Refused before: the system will not ask again. */
+  permissionOffBody: 'The camera is switched off for LEFT. Turn it on in Settings to take photos.',
   uploading: {
     one: '1 photo is still on its way.',
     other: '{count} photos are still on their way.',
