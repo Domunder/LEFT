@@ -1,13 +1,16 @@
 ---
 /**
  * Pricing, on a page of its own (2026-11-29, the user: "move the pricing
- * section to a separate sub page"). The cards are `Pricing.astro`, the
- * questions `PRICING_FAQ` in site.ts.
+ * section to a separate sub page"). Since the same day (the user, after
+ * ONCE): the app's group-and-roll picker (`Pricing.astro`), voices, the use
+ * cases, the questions (`PRICING_FAQ`) and two large phones with the store.
  */
 import Base from '../layouts/Base.astro';
 import Pricing from '../components/Pricing.astro';
 import Faq from '../components/Faq.astro';
-import AppBand from '../components/AppBand.astro';
+import Testimonials from '../components/Testimonials.astro';
+import UseCases from '../components/UseCases.astro';
+import AppDownload from '../components/AppDownload.astro';
 import { SITE, TIERS } from '../site';
 import { dict, fmt, langOf, localize } from '../i18n';
 
@@ -45,39 +48,9 @@ const jsonLd = [
 ---
 
 <Base title={title} description={description} jsonLd={jsonLd}>
-  <section class="hero">
-    <div class="glow" aria-hidden="true"></div>
-    <div class="wrap head">
-      <p class="eyebrow enter">{d.eyebrow}</p>
-      <h1 class="enter" style="--i:1">{d.h1[0]} <em>{d.h1[1]}</em></h1>
-      <p class="lede enter" style="--i:2">{d.lede}</p>
-    </div>
-  </section>
-
   <Pricing />
-  <section class="band-wrap"><div class="wrap"><AppBand line={d.band} /></div></section>
+  <Testimonials />
+  <UseCases />
   <Faq items={d.faq} compact />
+  <AppDownload />
 </Base>
-
-<style>
-  .hero {
-    padding-top: clamp(130px, 16vw, 180px);
-    padding-bottom: clamp(32px, 5vw, 56px);
-    overflow: hidden;
-  }
-
-  .hero .glow {
-    left: 0;
-    right: 0;
-    margin-inline: auto;
-    top: -60%;
-  }
-
-  .head {
-    display: grid;
-    gap: 20px;
-    justify-items: center;
-    text-align: center;
-    max-width: 760px;
-  }
-</style>
