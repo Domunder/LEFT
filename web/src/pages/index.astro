@@ -50,8 +50,8 @@ const steps = [
   {
     screen: 'invite',
     photo: weddingCrowd,
-    label: 'LEFT invite screen: a large QR code with Share Link and Save QR buttons',
-    title: 'Let them in',
+    label: 'LEFT invite sheet: a large QR code with Share Link and Save QR buttons',
+    title: 'Invite your group',
     text: 'One scan of the QR code and they’re in. No sign-up.',
   },
   {
@@ -64,9 +64,9 @@ const steps = [
   {
     screen: 'developing',
     photo: weddingDance,
-    label: 'LEFT developing screen: nothing to see yet, with a countdown until the film is developed',
+    label: 'LEFT before the reveal: a countdown, and everyone else’s photos as soft blurred tiles with their names',
     title: 'Developed together',
-    text: 'Nothing to see until it ends. Then every photo appears at once.',
+    text: 'Nothing to see until it ends. Then every photo appears at once — or later, or live, as you choose.',
   },
 ] as const;
 
@@ -233,7 +233,7 @@ const jsonLd = [
         <Phone
           screen="looks"
           photo={weddingCouple}
-          label="LEFT film picker with four looks: Golden, Chrome, Faded and Mono"
+          label="LEFT film picker with four looks: Golden, Original, Faded and Mono"
         />
       </div>
     </div>
@@ -243,7 +243,7 @@ const jsonLd = [
     <div class="glow" aria-hidden="true" data-parallax="-0.12"></div>
     <div class="wrap missions-grid">
       <div class="missions-copy reveal" data-reveal="left">
-        <p class="eyebrow">New · Missions</p>
+        <p class="eyebrow">Missions</p>
         <h2>A little dare <em>in every pocket.</em></h2>
         <p class="lede">
           Every guest gets secret photo dares. Suddenly two strangers share a frame.
@@ -300,6 +300,36 @@ const jsonLd = [
           <li>Save photos to your phone and share them</li>
           <li>The host can remove any photo, guests their own</li>
         </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="guest-book" class="missions">
+    <div class="wrap missions-grid">
+      <div class="missions-copy reveal" data-reveal="left">
+        <p class="eyebrow">New · Guest book and reveal</p>
+        <h2>A polaroid and a note <em>from every guest.</em></h2>
+        <p class="lede">
+          Every guest leaves one polaroid and a few handwritten words — visible to everyone right away, without
+          touching anyone’s roll. And you decide when the photos show: when it ends, the morning after, or live.
+        </p>
+        <ul class="points">
+          <li>Reveal at the end, hours later, or as they’re taken</li>
+          <li>Keep the album to yourself if you want</li>
+          <li>The app speaks English, German, French, Spanish and Italian</li>
+        </ul>
+      </div>
+      <div class="missions-phones reveal" data-reveal="scale">
+        <Phone
+          screen="guestbook"
+          class="tilt-left"
+          label="LEFT guest book: polaroids and handwritten notes from the guests, two to a row"
+        />
+        <Phone
+          screen="reveal"
+          class="tilt-right"
+          label="LEFT reveal step: during the event, when it ends, or later — here 12 hours after the end"
+        />
       </div>
     </div>
   </section>

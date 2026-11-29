@@ -232,6 +232,10 @@ section {
 .look-chrome {
   filter: saturate(0.78) hue-rotate(-10deg) contrast(1.03) brightness(0.99);
 }
+/* Original: the phone's own picture, no recipe. */
+.look-original {
+  filter: none;
+}
 .look-faded {
   filter: saturate(0.6) contrast(0.86) brightness(1.08) sepia(0.14);
 }

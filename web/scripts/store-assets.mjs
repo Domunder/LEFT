@@ -37,7 +37,7 @@ const chrome = [
 if (!chrome) throw new Error('No Chrome found. Set CHROME_PATH to a Chrome or Edge executable.');
 
 const ONLY = process.env.STORE_ONLY; // e.g. STORE_ONLY=clip renders just that picture
-const NAMES = ['camera', 'missions', 'album', 'mission-photo', 'invite', 'film', 'developing', 'moments'];
+const NAMES = ['camera', 'album', 'guestbook', 'missions', 'invite', 'reveal', 'film', 'moments'];
 /** Viewport in points and device pixels per point: width * scale is the file's size. */
 const SETS = [
   { dir: 'ios/iphone-6.9', page: 'ios', width: 440, height: 956, scale: 3 }, // 1320x2868

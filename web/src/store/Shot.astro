@@ -15,13 +15,13 @@ import '@fontsource-variable/newsreader/wght.css';
 import '@fontsource-variable/newsreader/wght-italic.css';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource/dm-serif-display/400.css';
+import '@fontsource/caveat/500.css';
 import '../styles/global.css';
 import { Image } from 'astro:assets';
 import Phone from '../components/Phone.astro';
 import logo from '../assets/left-logo.png';
 import weddingFriends from '../assets/photos/wedding-friends.jpg';
 import weddingDance from '../assets/photos/wedding-dance.jpg';
-import partyFlash from '../assets/photos/party-flash.jpg';
 import birthdayCandle from '../assets/photos/birthday-candle.jpg';
 import sample1 from '../assets/photos/sample-1.jpg';
 import sample2 from '../assets/photos/sample-2.jpg';
@@ -45,7 +45,9 @@ import { lenaTom } from './lena-tom';
  * "Lena & Tom" as the hosted project holds it (./lena-tom.ts, 2026-11-21).
  */
 /**
- * The eight screenshots, in listing order (docs/LAUNCH.md §10). The headline
+ * The eight screenshots, in listing order (docs/LAUNCH.md §10; for 1.3.0,
+ * 2026-11-29, the user: camera, album, guest book, missions, invite, reveal,
+ * film, Moments). The headline
  * stands at the top; under it a composition (2026-11-19, the user: "not
  * always just an iPhone from top and bottom"): a phone tilted a few degrees
  * that runs off the bottom edge, sometimes a second phone behind it, and
@@ -60,7 +62,7 @@ import { lenaTom } from './lena-tom';
  * undeveloped.
  */
 type PhoneSpec = {
-  screen: 'camera' | 'looks' | 'moments' | 'album' | 'invite' | 'developing' | 'missions' | 'viewer';
+  screen: 'camera' | 'looks' | 'moments' | 'album' | 'invite' | 'developing' | 'missions' | 'viewer' | 'guestbook' | 'reveal';
   title?: string;
   photo?: ImageMetadata;
   tile?: ImageMetadata;
@@ -84,8 +86,10 @@ type PrintSpec = {
   by?: string;
   mission?: string;
   /** `none`: already graded (the Lena & Tom prints). */
-  look?: 'golden' | 'chrome' | 'faded' | 'mono' | 'none';
+  look?: 'golden' | 'original' | 'faded' | 'mono' | 'none';
   veiled?: boolean;
+  /** A guest book polaroid: a square picture and the words written by hand. */
+  hand?: boolean;
   android?: { x?: number; y?: number; w?: number; r?: number };
 };
 type ShotSpec = { lines: [string, string]; glow: string; phones: PhoneSpec[]; prints: PrintSpec[] };
@@ -101,12 +105,6 @@ const SHOTS: ShotSpec[] = [
     ],
   },
   {
-    lines: ['A secret dare', 'in every pocket.'],
-    glow: '10% 30%',
-    phones: [{ screen: 'missions', photo: partyToast, tile: sample1, mission: { done: 1, total: 3 }, x: 22, y: 8, w: 76, r: 6, android: { x: 34, y: 4, w: 62 } }],
-    prints: [{ src: grandpaDance, x: 2, y: 30, w: 42, r: -8, z: 2, by: 'Aylin', mission: 'A dance with the oldest guest', android: { y: 14, w: 38 } }],
-  },
-  {
     lines: ['The whole night,', 'developed together.'],
     glow: '50% 20%',
     phones: [{ screen: 'album', x: 14, y: 26, w: 72, r: -3 }],
@@ -117,21 +115,19 @@ const SHOTS: ShotSpec[] = [
     ],
   },
   {
-    lines: ['Every dare', 'gets its answer.'],
-    glow: '15% 40%',
-    phones: [
-      {
-        screen: 'viewer',
-        photo: friendsLaugh,
-        viewer: { by: 'Marc', index: 87, count: 412, mission: 'A photo with someone you have never met' },
-        x: 20,
-        y: 8,
-        w: 74,
-        r: 5,
-        android: { x: 32, y: 4, w: 62 },
-      },
+    lines: ['A polaroid and a note', 'from every guest.'],
+    glow: '15% 35%',
+    phones: [{ screen: 'guestbook', x: 22, y: 10, w: 74, r: 5, android: { x: 32, y: 6, w: 64 } }],
+    prints: [
+      { src: lenaTom(7), x: 0, y: 62, w: 34, r: -9, z: 2, by: 'Congrats, you two!', look: 'none', hand: true },
+      { src: lenaTom(21), x: 3, y: 112, w: 30, r: 6, z: 2, by: 'Best night ever.', look: 'none', hand: true, android: { x: 66, y: 94, r: 8 } },
     ],
-    prints: [{ src: partyFlash, x: 1, y: 44, w: 36, r: -10, z: 2, by: 'Nina', mission: 'Catch someone mid-laugh' }],
+  },
+  {
+    lines: ['A secret dare', 'in every pocket.'],
+    glow: '10% 30%',
+    phones: [{ screen: 'missions', photo: partyToast, tile: sample1, mission: { done: 1, total: 3 }, x: 22, y: 8, w: 76, r: 6, android: { x: 34, y: 4, w: 62 } }],
+    prints: [{ src: grandpaDance, x: 2, y: 30, w: 42, r: -8, z: 2, by: 'Aylin', mission: 'A dance with the oldest guest', android: { y: 14, w: 38 } }],
   },
   {
     lines: ['One scan.', 'Everyone’s in.'],
@@ -143,27 +139,27 @@ const SHOTS: ShotSpec[] = [
     prints: [],
   },
   {
+    lines: ['You decide', 'when they’re revealed.'],
+    glow: '80% 20%',
+    phones: [{ screen: 'reveal', x: 6, y: 12, w: 74, r: -5 }],
+    prints: [
+      { src: dinnerTable, x: 66, y: 2, w: 31, r: 10, z: 2, veiled: true, by: 'Next morning' },
+      { src: friendsLaugh, x: 69, y: 50, w: 28, r: -6, z: 2, by: 'Or live' },
+    ],
+  },
+  {
     lines: ['Pick the film', 'for your night.'],
-    glow: '80% 25%',
-    phones: [{ screen: 'looks', photo: weddingFriends, x: 4, y: 12, w: 74, r: -5 }],
-    prints: [
-      { src: weddingFriends, x: 66, y: 2, w: 31, r: 10, z: 2, look: 'chrome', by: 'Chrome' },
-      { src: weddingFriends, x: 69, y: 44, w: 29, r: -6, z: 2, look: 'mono', by: 'Mono' },
-    ],
-  },
-  {
-    lines: ['Hidden until', 'it’s over.'],
-    glow: '50% 20%',
-    phones: [{ screen: 'developing', x: 14, y: 22, w: 72, r: 4 }],
-    prints: [
-      { src: dinnerTable, x: 0, y: 2, w: 32, r: -11, z: 2, veiled: true, by: 'Developing…' },
-      { src: tripCar, x: 66, y: 6, w: 31, r: 9, z: 2, veiled: true, by: 'Developing…' },
-    ],
-  },
-  {
-    lines: ['Every event,', 'one album.'],
     glow: '20% 25%',
-    phones: [{ screen: 'moments', x: 14, y: 34, w: 72, r: 3 }],
+    phones: [{ screen: 'looks', photo: weddingFriends, x: 22, y: 12, w: 74, r: 5, android: { x: 30, w: 66 } }],
+    prints: [
+      { src: weddingFriends, x: 2, y: 2, w: 31, r: -10, z: 2, look: 'original', by: 'Original' },
+      { src: weddingFriends, x: 1, y: 46, w: 29, r: 6, z: 2, look: 'mono', by: 'Mono' },
+    ],
+  },
+  {
+    lines: ['Every event,', 'on one table.'],
+    glow: '20% 25%',
+    phones: [{ screen: 'moments', x: 14, y: 30, w: 72, r: 3 }],
     prints: [
       { src: lenaTom(6), x: 0, y: -3, w: 29, r: -10, z: 2, by: 'Lena & Tom', look: 'none' },
       { src: birthdayCandle, x: 70, y: -1, w: 28, r: 9, z: 2, by: 'Lena’s 30th' },
@@ -225,7 +221,7 @@ const DETAIL = 1.2;
               </div>
             ))}
             {shot.prints.map((print) => (
-              <figure class:list={['print', { veiled: print.veiled }]} style={place(device === 'android' ? { ...print, ...print.android } : print)}>
+              <figure class:list={['print', { veiled: print.veiled, hand: print.hand }]} style={place(device === 'android' ? { ...print, ...print.android } : print)}>
                 <span class="paper">
                   <Image
                     src={print.src}
@@ -256,20 +252,16 @@ const DETAIL = 1.2;
     {
       (platform === 'header' || platform === 'search') && (
         <main class:list={['banner', platform]}>
-          <Phone screen="camera" photo={partyDance} tile={sample6} device="iphone" label="" eager detail={DETAIL} class="left" />
-          <div class="copy">
-            <p class="brand">
-              <Image src={logo} alt="" width={96} height={96} loading="eager" />
-              <span>LEFT</span>
-            </p>
-            <h1>
-              One roll each.
-              <br />
-              <em>Developed together.</em>
-            </h1>
-            <p class="sub">The disposable camera for events</p>
+          <p class="brand small">
+            <Image src={logo} alt="" width={96} height={96} loading="eager" />
+            <span>LEFT</span>
+            <i>The disposable camera for events</i>
+          </p>
+          <div class="trio">
+            <Phone screen="camera" photo={partyDance} tile={sample6} mission={{ done: 1, total: 3 }} device="iphone" label="" eager detail={DETAIL} class="side left" />
+            <Phone screen="guestbook" device="iphone" label="" eager detail={DETAIL} class="side right" />
+            <Phone screen="album" photo={lenaTom(17)} device="iphone" label="" eager detail={DETAIL} class="middle" />
           </div>
-          <Phone screen="album" photo={lenaTom(17)} device="iphone" label="" eager detail={DETAIL} class="right" />
         </main>
       )
     }
@@ -453,6 +445,26 @@ const DETAIL = 1.2;
     stroke-width: 2;
   }
 
+  /* A guest book polaroid: square picture, warm paper, written by hand. */
+  .hand .paper {
+    padding: 1.6vw 1.6vw 8.4vw;
+    background: #f6f3ec;
+  }
+
+  .hand .paper :global(img) {
+    aspect-ratio: 1;
+  }
+
+  .hand figcaption {
+    bottom: 2.2vw;
+    text-align: center;
+    font-family: 'Caveat', var(--serif);
+    font-style: normal;
+    font-weight: 500;
+    font-size: 4.6vw;
+    color: #23201c;
+  }
+
   /* Not developed yet: the paper is dark and the picture is only a glow. */
   .veiled .paper {
     background: #1c1a18;
@@ -597,63 +609,100 @@ const DETAIL = 1.2;
 
   /*
     ── The App Store's wide pictures: the product page's header (3840x1646)
-    and the search result (3840x2560). The store crops both towards the middle
-    on narrow screens, so the brand and the line sit in the centre and the two
-    phones at the sides are what may be lost.
+    and the search result (3840x2560). 1.3.0 (2026-11-29, the user: "the text
+    is too present, the app too little"): three large iPhones — camera,
+    album, guest book — fill the picture; the brand is one small line at the
+    top. The store crops towards the middle on narrow screens, so the album
+    stands in the centre and the two side phones are what may be lost.
   */
   .banner {
     position: relative;
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    display: grid;
-    place-items: center;
     background:
-      radial-gradient(60vw 60vw at 50% -10%, rgba(240, 190, 140, 0.28), transparent 62%),
+      radial-gradient(70vw 60vw at 50% 0%, rgba(240, 190, 140, 0.26), transparent 62%),
       var(--bg);
   }
 
-  .banner .copy {
-    justify-items: center;
-    text-align: center;
-  }
-
-  .banner h1 {
-    font-size: 4.4vw;
-    line-height: 1.08;
-  }
-
-  .banner :global(.phone) {
+  .brand.small {
     position: absolute;
-    width: 17vw;
-    top: 15vh;
+    z-index: 5;
+    top: 3.4vh;
+    left: 0;
+    right: 0;
+    justify-content: center;
+    font-size: 1.25vw;
+    gap: 0.7vw;
   }
 
-  .banner :global(.left) {
-    left: 5vw;
-    rotate: -6deg;
+  .brand.small :global(img) {
+    width: 1.7vw;
+    height: 1.7vw;
   }
 
-  .banner :global(.right) {
-    right: 5vw;
-    rotate: 6deg;
+  .brand.small i {
+    margin-left: 0.6vw;
+    font-style: normal;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--ink-70);
   }
 
-  /* 3:2 is taller: larger phones that fit whole, and a larger line. */
-  .banner.search h1 {
-    font-size: 4.8vw;
+  .trio {
+    position: absolute;
+    inset: 0;
   }
 
-  .banner.search :global(.phone) {
-    width: 23vw;
-    top: 13vh;
+  .trio :global(.phone) {
+    position: absolute;
+    width: 24vw;
   }
 
-  .banner.search :global(.left) {
-    left: 2.5vw;
+  .trio :global(.middle) {
+    left: 38vw;
+    top: 12vh;
+    z-index: 2;
   }
 
-  .banner.search :global(.right) {
-    right: 2.5vw;
+  .trio :global(.side) {
+    top: 17vh;
+    z-index: 1;
+  }
+
+  .trio :global(.left) {
+    left: 11.5vw;
+    rotate: -7deg;
+  }
+
+  .trio :global(.right) {
+    left: 64.5vw;
+    rotate: 7deg;
+  }
+
+  /* 3:2 is taller: the phones a little larger and nearly whole. */
+  .search .brand.small {
+    top: 3vh;
+  }
+
+  .search .trio :global(.phone) {
+    width: 27vw;
+  }
+
+  .search .trio :global(.middle) {
+    left: 36.5vw;
+    top: 9vh;
+  }
+
+  .search .trio :global(.side) {
+    top: 14vh;
+  }
+
+  .search .trio :global(.left) {
+    left: 8vw;
+  }
+
+  .search .trio :global(.right) {
+    left: 65vw;
   }
 </style>
