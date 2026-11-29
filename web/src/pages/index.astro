@@ -2,6 +2,7 @@
 import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Phone from '../components/Phone.astro';
+import Story from '../components/Story.astro';
 import { lenaTom } from '../store/lena-tom';
 import StoreButtons from '../components/StoreButtons.astro';
 import Pricing from '../components/Pricing.astro';
@@ -128,27 +129,10 @@ const jsonLd = [
         <div class="enter" style="--i:5"><StoreButtons /></div>
         <p class="hint enter" style="--i:6">Free for up to 50 guests. No account for guests.</p>
       </div>
-      <div class="hero-visual">
-        <div class="hero-back" data-parallax="-0.08">
-          <Phone
-            screen="album"
-            photo={lenaTom(4)}
-            class="arrive-back"
-            label="The developed album on a second phone: a grid of the photos every guest took"
-          />
-        </div>
-        <div class="hero-front" data-parallax="0.04">
-          <Phone
-            screen="camera"
-            eager
-            class="arrive-front"
-            mission={{ done: 1, total: 3 }}
-            label="The LEFT camera on a phone: a wedding dance floor fills the screen, a counter reads 17 left and a capsule reads Missions 1/3"
-          />
-        </div>
-      </div>
     </div>
   </section>
+
+  <Story />
 
   <section class="reel-section" aria-label="Photos from parties, weddings and trips">
     <div class="reel" data-reel>
@@ -392,101 +376,36 @@ const jsonLd = [
 <style>
   /* Hero */
   .hero {
-    padding-top: clamp(120px, 16vw, 176px);
-    padding-bottom: clamp(48px, 8vw, 96px);
+    padding-top: clamp(120px, 14vw, 160px);
+    padding-bottom: clamp(16px, 3vw, 32px);
     overflow: hidden;
   }
 
   .hero .glow {
-    right: -18%;
-    top: -6%;
+    /* Centred by margins: the parallax script owns `translate`. */
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    top: -30%;
   }
 
+  /* 1.3.0: the words alone, centred; the story under them shows the app. */
   .hero-grid {
     display: grid;
-    gap: 56px;
-    align-items: center;
+    justify-items: center;
   }
 
   .hero-copy {
     display: grid;
     gap: 22px;
-    justify-items: start;
+    justify-items: center;
+    text-align: center;
+    max-width: 680px;
   }
 
   .hint {
     color: var(--ink-55);
     font-size: 0.875rem;
-  }
-
-  /*
-    Two phones on a wide screen: the camera in front, the album it becomes
-    behind it. A phone-sized screen gets the camera alone — there is no room
-    for the pair, and a second phone doubles what a handset has to draw before
-    the page is usable.
-  */
-  .hero-visual {
-    --w: min(290px, 68vw);
-    position: relative;
-    display: grid;
-    justify-items: center;
-    padding-block: 12px 28px;
-  }
-
-  .hero-front {
-    position: relative;
-    width: var(--w);
-  }
-
-  .hero-back {
-    display: none;
-    position: absolute;
-    width: calc(var(--w) * 0.88);
-    top: 9%;
-    left: calc(50% + var(--w) * 0.02);
-  }
-
-  @media (min-width: 900px) {
-    .hero-front {
-      margin-right: calc(var(--w) * 0.34);
-    }
-    .hero-back {
-      display: block;
-    }
-  }
-
-  .hero-visual :global(.phone) {
-    max-width: none;
-  }
-
-  .hero-visual :global(.arrive-front) {
-    animation: arrive-front 1.5s var(--ease) 0.15s both;
-  }
-
-  .hero-visual :global(.arrive-back) {
-    transform: rotate(7deg);
-    animation: arrive-back 1.7s var(--ease) 0.3s both;
-  }
-
-  /* Transform only: the viewfinder photo is the page's largest paint. */
-  @keyframes arrive-front {
-    from {
-      transform: translate3d(0, 70px, 0) rotate(-5deg) scale(0.94);
-    }
-  }
-
-  @keyframes arrive-back {
-    from {
-      opacity: 0;
-      transform: translate3d(-22%, 60px, 0) rotate(0deg) scale(0.92);
-    }
-  }
-
-  @media (min-width: 900px) {
-    .hero-grid {
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 40px;
-    }
   }
 
   /* The photo band: two rows sliding against each other with the scroll. */
