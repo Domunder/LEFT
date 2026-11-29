@@ -966,6 +966,39 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
   guest's own photo (`ClipModel.focusMine`), as the app's `focus=mine`.
   Every "Your photos" above is history. Likeliest compile errors:
   `GuestbookWall`'s tuple tokens, `focusOwn`'s `ScrollViewProxy` use.
+  (These compiled on EAS 2026-11-29, staging build.)
+- **The clip's guest screens, redone (2026-11-29, the user, from TestFlight
+  screenshots), written on Windows, never compiled:** 11 asks one question,
+  "What's your *name?*" — the host's names are wrapping badges under "Tap
+  yours if you're here." (`NameBadges`, `FlowLayout` in `Missions.swift`;
+  `NameList`'s full-width rows are gone), and "+ Add your name" stands above
+  Continue and becomes the field there; no scroll bar. The intro is three
+  pages at most: the roll on **the app's iPhone frame**
+  (`Samples/iphone-frame.png`, 427 KB; `PhoneMocks.swift`: `PhoneFrame`,
+  `CameraMockView` taking three photos by itself, `PhoneStage` cutting the
+  phone into the page), missions with "Next photo: …" popping out of the
+  same phone (`MissionNoteMock`), and "Developed together" — hidden and
+  develop merged, prints plus a pill with the reveal time; the old
+  hand-drawn `PhoneMock` is deleted. 12 shows the picture over 78% of the
+  screen, the facts as glass chips, "How it works" and "On the list?" as
+  glass capsules side by side. The invite sheet fits its content
+  (`.height` detent). **Buttons are Liquid Glass on iOS 26** (the user's
+  pick): `PillButtonStyle` primary is glass tinted off-white, the others clear
+  glass, a disabled primary clear glass with dim text; `CircleIconButton`s
+  are glass; before iOS 26 and under Reduce Transparency the old surfaces.
+  Likeliest compile errors: `PhoneStage`'s memberwise init with two builder
+  closures, `PillBackground`'s availability branches.
+  **Later the same day (the user, from the running DEVTEST), never compiled:**
+  the mission sheets and the guest book's chooser are as tall as their rows
+  (`.height` detents, measured); **the camera has an invite tile right of the
+  shutter** (`InviteTile` → the shared `InviteSheet`; "no invite tile in the
+  clip" above is history); the gallery's and album's page slides over the
+  event image under a fade, not a hard edge (`PageFade`, the header kept
+  above it with `zIndex`); the Live Activity shows LEFT's logo
+  (`targets/clip-activity/left-logo.png`, template-tinted) instead of the
+  `camera.aperture` symbol, in the Dynamic Island and beside the event's
+  name on the Lock Screen. The clip's home-screen and notification icon was
+  already the app's `icon.png`.
 - **Swift sources must be saved as UTF-8.** `LEFTClipActivity.swift` was once
   saved through a Windows codepage and showed "itâ€™s" on the Lock Screen.
 - **Live Activity (2026-11-18, the user: "stay in the notifications so I can
@@ -1039,7 +1072,12 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
 - **Invite codes have no I, O, 0 or 1** (`[A-HJ-NP-Z2-9]{6,12}`, here and in
   `lib/invite.ts`): a link with one is "not a LEFT invite". The seed's
   `DEV123` is such a code. The hosted test event is `DEVTEST` (2026-11-18,
-  missions on, named people Markus and Anna). "Try again" only shows when
+  missions on, named people Markus and Anna). **On staging, since 2026-11-29,
+  `DEVTEST` is "Test: Summer party"**, hosted by the user's own staging
+  account, in `setup`, missions on (1 each), the names Anna, Markus, Lea and
+  Tom with a personal mission each, plus four general ones; staging's older
+  "Test Party" is `OLDTEST`. A demo moment is full by design (5 of 5: the
+  visitor and four sample guests) — its invite answers "group is full". "Try again" only shows when
   there is a code to retry — it used to fall through to "Scan an invite".
 - **Testing from TestFlight:** App Store Connect → TestFlight → the build →
   App Clip Invocations (`https://leftmoment.com/j/DEVTEST`), then open it

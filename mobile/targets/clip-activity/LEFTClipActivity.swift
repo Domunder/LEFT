@@ -1,5 +1,6 @@
 import ActivityKit
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /*
@@ -63,8 +64,7 @@ struct RollLiveActivity: Widget {
           .padding(.horizontal, 6)
         }
       } compactLeading: {
-        Image(systemName: "camera.aperture")
-          .foregroundStyle(Palette.text)
+        Logo(size: 18)
       } compactTrailing: {
         Text(context.state.shotsLeft.map { "\($0)" } ?? "∞")
           .font(.system(size: 15, weight: .semibold, design: .serif).monospacedDigit())
@@ -96,11 +96,14 @@ private struct LockScreenView: View {
   var body: some View {
     HStack(alignment: .center, spacing: 16) {
       VStack(alignment: .leading, spacing: 4) {
-        Text(attributes.eventName.uppercased())
-          .font(.system(size: 11, weight: .medium))
-          .tracking(1.4)
-          .foregroundStyle(Palette.faint)
-          .lineLimit(1)
+        HStack(spacing: 6) {
+          Logo(size: 14)
+          Text(attributes.eventName.uppercased())
+            .font(.system(size: 11, weight: .medium))
+            .tracking(1.4)
+            .foregroundStyle(Palette.faint)
+            .lineLimit(1)
+        }
         if state.developed {
           Text("Your photos are developed.")
             .font(.system(size: 20, weight: .regular, design: .serif))
@@ -125,6 +128,33 @@ private struct LockScreenView: View {
     }
     .padding(.horizontal, 20)
     .padding(.vertical, 16)
+  }
+}
+
+/// LEFT's logo — the app's `left-logo.png`, bundled in this extension, so
+/// the Live Activity carries the same mark as the app and the clip
+/// (2026-11-29, the user: it showed a camera symbol). The symbol stays only
+/// as the fallback.
+private struct Logo: View {
+  let size: CGFloat
+  private static let image = UIImage(named: "left-logo")
+
+  var body: some View {
+    Group {
+      if let image = Self.image {
+        Image(uiImage: image)
+          .resizable()
+          .renderingMode(.template)
+          .scaledToFit()
+      } else {
+        Image(systemName: "camera.aperture")
+          .resizable()
+          .scaledToFit()
+      }
+    }
+    .foregroundStyle(Palette.text)
+    .frame(width: size, height: size)
+    .accessibilityLabel("LEFT")
   }
 }
 

@@ -569,6 +569,7 @@ private struct GuestbookAddSheet: View {
   let canNote: Bool
   let canPolaroid: Bool
   let pick: (GuestbookAddKind) -> Void
+  @State private var height: CGFloat = 380
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -591,14 +592,17 @@ private struct GuestbookAddSheet: View {
         ) { pick(.note) }
       }
       .padding(.top, 20)
-      Spacer(minLength: 0)
     }
     .padding(.horizontal, Theme.gutter)
     .padding(.top, 28)
     .padding(.bottom, 24)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .fixedSize(horizontal: false, vertical: true)
+    // As tall as its rows, like the mission sheets.
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+    .frame(maxHeight: .infinity, alignment: .top)
     .background(Theme.card.ignoresSafeArea())
-    .presentationDetents([.medium])
+    .presentationDetents([.height(height)])
     .sheetSurface()
   }
 

@@ -57,10 +57,13 @@ struct RootView: View {
 
 // MARK: 11 — Name
 
-/// The app's `(guest)/name.tsx`. With names the host listed for personal
-/// missions, the names come first and "Add your name" opens the field
-/// (`NameList`); without, the field alone. Picking a host's name makes it the
-/// guest's name. Reached again from 12 (`changingName`) until the start.
+/// The app's `(guest)/name.tsx`. One question, "What's your name?" (the user,
+/// 2026-11-29: not "What should we call you?" and then "Are you one of
+/// these?"). With names the host listed for personal missions, they stand
+/// under it as badges to tap (`NameBadges`), and "+ Add your name" waits
+/// above Continue — tapped, it becomes the field there. Without, the field
+/// alone. Picking a host's name makes it the guest's name. Reached again from
+/// 12 (`changingName`) until the start.
 struct NameScreen: View {
   @EnvironmentObject private var model: ClipModel
   @State private var name = ""
@@ -78,11 +81,14 @@ struct NameScreen: View {
   /// The picture is the whole screen and the invitation stands over its foot:
   /// an invitation, and no list of names from the host.
   private var fullInvite: Bool { invite != nil && model.namesLoaded && !hasNames }
-  /// The picture in a box above the host's list of names.
+  /// The picture in a box above the host's names.
   private var boxedInvite: Bool { invite != nil && model.namesLoaded && hasNames }
   /// Nothing is drawn before both answers are in, so the plain screen does
   /// not flash in front of the invitation.
   private var ready: Bool { model.changingName || (model.inviteLoaded && model.namesLoaded) }
+  /// The field stands in the foot, above Continue: always without the
+  /// host's names, after "+ Add your name" with them.
+  private var showsField: Bool { model.namesLoaded && (!hasNames || model.typingName) }
 
   var body: some View {
     ZStack {
@@ -92,24 +98,21 @@ struct NameScreen: View {
       }
 
       VStack(spacing: 0) {
-        // Scrolls only when it has to: the names, large text, or the keyboard
-        // up. The invitation stands at the foot of the picture, so the page
+        // Scrolls only when it has to (many names, large text), without a
+        // bar. The invitation stands at the foot of the picture, so the page
         // is at least as tall as its window and laid out from the bottom.
         GeometryReader { geo in
           ScrollView {
-            fields
+            content
               .frame(maxWidth: .infinity, minHeight: geo.size.height,
                      alignment: fullInvite ? .bottomLeading : .topLeading)
           }
           .scrollBounceBehavior(.basedOnSize)
+          .scrollIndicators(.hidden)
           .scrollDismissesKeyboard(.never)
         }
 
-        Button(model.busy ? (model.changingName ? "Saving…" : "Joining…") : "Continue", action: submit)
-          .buttonStyle(PillButtonStyle())
-          .disabled(!canContinue)
-          .padding(.top, 8)
-          .padding(.bottom, 12)
+        foot
       }
       .padding(.horizontal, Theme.gutter)
       .opacity(ready ? 1 : 0)
@@ -137,6 +140,7 @@ struct NameScreen: View {
       if loaded, !hasNames, invite == nil { focused = true }
     }
     .animation(.easeInOut(duration: 0.2), value: model.namesLoaded)
+    .animation(.easeInOut(duration: 0.2), value: model.typingName)
     .animation(.easeInOut(duration: 0.25), value: ready)
   }
 
@@ -146,34 +150,7 @@ struct NameScreen: View {
     model.join(name: finalName, personId: personId)
   }
 
-  private var field: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      TextField("", text: $name, prompt: Text("Your name").foregroundColor(Theme.textGhost))
-        .font(Fonts.body(18))
-        .foregroundStyle(Theme.text)
-        .tint(Theme.text)
-        .textContentType(.name)
-        .textInputAutocapitalization(.words)
-        .autocorrectionDisabled()
-        .submitLabel(.done)
-        .focused($focused)
-        .onSubmit(submit)
-        .onChange(of: name) { _, value in
-          if value.count > ClipConfig.maxNameLength { name = String(value.prefix(ClipConfig.maxNameLength)) }
-        }
-        .padding(.horizontal, 20)
-        .frame(height: 58)
-        .background(Theme.field, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .disabled(model.busy)
-
-      Text("This is how the group will see you during the event.")
-        .font(Fonts.body(13))
-        .foregroundStyle(Theme.textDim)
-        .padding(.top, 12)
-    }
-  }
-
-  private var fields: some View {
+  private var content: some View {
     VStack(alignment: .leading, spacing: 0) {
       if model.changingName {
         CircleIconButton(icon: "chevron.left", label: "Back") { model.cancelChangeName() }
@@ -181,39 +158,82 @@ struct NameScreen: View {
       }
 
       if let invite, fullInvite {
-        // The invitation says who and what; the headline is not needed.
+        // The invitation says who and what; no headline over it.
         InviteText(invite: invite)
           .frame(maxWidth: .infinity)
           .padding(.horizontal, InviteTokens.paddingX)
-        field.padding(.top, InviteTokens.formTop)
       } else {
         if let invite, boxedInvite {
           InviteBox(invite: invite)
             .padding(.top, InviteTokens.boxTop)
-          Headline(plain: "What should\nwe ", emphasis: "call you?", size: InviteTokens.listHeadline)
+          Headline(plain: "What’s your ", emphasis: "name?", size: InviteTokens.listHeadline)
             .padding(.top, 24)
         } else {
-          Eyebrow(text: model.changingName ? "Your name" : "Welcome")
-            .padding(.top, model.changingName ? 20 : 48)
-          Headline(plain: "What should\nwe ", emphasis: "call you?", size: 40).padding(.top, 14)
+          Headline(plain: "What’s your ", emphasis: "name?", size: 40)
+            .padding(.top, model.changingName ? 24 : 56)
         }
 
         if hasNames {
-          NameList(onAdd: { focused = true }) { field }
-            .padding(.top, 36)
-        } else if model.namesLoaded {
-          field.padding(.top, 36)
+          NameBadges()
+            .padding(.top, 20)
         }
       }
 
-      // Reserved whether or not there is an error, so nothing jumps.
-      Text(model.nameError ?? " ")
-        .font(Fonts.body(14))
-        .foregroundStyle(Theme.textMuted)
-        .padding(.top, 16)
-        .frame(minHeight: 40, alignment: .top)
+      if let error = model.nameError {
+        Text(error)
+          .font(Fonts.body(14))
+          .foregroundStyle(Theme.textMuted)
+          .padding(.top, 16)
+      }
     }
+    .padding(.bottom, 16)
     .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// Above Continue: "+ Add your name", or the field.
+  private var foot: some View {
+    VStack(spacing: 12) {
+      if showsField {
+        field.transition(.opacity)
+      } else if hasNames {
+        AddNameBadge {
+          model.pickedName = nil
+          model.typingName = true
+          model.nameError = nil
+          // The field is not there yet in this frame.
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { focused = true }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .transition(.opacity)
+      }
+
+      Button(model.busy ? (model.changingName ? "Saving…" : "Joining…") : "Continue", action: submit)
+        .buttonStyle(PillButtonStyle())
+        .disabled(!canContinue)
+    }
+    .padding(.top, 8)
+    .padding(.bottom, 12)
+  }
+
+  private var field: some View {
+    TextField("", text: $name, prompt: Text("Your name").foregroundColor(Theme.textGhost))
+      .font(Fonts.body(18))
+      .foregroundStyle(Theme.text)
+      .tint(Theme.text)
+      .textContentType(.name)
+      .textInputAutocapitalization(.words)
+      .autocorrectionDisabled()
+      .submitLabel(.done)
+      .focused($focused)
+      .onSubmit(submit)
+      .onChange(of: name) { _, value in
+        if value.count > ClipConfig.maxNameLength { name = String(value.prefix(ClipConfig.maxNameLength)) }
+      }
+      .padding(.horizontal, 22)
+      .frame(height: Theme.pillHeight)
+      .background(Theme.field, in: Capsule())
+      .overlay(Capsule().stroke(Theme.hairlineStrong, lineWidth: 1))
+      .disabled(model.busy)
   }
 }
 
@@ -359,37 +379,39 @@ private struct InviteBox: View {
 
 /// `Waiting` in theme.ts.
 private enum WaitingTokens {
-  /// The event image covers the top half of the screen.
-  static let backdropRatio: CGFloat = 0.5
-  /// Where the title starts, as a share of the backdrop's height.
-  static let titleAt: CGFloat = 0.62
+  /// The event image covers most of the screen (2026-11-29, the user: "show
+  /// more of the invitation picture"); the words stand over its foot.
+  static let backdropRatio: CGFloat = 0.78
   static let fade = Gradient(stops: [
-    .init(color: Theme.bg.opacity(0.25), location: 0),
-    .init(color: Theme.bg.opacity(0.1), location: 0.3),
-    .init(color: Theme.bg.opacity(0.75), location: 0.75),
+    .init(color: Theme.bg.opacity(0.2), location: 0),
+    .init(color: Theme.bg.opacity(0), location: 0.22),
+    .init(color: Theme.bg.opacity(0.1), location: 0.5),
+    .init(color: Theme.bg.opacity(0.8), location: 0.8),
     .init(color: Theme.bg, location: 1),
   ])
-  static let headlineGap: CGFloat = 24
-  static let pingGap: CGFloat = 14
+  static let headlineGap: CGFloat = 18
+  static let pingGap: CGFloat = 10
   static let pingSize: CGFloat = 22
   static let dotSize: CGFloat = 11
   static let pingScale: CGFloat = 2.4
   static let pingOpacity: Double = 0.45
   static let pingDuration: Double = 2
-  static let factTop: CGFloat = 24
-  static let factGap: CGFloat = 12
-  static let factIcon: CGFloat = 15
-  static let factIconGap: CGFloat = 10
-  static let footGap: CGFloat = 16
+  static let chipsTop: CGFloat = 20
+  static let chipGap: CGFloat = 8
+  static let chipHeight: CGFloat = 34
+  static let chipPaddingX: CGFloat = 13
+  static let chipIcon: CGFloat = 13
+  static let footTop: CGFloat = 28
+  static let footGap: CGFloat = 10
   static let chromeInset: CGFloat = 8
-  static let qrButton: CGFloat = 44
-  static let qrIcon: CGFloat = 19
 }
 
-/// The app's `(guest)/waiting.tsx` (2026-11-21): the event image in the
-/// moment's look over the top half, fading into the page; no cards — the
-/// wait, then the facts, on the page itself; "How it works" at the foot
-/// (replays the intro), and a glass QR button top right to invite more people.
+/// The app's `(guest)/waiting.tsx`, redone 2026-11-29 (the user): the event
+/// image in the moment's look over most of the screen, the wait and two
+/// facts as glass chips over its foot, and two glass capsules side by side —
+/// "How it works" (replays the intro) and, with a host's list of names,
+/// "On the list?" / "Change name". A glass QR button top right invites more
+/// people.
 struct WaitingScreen: View {
   let event: EventInfo
   @EnvironmentObject private var model: ClipModel
@@ -413,17 +435,18 @@ struct WaitingScreen: View {
           .offset(y: -geo.safeAreaInsets.top)
           .allowsHitTesting(false)
 
-        VStack(alignment: .leading, spacing: 0) {
-          // Scrolls only when it has to — large text can push it past the fold.
-          ScrollView {
+        // Scrolls only when it has to — large text can push it past the fold.
+        ScrollView {
+          VStack(alignment: .leading, spacing: 0) {
             content
-              .padding(.top, max(48, backdrop * WaitingTokens.titleAt - geo.safeAreaInsets.top))
+            foot
           }
-          .scrollBounceBehavior(.basedOnSize)
-          .scrollIndicators(.hidden)
-          foot
+          .padding(.horizontal, Theme.gutter)
+          .padding(.bottom, 12)
+          .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: .bottomLeading)
         }
-        .padding(.horizontal, Theme.gutter)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
       }
       .overlay(alignment: .topTrailing) { qrButton }
     }
@@ -448,27 +471,28 @@ struct WaitingScreen: View {
   private var content: some View {
     VStack(alignment: .leading, spacing: 0) {
       Eyebrow(text: event.name)
-      Headline(plain: "Almost ", emphasis: "there.", size: 34).padding(.top, 14)
+      Headline(plain: "Almost ", emphasis: "there.", size: 38).padding(.top, 10)
 
       HStack(spacing: WaitingTokens.pingGap) {
         WaitPing()
         (Text("Waiting for ").foregroundColor(Theme.textDim)
           + Text(hostName ?? "the host").foregroundColor(Theme.text)
-          + Text(" to start the event.").foregroundColor(Theme.textDim))
+          + Text(" to start.").foregroundColor(Theme.textDim))
           .font(Fonts.body(16))
           .fixedSize(horizontal: false, vertical: true)
       }
       .padding(.top, WaitingTokens.headlineGap)
+      .padding(.leading, -WaitingTokens.pingSize * (WaitingTokens.pingScale - 1) / 2)
 
-      VStack(alignment: .leading, spacing: WaitingTokens.factGap) {
+      FlowLayout(spacing: WaitingTokens.chipGap) {
         // A planned start (1.3.0): the cameras open on their own.
         if let start = event.startsAt, start > Date() {
-          fact("play.circle", "Starts \(EndFormat.date(start)), \(EndFormat.time(start))")
+          chip("play.circle", "Starts \(EndFormat.date(start)), \(EndFormat.time(start))")
         }
-        fact("camera", event.rollSize.map { "\($0) photos each" } ?? "Unlimited photos each")
-        fact("clock", showsLine)
+        chip("camera", event.rollSize.map { "\($0) photos" } ?? "Unlimited")
+        chip(event.revealMode == "live" ? "eye" : "lock", showsLine)
       }
-      .padding(.top, WaitingTokens.factTop)
+      .padding(.top, WaitingTokens.chipsTop)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -476,47 +500,44 @@ struct WaitingScreen: View {
   /// When the photos show, by the host's reveal mode.
   private var showsLine: String {
     if event.revealMode == "live" { return "Photos show live" }
-    if let at = event.delayedRevealAt {
-      return "Photos show \(EndFormat.date(at)) at \(EndFormat.time(at))"
-    }
-    return "Develops \(EndFormat.date(event.endsAt)) at \(EndFormat.time(event.endsAt))"
+    let at = event.delayedRevealAt ?? event.endsAt
+    return "\(EndFormat.date(at)), \(EndFormat.time(at))"
   }
 
-  private func fact(_ icon: String, _ label: String) -> some View {
-    HStack(spacing: WaitingTokens.factIconGap) {
+  /// A fact as a small glass chip over the picture's foot.
+  private func chip(_ icon: String, _ label: String) -> some View {
+    HStack(spacing: 6) {
       Image(systemName: icon)
-        .font(.system(size: WaitingTokens.factIcon))
-        .foregroundStyle(Theme.textMuted)
+        .font(.system(size: WaitingTokens.chipIcon, weight: .medium))
         .accessibilityHidden(true)
       Text(label)
-        .font(Fonts.medium(15))
+        .font(Fonts.medium(13))
         .monospacedDigit()
-        .foregroundStyle(Theme.text)
-        .fixedSize(horizontal: false, vertical: true)
+        .lineLimit(1)
     }
+    .foregroundStyle(Theme.text)
+    .padding(.horizontal, WaitingTokens.chipPaddingX)
+    .frame(height: WaitingTokens.chipHeight)
+    .glass(Capsule())
   }
 
-  /// At the foot of the page: the names prompt, then "How it works".
+  /// Two glass capsules side by side, never stacked full-width outlines.
   private var foot: some View {
-    VStack(alignment: .leading, spacing: WaitingTokens.footGap) {
+    HStack(spacing: WaitingTokens.footGap) {
+      GlassButton(icon: "info.circle", title: "How it works", label: "How it works") {
+        model.replayIntro()
+      }
       if !model.names.isEmpty {
-        VStack(alignment: .leading, spacing: 12) {
-          Text(mine.map { "You are \($0.name) on the host’s list." }
-            ?? "The host planned something for some of you by name.")
-            .font(Fonts.body(14))
-            .foregroundStyle(Theme.textDim)
-          Button(mine == nil ? "Are you on the list?" : "Change your name") { model.changeName() }
-            .buttonStyle(PillButtonStyle(.secondary))
+        GlassButton(icon: mine == nil ? "person.crop.circle.badge.questionmark" : "pencil",
+                    title: mine == nil ? "On the list?" : "Change name",
+                    label: mine == nil ? "Are you on the host’s list?" : "Change your name") {
+          model.changeName()
         }
         .transition(.opacity)
       }
-      Button { model.replayIntro() } label: {
-        Label("How it works", systemImage: "info.circle")
-      }
-      .buttonStyle(PillButtonStyle(.secondary))
+      Spacer(minLength: 0)
     }
-    .padding(.top, 16)
-    .padding(.bottom, 12)
+    .padding(.top, WaitingTokens.footTop)
   }
 
   /// Glass, because it floats over the event image.
@@ -560,23 +581,21 @@ private struct WaitPing: View {
   }
 }
 
-/// 09 for a guest: the QR code and the link, to invite more people.
-private struct InviteSheet: View {
+/// 09 for a guest (12 and the camera): the QR code and the link. As tall
+/// as what it holds (2026-11-29, the user: full screen left a gap between the
+/// link and "Share link"), like the app's `invite-sheet`.
+struct InviteSheet: View {
   let code: String
   let eventName: String
   @State private var qr: UIImage?
+  @State private var height: CGFloat = 560
 
   private var url: URL? { InviteQR.url(code: code) }
 
   var body: some View {
     VStack(spacing: 0) {
       Eyebrow(text: eventName).padding(.top, 32)
-      Headline(plain: "Invite ", emphasis: "more people.", size: 34)
-        .multilineTextAlignment(.center)
-        .padding(.top, 12)
-      Text("They scan this or open the link. No app needed.")
-        .font(Fonts.body(14))
-        .foregroundStyle(Theme.textDim)
+      Headline(plain: "Invite ", emphasis: "more people.", size: 30)
         .multilineTextAlignment(.center)
         .padding(.top, 10)
 
@@ -590,9 +609,9 @@ private struct InviteSheet: View {
             .padding(16)
         }
       }
-      .frame(width: 240, height: 240)
+      .frame(width: 220, height: 220)
       .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-      .padding(.top, 28)
+      .padding(.top, 24)
       .accessibilityLabel("QR code for the invite link")
 
       if let url {
@@ -600,22 +619,22 @@ private struct InviteSheet: View {
           .font(Fonts.body(14))
           .foregroundStyle(Theme.textMuted)
           .textSelection(.enabled)
-          .padding(.top, 16)
-      }
+          .padding(.top, 14)
 
-      Spacer(minLength: 20)
-
-      if let url {
-        ShareLink(item: url) { Text("Share link") }
+        ShareLink(item: url) { Label("Share link", systemImage: "square.and.arrow.up") }
           .buttonStyle(PillButtonStyle())
+          .padding(.top, 24)
       }
     }
     .padding(.horizontal, Theme.gutter)
     .padding(.bottom, 12)
     .frame(maxWidth: .infinity)
+    .fixedSize(horizontal: false, vertical: true)
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+    .frame(maxHeight: .infinity, alignment: .top)
     .task { qr = url.flatMap { InviteQR.image(for: $0.absoluteString) } }
-    // The system's sheet on the app's surface: swipe down dismisses.
-    .presentationDetents([.large])
+    // The system's sheet on the app's surface, fitted: swipe down dismisses.
+    .presentationDetents([.height(height)])
     .sheetSurface()
   }
 }
@@ -691,6 +710,23 @@ private struct HeroCover: View {
       .clipped()
       .offset(y: -top)
       .allowsHitTesting(false)
+  }
+}
+
+/// The page under the header: solid, with a fade on top of it, so the grid
+/// slides over the event image without a hard edge when scrolled up
+/// (2026-11-29, the user). At rest the fade lies on the image's own dark foot.
+private struct PageFade: ViewModifier {
+  func body(content: Content) -> some View {
+    content.background(alignment: .top) {
+      VStack(spacing: 0) {
+        LinearGradient(gradient: HeroTokens.pageFade, startPoint: .top, endPoint: .bottom)
+          .frame(height: HeroTokens.pageFadeHeight)
+        Theme.bg
+      }
+      .padding(.top, -HeroTokens.pageFadeHeight)
+      .allowsHitTesting(false)
+    }
   }
 }
 
@@ -890,6 +926,8 @@ private struct AlbumView: View {
                 .padding(.horizontal, HeroTokens.paddingX)
                 .padding(.bottom, HeroTokens.paddingBottom)
                 .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+                // Over the page's fade, which reaches up behind it.
+                .zIndex(1)
               VStack(spacing: 0) {
                 if model.hasGuestbook {
                   GuestbookTeaser { showBook = true }
@@ -901,7 +939,7 @@ private struct AlbumView: View {
                   .padding(.bottom, GalleryTokens.gridBottom)
               }
               .frame(maxWidth: .infinity)
-              .background(Theme.bg)
+              .modifier(PageFade())
             }
           }
           .scrollIndicators(.hidden)
@@ -1110,6 +1148,8 @@ private struct GalleryView: View {
                 .padding(.horizontal, HeroTokens.paddingX)
                 .padding(.bottom, HeroTokens.paddingBottom)
                 .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+                // Over the page's fade, which reaches up behind it.
+                .zIndex(1)
               VStack(spacing: 0) {
                 if model.hasGuestbook {
                   GuestbookTeaser { showBook = true }
@@ -1121,7 +1161,7 @@ private struct GalleryView: View {
                   .padding(.bottom, GalleryTokens.gridBottom)
               }
               .frame(maxWidth: .infinity)
-              .background(Theme.bg)
+              .modifier(PageFade())
             }
           }
           .scrollIndicators(.hidden)

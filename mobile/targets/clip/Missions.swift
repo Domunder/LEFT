@@ -10,7 +10,7 @@ import SwiftUI
     tapping an open mission arms the next shot, "Next photo: …" sits directly
     under the roll counter with an × to let it go.
   - In Your shots, a photo can be marked afterwards ("Which mission?").
-  - 11 offers the names the host listed for personal missions.
+  - 11 offers the names the host listed for personal missions, as badges.
   - No intro sheet in the clip (the user's call), and no haptics.
 */
 
@@ -200,12 +200,15 @@ struct MissionPicker: View {
   }
 }
 
-/// Headline, lede and rows, scrolling once they outgrow the sheet.
+/// Headline, lede and rows. The sheet is as tall as they are (2026-11-29,
+/// the user: half the screen stood empty under two rows), and scrolls once
+/// they outgrow the screen.
 private struct SheetBody<Rows: View>: View {
   let plain: String
   let emphasis: String
   let lede: String
   @ViewBuilder let rows: Rows
+  @State private var height: CGFloat = 320
 
   var body: some View {
     ScrollView {
@@ -222,11 +225,13 @@ private struct SheetBody<Rows: View>: View {
       .padding(.horizontal, Theme.gutter)
       .padding(.top, 28)
       .padding(.bottom, 24)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }
     .scrollBounceBehavior(.basedOnSize)
+    .scrollIndicators(.hidden)
     .background(Theme.card.ignoresSafeArea())
-    // The system's sheet on the app's surface: swipe down dismisses.
-    .presentationDetents([.medium, .large])
+    // The system's sheet on the app's surface, fitted: swipe down dismisses.
+    .presentationDetents([.height(height)])
     .sheetSurface()
   }
 }
@@ -297,79 +302,142 @@ private struct PlainRow<Trailing: View>: View {
   }
 }
 
-// MARK: 11 — "Are you one of these?"
+// MARK: 11 — the host's names
 
-/// The names the host listed for personal missions (`name-picker.tsx`).
-/// **Names first** (2026-11-19, the user): one per row, so a guest reads the
-/// list before typing, and "Add your name" closes it — tapping it shows the
-/// name field (`field`) in its place; tapping a name hides it again, the way
-/// back for someone who typed and then saw themselves listed. Rows are 02's
-/// choice pills, full width: solid off-white when chosen, a hairline outline
-/// when not. Only names nobody else holds are listed.
-struct NameList<Field: View>: View {
+/// `NameBadges` and the add badge.
+enum NameBadgeTokens {
+  static let gap: CGFloat = 8
+  static let paddingX: CGFloat = 18
+  static let height: CGFloat = 44
+  static let font: CGFloat = 15
+  static let icon: CGFloat = 13
+  static let iconGap: CGFloat = 6
+  static let hintGap: CGFloat = 14
+}
+
+/// The names the host listed for personal missions, as badges that wrap
+/// (2026-11-29, the user, replacing one full-width row per name): solid
+/// off-white when chosen, a faint fill and a hairline when not. Tapping one
+/// picks it and puts the field away again. Only names nobody else holds.
+struct NameBadges: View {
   @EnvironmentObject private var model: ClipModel
-  let onAdd: () -> Void
-  @ViewBuilder let field: () -> Field
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text("Are you one of these?")
-        .font(Fonts.body(16))
-        .foregroundStyle(Theme.text)
-      Text("The host planned something for you.")
-        .font(Fonts.body(13))
-        .foregroundStyle(Theme.textFaint)
-        .padding(.top, 4)
-      VStack(spacing: 8) {
+    VStack(alignment: .leading, spacing: NameBadgeTokens.hintGap) {
+      Text("Tap yours if you’re here.")
+        .font(Fonts.body(15))
+        .foregroundStyle(Theme.textDim)
+      FlowLayout(spacing: NameBadgeTokens.gap) {
         ForEach(model.names) { name in
-          row(name.name, selected: !model.typingName && model.pickedName == name.id) {
-            model.pickedName = name.id
-            model.typingName = false
-            model.nameError = nil
-          }
-          .accessibilityAddTraits(.isButton)
-          .transition(.opacity)
-        }
-        if model.typingName {
-          field().transition(.opacity)
-        } else {
-          row("Add your name", selected: false, add: true) {
-            model.pickedName = nil
-            model.typingName = true
-            model.nameError = nil
-            onAdd()
-          }
-          .accessibilityLabel("Not on the list. Add your name")
+          badge(name)
         }
       }
-      .padding(.top, 18)
     }
-    .animation(.easeInOut(duration: 0.2), value: model.typingName)
     .animation(.easeInOut(duration: 0.2), value: model.names)
+    .animation(.spring(response: 0.3, dampingFraction: 1), value: model.pickedName)
     .transition(.opacity)
   }
 
-  private func row(_ label: String, selected: Bool, add: Bool = false, action: @escaping () -> Void) -> some View {
-    let color = selected ? Theme.onLight : add ? Theme.textMuted : Theme.text
-    return Button(action: action) {
-      HStack(spacing: 8) {
-        if add { Image(systemName: "plus").font(.system(size: 15, weight: .medium)) }
-        Text(label)
-          .font(Fonts.medium(15))
-          .multilineTextAlignment(.leading)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        if selected { Image(systemName: "checkmark").font(.system(size: 14, weight: .semibold)) }
+  private func badge(_ name: MissionName) -> some View {
+    let selected = !model.typingName && model.pickedName == name.id
+    return Button {
+      model.pickedName = name.id
+      model.typingName = false
+      model.nameError = nil
+    } label: {
+      HStack(spacing: NameBadgeTokens.iconGap) {
+        if selected {
+          Image(systemName: "checkmark")
+            .font(.system(size: NameBadgeTokens.icon, weight: .semibold))
+        }
+        Text(name.name)
+          .font(Fonts.medium(NameBadgeTokens.font))
+          .lineLimit(1)
       }
-      .foregroundStyle(color)
-      .padding(.vertical, 15)
-      .padding(.horizontal, 20)
-      .background(selected ? Theme.text : .clear, in: Capsule())
+      .foregroundStyle(selected ? Theme.onLight : Theme.text)
+      .padding(.horizontal, NameBadgeTokens.paddingX)
+      .frame(height: NameBadgeTokens.height)
+      .background(selected ? Theme.text : Theme.field, in: Capsule())
       .overlay(Capsule().stroke(selected ? Theme.text : Theme.hairlineStrong, lineWidth: 1))
       .contentShape(Capsule())
     }
-    .buttonStyle(PressScaleStyle(scale: PressTokens.pill))
+    .buttonStyle(PressScaleStyle(scale: PressTokens.icon))
     .disabled(model.busy)
-    .accessibilityLabel(label)
+    .accessibilityLabel(name.name)
     .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// "+ Add your name" — above Continue, for a guest the host did not list.
+struct AddNameBadge: View {
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: NameBadgeTokens.iconGap) {
+        Image(systemName: "plus")
+          .font(.system(size: NameBadgeTokens.icon, weight: .semibold))
+        Text("Add your name")
+          .font(Fonts.medium(NameBadgeTokens.font))
+      }
+      .foregroundStyle(Theme.text)
+      .padding(.horizontal, NameBadgeTokens.paddingX)
+      .frame(height: NameBadgeTokens.height)
+      .overlay(Capsule().strokeBorder(Theme.hairlineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+      .contentShape(Capsule())
+    }
+    .buttonStyle(PressScaleStyle(scale: PressTokens.icon))
+    .accessibilityLabel("Not on the list. Add your name")
+  }
+}
+
+/// Lays its children out in rows, left to right, wrapping at the edge.
+struct FlowLayout: Layout {
+  var spacing: CGFloat = 8
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let rows = arrange(width: proposal.width ?? .infinity, subviews: subviews)
+    let height = rows.last.map { $0.y + $0.height } ?? 0
+    let width = rows.map(\.width).max() ?? 0
+    return CGSize(width: proposal.width ?? width, height: height)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let rows = arrange(width: bounds.width, subviews: subviews)
+    for row in rows {
+      var x = bounds.minX
+      for index in row.indices {
+        let size = subviews[index].sizeThatFits(.unspecified)
+        subviews[index].place(at: CGPoint(x: x, y: bounds.minY + row.y),
+                              proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height))
+        x += min(size.width, bounds.width) + spacing
+      }
+    }
+  }
+
+  private struct Row {
+    var indices: [Int] = []
+    var y: CGFloat = 0
+    var width: CGFloat = 0
+    var height: CGFloat = 0
+  }
+
+  private func arrange(width: CGFloat, subviews: Subviews) -> [Row] {
+    var rows: [Row] = []
+    var row = Row()
+    for index in subviews.indices {
+      let size = subviews[index].sizeThatFits(.unspecified)
+      let itemWidth = min(size.width, width)
+      let needed = row.indices.isEmpty ? itemWidth : row.width + spacing + itemWidth
+      if !row.indices.isEmpty && needed > width {
+        rows.append(row)
+        row = Row(y: row.y + row.height + spacing)
+      }
+      row.width = row.indices.isEmpty ? itemWidth : row.width + spacing + itemWidth
+      row.height = max(row.height, size.height)
+      row.indices.append(index)
+    }
+    if !row.indices.isEmpty { rows.append(row) }
+    return rows
   }
 }
