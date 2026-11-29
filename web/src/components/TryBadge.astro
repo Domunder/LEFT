@@ -115,7 +115,15 @@ const box = `${-quiet} ${-quiet} ${qr.size + quiet * 2} ${qr.size + quiet * 2}`;
       visibility 0.3s;
   }
 
-  :global(html.try-off) .try {
+  /* Closing it hides the phone pill only: on a wide screen the QR card always
+     stands (the user, 2026-11-29: "make sure it is for sure visible on desktop"). */
+  @media (max-width: 899px) {
+    :global(html.try-off) .try {
+      display: none;
+    }
+  }
+
+  .try-card .try-close {
     display: none;
   }
 
@@ -165,7 +173,7 @@ const box = `${-quiet} ${-quiet} ${qr.size + quiet * 2} ${qr.size + quiet * 2}`;
     align-items: center;
     gap: 14px;
     width: 318px;
-    padding: 12px 40px 12px 12px;
+    padding: 12px 18px 12px 12px;
     border-radius: 24px;
   }
 
@@ -282,7 +290,8 @@ const box = `${-quiet} ${-quiet} ${qr.size + quiet * 2} ${qr.size + quiet * 2}`;
     --try-close: 40px;
   }
 
-  @media (max-width: 899px), (hover: none), (pointer: coarse) {
+  /* By width alone: touch laptops report a coarse pointer and lost the card. */
+  @media (max-width: 899px) {
     .try {
       --try-edge: 14px;
     }

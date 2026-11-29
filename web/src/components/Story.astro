@@ -47,6 +47,23 @@ for (let row = 0; row < qr.size; row++) {
 
 /** The viewfinder, one scene per shot. */
 const SCENES = [weddingDance, weddingFriends, weddingCrowd];
+/**
+ * The stage's light, one blurred photo per moment (the user: "the black
+ * background looks cheap"): the table with the invitation, the dance floor,
+ * the developed album. Tiny files, blurred once, faded by the script.
+ */
+const BACKDROPS = [linen, weddingDance, LENA_TOM_COVER];
+/** What happens right now, one plain line per step (the user: "not so clear what happens"). */
+const STEPS = [
+  'The host puts one QR code on the table.',
+  'A guest points their phone camera at it.',
+  'The invitation opens. A name, then Join.',
+  'You’re in — with a roll of 24, like everyone.',
+  'Each photo drops into your roll. 21 left.',
+  'Everyone’s photos arrive — blurred until the end.',
+  'Time’s up. The film develops.',
+  'Everyone’s photos, sharp, for everyone.',
+];
 /** The album: twelve prints of Lena & Tom with who took them; three more leave the phone. */
 const TILES = LENA_TOM.slice(0, 12);
 const PRINTS = [LENA_TOM[14], LENA_TOM[16], LENA_TOM[19]];
@@ -74,6 +91,14 @@ const CHAPTERS = [
 
 <section id="how" class="story" data-story aria-label="How LEFT works: scan, shoot, develop">
   <div class="stage">
+    <div class="backdrops" aria-hidden="true">
+      {
+        BACKDROPS.map((photo, index) => (
+          <Image src={photo} alt="" width={160} quality={60} class="bd" data-bd={index} loading="eager" />
+        ))
+      }
+      <span class="bd-shade"></span>
+    </div>
     <div class="glow-travel" data-glow aria-hidden="true"></div>
 
     <!-- Left: the chapters. -->
@@ -103,6 +128,11 @@ const CHAPTERS = [
           ))
         }
       </div>
+      <p class="step" aria-hidden="true">
+        <span class="step-n" data-step-n>1/{STEPS.length}</span>
+        <span class="step-text" data-step>{STEPS[0]}</span>
+      </p>
+      <script type="application/json" data-steps set:html={JSON.stringify(STEPS)} />
     </div>
 
     <!-- Middle: the phone in the viewfinder's marks, prints behind it. -->
@@ -302,6 +332,81 @@ const CHAPTERS = [
   }
 
   /* LEFT's travelling glow: it moves with the chapters. */
+  /* The stage's light: blurred photos of the moment, deep in shadow. */
+  .backdrops {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: #0d0c0b;
+  }
+
+  .backdrops :global(.bd) {
+    position: absolute;
+    inset: -8%;
+    width: 116%;
+    height: 116%;
+    object-fit: cover;
+    filter: blur(42px) saturate(1.25) brightness(0.62);
+    opacity: 0;
+    will-change: opacity;
+  }
+
+  .backdrops :global(.bd[data-bd='0']) {
+    opacity: 1;
+  }
+
+  .bd-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(70% 80% at 50% 50%, rgba(13, 12, 11, 0) 0%, rgba(13, 12, 11, 0.55) 70%, rgba(13, 12, 11, 0.9) 100%),
+      linear-gradient(rgba(16, 16, 16, 0.85), rgba(16, 16, 16, 0) 18%, rgba(16, 16, 16, 0) 82%, rgba(16, 16, 16, 0.95));
+  }
+
+  /* What happens now: one line under the words, with its number. */
+  .step {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: rgba(20, 18, 16, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(240, 237, 232, 0.1);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    max-width: 380px;
+  }
+
+  .step-n {
+    flex: none;
+    font-family: var(--numeral);
+    font-size: 1rem;
+    color: var(--amber);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .step-text {
+    font-size: 0.98rem;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .step-text.swap {
+    animation: step-in 0.45s var(--ease);
+  }
+
+  @keyframes step-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+  }
+
+  .story:not(.on) .step {
+    display: none;
+  }
+
   .glow-travel {
     position: absolute;
     left: 50%;
@@ -1308,8 +1413,9 @@ const CHAPTERS = [
   .skip {
     position: absolute;
     z-index: 4;
-    right: max(5vw, 24px);
-    bottom: max(5svh, 24px);
+    /* Bottom left: the Try card owns the bottom right. */
+    left: max(5vw, 24px);
+    bottom: max(4svh, 22px);
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.22em;
@@ -1333,7 +1439,7 @@ const CHAPTERS = [
   @media (max-width: 999px) {
     .stage {
       grid-template-columns: 1fr;
-      grid-template-rows: auto 1fr auto;
+      grid-template-rows: auto 1fr auto auto;
       justify-items: center;
       align-items: center;
       gap: 0;
@@ -1341,6 +1447,13 @@ const CHAPTERS = [
     }
     .side-left {
       display: contents;
+    }
+    /* Out of `.side`, so they need their own place above the backdrop. */
+    .index,
+    .captions,
+    .step {
+      position: relative;
+      z-index: 3;
     }
     .index {
       grid-row: 1;
@@ -1377,7 +1490,16 @@ const CHAPTERS = [
       display: inline;
     }
     .caption-sub {
-      font-size: 0.92rem;
+      display: none;
+    }
+    .step {
+      grid-row: 4;
+      margin-top: 10px;
+      padding: 10px 14px;
+      max-width: min(100%, 420px);
+    }
+    .step-text {
+      font-size: 0.88rem;
     }
     .side-right {
       display: none;
@@ -1461,6 +1583,12 @@ const CHAPTERS = [
     const bigClockText = $('[data-big-clock-text]');
     const bigDone = $('[data-big-done]');
     const captions = $$('[data-caption]');
+    const backdrops = $$('[data-bd]');
+    const stepText = $('[data-step]');
+    const stepN = $('[data-step-n]');
+    const STEPS: string[] = JSON.parse($('[data-steps]').textContent || '[]');
+    /** Where each step starts, in progress. */
+    const STEP_AT = [0, 0.1, 0.18, 0.29, 0.36, 0.585, 0.8, 0.86];
     const bars = $$('[data-bar]');
     const indexItems = $$('.index li');
 
@@ -1493,6 +1621,7 @@ const CHAPTERS = [
     };
 
     let lastScene = -1;
+    let lastStep = 0;
     let lastMinutes = -1;
     let lastTyped = -1;
 
@@ -1635,6 +1764,24 @@ const CHAPTERS = [
       bigRoll.style.opacity = String(1 - toClock);
       bigClock.style.opacity = String(toClock * (1 - toDone));
       bigDone.style.opacity = String(toDone);
+
+      // The light behind the stage, and what happens now.
+      const toDance = span(p, 0.27, 0.32);
+      const toDark = span(p, 0.58, 0.64);
+      const toCover = span(p, 0.81, 0.88);
+      backdrops[0].style.opacity = String(1 - toDance);
+      backdrops[1].style.opacity = String(toDance * (1 - toDark));
+      backdrops[2].style.opacity = String(toCover);
+      let step = 0;
+      while (step + 1 < STEP_AT.length && p >= STEP_AT[step + 1]) step++;
+      if (step !== lastStep && STEPS[step]) {
+        lastStep = step;
+        stepText.textContent = STEPS[step];
+        stepN.textContent = `${step + 1}/${STEPS.length}`;
+        stepText.classList.remove('swap');
+        void stepText.offsetWidth;
+        stepText.classList.add('swap');
+      }
 
       // Chapters.
       const scene = p < CHAPTERS[1][0] ? 0 : p < CHAPTERS[2][0] ? 1 : 2;
