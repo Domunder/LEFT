@@ -55,6 +55,7 @@ import {
   type RevealMode,
 } from '@/lib/events';
 import { setEventGuestbook } from '@/lib/guestbook';
+import { photoAccessOf, setEventPhotoAccess } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { useOnboarding } from '@/lib/onboarding-draft';
 import { rollNumeral } from '@/lib/roll';
@@ -247,6 +248,25 @@ export default function EventSettingsScreen() {
                 router.push({ pathname: '/(host)/cover', params: { eventId: event.id } })
               }
             />
+            {/* Photo privacy (2026-11-29): everyone, or only the host. */}
+            <View style={styles.row}>
+              <Feather
+                name={photoAccessOf(event) === 'host' ? 'lock' : 'unlock'}
+                size={T.rowIcon}
+                color={Colors.textMuted}
+              />
+              <Text style={styles.rowLabel}>{t('host.settingsPhotoAccess')}</Text>
+              <ToggleSwitch
+                value={photoAccessOf(event) === 'everyone'}
+                disabled={busy}
+                accessibilityLabel={t('host.settingsPhotoAccess')}
+                onValueChange={(next) =>
+                  void change((current) =>
+                    setEventPhotoAccess(current.id, next ? 'everyone' : 'host')
+                  )
+                }
+              />
+            </View>
             <View style={styles.row}>
               <Feather name="book-open" size={T.rowIcon} color={Colors.textMuted} />
               <Text style={styles.rowLabel}>{t('host.settingsGuestbook')}</Text>
@@ -261,6 +281,11 @@ export default function EventSettingsScreen() {
             </View>
           </View>
 
+          <Caption style={styles.note}>
+            {photoAccessOf(event) === 'host'
+              ? t('host.settingsPhotoAccessHost')
+              : t('host.settingsPhotoAccessEveryone')}
+          </Caption>
           {!inSetup ? (
             <Caption style={styles.note}>
               {over ? t('host.settingsEndOver') : t('host.settingsFixedNote')}

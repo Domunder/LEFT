@@ -49,6 +49,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
+import { CreatingOverlay } from '@/components/ui/creating-overlay';
 import { CameraMock } from '@/components/ui/camera-mock';
 import { GroupSegments } from '@/components/ui/group-segments';
 import { PhoneFrame } from '@/components/ui/phone-frame';
@@ -69,6 +70,7 @@ import {
   RollSetup,
   Spacing,
   Springs,
+  Creating,
 } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { useEventCreation, type CreationPhase } from '@/hooks/use-event-creation';
@@ -151,6 +153,8 @@ export default function GroupSizeScreen() {
 
   /** The event exists and this screen is on its way out: no second create. */
   const [created, setCreated] = useState(false);
+  /** The event exists and its last settings are being written. */
+  const [finishing, setFinishing] = useState(false);
 
   // A mirror of the server's rule, for the copy and the button only.
   const tier = tierFor(groupSize, rollSize);
@@ -237,10 +241,12 @@ export default function GroupSizeScreen() {
       whole sequence — the store sheet, the settle backoff, and the receipt held
       across a retry so a second attempt never charges twice.
     */
+    const began = Date.now();
     const event = await creation.submit(narrowed.input);
     // Null means the hook's phase now explains why — including a cancelled sheet,
     // which returns to idle and says nothing.
     if (!event) return;
+    setFinishing(true);
 
     // The event image (2026-11-21). Best effort: a failed upload must not
     // strand a created, possibly paid, event on this screen — the stock
@@ -264,7 +270,13 @@ export default function GroupSizeScreen() {
     // starts prefilled with this one's answers.
     reset();
 
+    // "… is ready", for a moment (2026-11-29, the user: an animation, not a
+    // loading screen). The words before it are never a flash either.
+    const short = Creating.minWorkingMs - (Date.now() - began);
+    if (short > 0) await new Promise((resolve) => setTimeout(resolve, short));
     setCreated(true);
+    haptic.success();
+    await new Promise((resolve) => setTimeout(resolve, Creating.readyHoldMs));
 
     // On to Your group with the QR sheet open over it (2026-11-28, the user;
     // "Your film is ready" and the full-screen 09 stood here before).
@@ -403,6 +415,21 @@ export default function GroupSizeScreen() {
         style={styles.cta}
       />
 
+      {/* Over everything, safe areas included, while the event is made. */}
+      {edit ? null : (
+        <CreatingOverlay
+          state={
+            created
+              ? 'ready'
+              : finishing ||
+                  creation.phase.kind === 'creating' ||
+                  creation.phase.kind === 'settling'
+                ? 'working'
+                : null
+          }
+          name={scene.name}
+        />
+      )}
     </Screen>
   );
 }

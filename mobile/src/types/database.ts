@@ -132,6 +132,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -153,6 +154,7 @@ export type Database = {
           max_members: number
           missions_per_guest?: number | null
           name: string
+          photo_access?: string
           reveal_delay_hours?: number | null
           reveal_mode?: string
           roll_size?: number | null
@@ -174,6 +176,7 @@ export type Database = {
           max_members?: number
           missions_per_guest?: number | null
           name?: string
+          photo_access?: string
           reveal_delay_hours?: number | null
           reveal_mode?: string
           roll_size?: number | null
@@ -757,6 +760,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -823,6 +827,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1000,6 +1005,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1073,6 +1079,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1103,6 +1110,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1136,6 +1144,38 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
+          reveal_delay_hours: number | null
+          reveal_mode: string
+          roll_size: number | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["event_status"]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_event_photo_access: {
+        Args: { p_access: string; p_event_id: string }
+        Returns: {
+          cover: string | null
+          created_at: string
+          demo: string | null
+          developed_at: string | null
+          ends_at: string
+          event_type: Database["public"]["Enums"]["event_type"]
+          guestbook: boolean
+          host_id: string
+          id: string
+          invite_code: string
+          look: Database["public"]["Enums"]["film_look"]
+          max_members: number
+          missions_per_guest: number | null
+          name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1171,6 +1211,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1201,6 +1242,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1231,6 +1273,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1261,6 +1304,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1296,6 +1340,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null
@@ -1327,6 +1372,7 @@ export type Database = {
           max_members: number
           missions_per_guest: number | null
           name: string
+          photo_access: string
           reveal_delay_hours: number | null
           reveal_mode: string
           roll_size: number | null

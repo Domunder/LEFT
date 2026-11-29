@@ -111,6 +111,9 @@ export const album = {
   guestbookSampleBody: "A sample guest book. Guests leave polaroids and notes like these.",
   guestbookTeaserSample: "Polaroids and notes from the guests.",
   endedWaiting: "The event has ended. Everyone’s photos are revealed {date} at {time}. Until then you only see your own.",
+  /** A host-only event: the note above the photos, for a guest and for the host. */
+  hostOnlyGuest: 'Only the host sees everyone’s photos. You see your own.',
+  hostOnlyHost: 'Only you see everyone’s photos. Guests see their own.',
   guestbookTake: 'Take a polaroid',
   guestbookPick: 'Choose a photo',
   guestbookWrite: 'Write a note',

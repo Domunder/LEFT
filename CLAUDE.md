@@ -1540,6 +1540,41 @@ The screens are **not seen on a device**; a real purchase never ran.
 - A new root route needs the typed-routes file regenerated (`expo start`);
   the local `.expo/types/router.d.ts` was patched by hand.
 
+## Photo privacy, creation animation, viewer close (2026-11-29)
+
+The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
+
+- **Photo privacy: `events.photo_access`, `everyone` (default) or `host`**
+  (migration `20261129030000_photo_access.sql`, verified locally with SQL as
+  host and guest, on staging, **not on production**). Decided: the host
+  changes it **at any time, both ways** (against my advice — opening up shows
+  photos guests took while it was closed); a guest in a host-only event sees
+  only their own photos and a note; it is set in Event settings only, not at
+  creation. **Enforced inside `is_event_revealed()`**, which now reads "the
+  *caller* may see everyone's photos" (the reveal has come and the event is
+  open or the caller is the host) — so every policy that asks it follows.
+  `event_gallery()` hands a guest only their own rows in a host-only event.
+  `set_event_photo_access()` is the door; `setEventPhotoAccess()` /
+  `photoAccessOf()` in `lib/events.ts`. Event settings has a switch "Guests
+  see all photos" with a line under the list; the album shows a lock note for
+  guest and host. The guest book is not part of it. **Not adapted:** the
+  invitation, 12 and the guest intro do not say it; the web camera and the
+  clip follow the server (own photos only) but show no note; the "developed"
+  push still goes to guests.
+- **05.1 while the event is made: `CreatingOverlay`** (tokens `Creating`).
+  The choices go dark in place, a warm light rises from the bottom edge and
+  breathes, "Creating your event…" stands in the middle; when the event and
+  its settings are written the light swells once, "{name} is ready." stands
+  for `readyHoldMs` with a success haptic, then 10 with the invite sheet as
+  before. LEFT's own form of ONCE's sequence — no "film ready" sheet (deleted
+  earlier at the user's wish). Shown from `settling` / `creating`, not while
+  the store sheet is up; an error takes it away.
+- **The viewer cuts the photo to its tile as it closes** (`crop`, `cropW`,
+  `cropH` in `PhotoViewer`, a window around the page's image): the photo
+  used to arrive on its tile uncropped and lie over its neighbours until the
+  viewer left — the "short moment at full format" in the user's recording.
+  It opens out of the same cut.
+
 ## Languages (1.3.0, 2026-11-28)
 
 - **English, German, French, Spanish, Italian — the app only.** The web

@@ -57,6 +57,10 @@ export const onboarding: Translation<typeof source> = {
   ctaOpeningStore: 'Abriendo la tienda…',
   ctaConfirming: 'Confirmando tu compra…',
   ctaWorking: 'Un momento…',
+  /** The overlay while the event is made, and when it is there. */
+  creatingHeadline: 'Creando *tu evento…*',
+  createdHeadline: '*{name}* está listo.',
+  createdBody: 'Ahora invita a tus invitados.',
   changeEnding: 'Cambiar hora de fin',
   errorEndPassed: 'Esa hora de fin ya ha pasado. Elige otra.',
   errorIncomplete: 'Falta algo. Vuelve atrás y complétalo.',

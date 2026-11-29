@@ -61,6 +61,10 @@ export const onboarding = {
   ctaOpeningStore: 'Opening the store…',
   ctaConfirming: 'Confirming your purchase…',
   ctaWorking: 'Working…',
+  /** The overlay while the event is made, and when it is there. */
+  creatingHeadline: 'Creating *your event…*',
+  createdHeadline: '*{name}* is ready.',
+  createdBody: 'Now invite your guests.',
   changeEnding: 'Change ending time',
   errorEndPassed: 'That end time has passed. Pick a new one.',
   errorIncomplete: 'Something is missing. Go back and fill it in.',

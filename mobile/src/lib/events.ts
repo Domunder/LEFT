@@ -662,3 +662,24 @@ export async function deleteAccount(): Promise<void> {
   const { error } = await getSupabase().functions.invoke('delete-account', { body: {} });
   if (error) throw await describeFunctionError(error);
 }
+
+/** Who sees everyone's photos once they are revealed (2026-11-29). */
+export type PhotoAccess = 'everyone' | 'host';
+
+export function photoAccessOf(event: Pick<Event, 'photo_access'>): PhotoAccess {
+  return event.photo_access === 'host' ? 'host' : 'everyone';
+}
+
+/**
+ * The host's switch, at any time and in both directions. The rule itself is
+ * the server's (`is_event_revealed()`): with 'host' a guest only ever reads
+ * their own photos.
+ */
+export async function setEventPhotoAccess(eventId: string, access: PhotoAccess): Promise<Event> {
+  const { data, error } = await getSupabase().rpc('set_event_photo_access', {
+    p_event_id: eventId,
+    p_access: access,
+  });
+  if (error) throw error;
+  return data as unknown as Event;
+}

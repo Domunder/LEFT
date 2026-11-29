@@ -739,7 +739,14 @@ export default function AlbumScreen() {
           ) : null}
           {/* Over, but a delayed reveal is still to come: said where the guest's
               own photos are (the user, 2026-11-29). */}
-          {waiting && !running && endsAt ? (
+          {album.event.photo_access === 'host' ? (
+            <View style={styles.endedNote} accessibilityRole="text">
+              <Feather name="lock" size={AlbumEndedNote.icon} color={Colors.textMuted} />
+              <Body small color={Colors.textDim} style={styles.endedNoteText}>
+                {album.isHost ? t('album.hostOnlyHost') : t('album.hostOnlyGuest')}
+              </Body>
+            </View>
+          ) : waiting && !running && endsAt ? (
             <View style={styles.endedNote} accessibilityRole="text">
               <Feather name="lock" size={AlbumEndedNote.icon} color={Colors.textMuted} />
               <Body small color={Colors.textDim} style={styles.endedNoteText}>

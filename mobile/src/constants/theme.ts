@@ -3275,3 +3275,36 @@ export const AlbumEndedNote = {
 
 /** The invitation's picture on its row in Event settings. */
 export const SettingsThumb = { size: 40, radius: 9 } as const;
+
+/**
+ * 05.1 while the event is being made (2026-11-29): the choices go dark, a
+ * warm light rises from the bottom edge, the words stand in the middle
+ * (`components/ui/creating-overlay.tsx`). Not seen on a device.
+ */
+export const Creating = {
+  scrim: 'rgba(16,16,16,0.82)',
+  fadeMs: 260,
+  wordsMs: 380,
+  /** The light coming up. */
+  rise: { dampingRatio: 1, duration: 900 },
+  /** One breath, in or out. */
+  breathMs: 1700,
+  /** "… is ready": the light swells once and settles a little higher. */
+  swell: { dampingRatio: 0.7, duration: 700 },
+  swellRest: 0.35,
+  /** How long "is ready" stands before the screen moves on. */
+  readyHoldMs: 1300,
+  /** The words are up at least this long, however fast the server was. */
+  minWorkingMs: 900,
+  subGap: 12,
+  glow: {
+    height: '62%',
+    minOpacity: 0.6,
+    breathScale: 0.12,
+    swellScale: 0.3,
+    colors: ['rgba(240,150,70,0)', 'rgba(240,150,70,0.16)', 'rgba(244,170,96,0.5)'],
+    locations: [0, 0.55, 1],
+    edgeHeight: 120,
+    edgeColors: ['rgba(255,214,150,0)', 'rgba(255,214,150,0.42)'],
+  },
+} as const;

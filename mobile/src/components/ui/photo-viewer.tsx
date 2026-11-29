@@ -109,10 +109,15 @@ function toOrigin(
   width: number,
   height: number
 ) {
+  const scale = Math.max(origin.width / fit.width, origin.height / fit.height);
   return {
     x: origin.x + origin.width / 2 - width / 2,
     y: origin.y + origin.height / 2 - height / 2,
-    scale: Math.max(origin.width / fit.width, origin.height / fit.height),
+    scale,
+    // The tile's shape in the photo's own, unscaled points: what is left of
+    // the photo once it is cropped the way the tile crops it.
+    cropW: origin.width / scale,
+    cropH: origin.height / scale,
   };
 }
 
@@ -173,6 +178,17 @@ export function PhotoViewer({
   const targetY = useSharedValue(start?.y ?? 0);
   const targetScale = useSharedValue(start?.scale ?? 1);
   const hasTarget = useSharedValue(start !== null);
+  /**
+   * 1 = cut to its tile's shape, 0 = the whole photo. Without it a photo
+   * arrived on its tile uncropped, lying over its neighbours until the viewer
+   * left (2026-11-29, the user: "a short moment at full format").
+   */
+  const crop = useSharedValue(start ? 1 : 0);
+  const cropW = useSharedValue(start?.cropW ?? width);
+  const cropH = useSharedValue(start?.cropH ?? height);
+  /** The current tile's shape, taken over when the close begins. */
+  const nextCropW = useSharedValue(start?.cropW ?? width);
+  const nextCropH = useSharedValue(start?.cropH ?? height);
 
   // --- open ---------------------------------------------------------------
 
@@ -182,6 +198,7 @@ export function PhotoViewer({
       moveX.value = withSpring(0, Springs.settle);
       moveY.value = withSpring(0, Springs.settle);
       moveScale.value = withSpring(1, Springs.settle);
+      crop.value = withSpring(0, Springs.settle);
     } else {
       fade.value = withTiming(1, { duration: T.fadeMs });
     }
@@ -215,6 +232,13 @@ export function PhotoViewer({
         targetX.value = target.x;
         targetY.value = target.y;
         targetScale.value = target.scale;
+        // Not while the photo is still opening out of its tile.
+        if (crop.value === 0) {
+          cropW.value = target.cropW;
+          cropH.value = target.cropH;
+        }
+        nextCropW.value = target.cropW;
+        nextCropH.value = target.cropH;
         hasTarget.value = true;
       });
     }, 120);
@@ -260,6 +284,12 @@ export function PhotoViewer({
       zoomY.value = withSpring(0, Springs.settle);
 
       if (hasTarget.value) {
+        // From the whole photo to the tile's cut, at the travel's own pace.
+        if (crop.value < 0.01) {
+          cropW.value = nextCropW.value;
+          cropH.value = nextCropH.value;
+        }
+        crop.value = withSpring(1, Springs.settle);
         moveX.value = withSpring(targetX.value, { ...Springs.settle, velocity: velocityX });
         moveScale.value = withSpring(targetScale.value, Springs.settle);
         moveY.value = withSpring(targetY.value, { ...Springs.settle, velocity: velocityY });
@@ -573,6 +603,9 @@ export function PhotoViewer({
                 zoom={zoom}
                 zoomX={zoomX}
                 zoomY={zoomY}
+                crop={crop}
+                cropW={cropW}
+                cropH={cropH}
               />
             ))}
           </Animated.View>
@@ -641,6 +674,9 @@ type PageProps = {
   zoom: SharedValue<number>;
   zoomX: SharedValue<number>;
   zoomY: SharedValue<number>;
+  crop: SharedValue<number>;
+  cropW: SharedValue<number>;
+  cropH: SharedValue<number>;
 };
 
 function Page({
@@ -656,6 +692,9 @@ function Page({
   zoom,
   zoomX,
   zoomY,
+  crop,
+  cropW,
+  cropH,
 }: PageProps) {
   const [fullUri, setFullUri] = useState<string | undefined>(
     typeof photo.full === 'string' ? photo.full : undefined
@@ -694,17 +733,37 @@ function Page({
     };
   });
 
+  // The window the photo is seen through: the whole page at rest, the tile's
+  // shape (centred) when it sits on its tile.
+  const windowStyle = useAnimatedStyle(() => {
+    const c = active.value === index ? crop.value : 0;
+    const w = width + (cropW.value - width) * c;
+    const h = height + (cropH.value - height) * c;
+    return { left: (width - w) / 2, top: (height - h) / 2, width: w, height: h };
+  });
+  // The photo keeps its place on the page while the window closes around it.
+  const imageStyle = useAnimatedStyle(() => {
+    const c = active.value === index ? crop.value : 0;
+    const w = width + (cropW.value - width) * c;
+    const h = height + (cropH.value - height) * c;
+    return { left: (w - width) / 2, top: (h - height) / 2 };
+  });
+
   return (
     <Animated.View style={[styles.page, { left, width, height }, style]}>
-      <Image
-        source={{ uri: fullUri ?? photo.thumbUri }}
-        placeholder={{ uri: photo.thumbUri }}
-        placeholderContentFit="contain"
-        contentFit="contain"
-        transition={fullUri ? 120 : 0}
-        style={StyleSheet.absoluteFill}
-        accessibilityIgnoresInvertColors
-      />
+      <Animated.View style={[styles.window, windowStyle]}>
+        <Animated.View style={[styles.photo, { width, height }, imageStyle]}>
+          <Image
+            source={{ uri: fullUri ?? photo.thumbUri }}
+            placeholder={{ uri: photo.thumbUri }}
+            placeholderContentFit="contain"
+            contentFit="contain"
+            transition={fullUri ? 120 : 0}
+            style={StyleSheet.absoluteFill}
+            accessibilityIgnoresInvertColors
+          />
+        </Animated.View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -719,6 +778,13 @@ const styles = StyleSheet.create({
   page: {
     position: 'absolute',
     top: 0,
+  },
+  window: {
+    position: 'absolute',
+    overflow: 'hidden',
+  },
+  photo: {
+    position: 'absolute',
   },
   top: {
     position: 'absolute',

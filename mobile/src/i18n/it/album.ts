@@ -102,6 +102,9 @@ export const album: Translation<typeof source> = {
   guestbookSampleBody: "Un libro degli ospiti di esempio. Gli ospiti lasciano polaroid e biglietti come questi.",
   guestbookTeaserSample: "Polaroid e biglietti degli ospiti.",
   endedWaiting: "L’evento è finito. Le foto di tutti saranno visibili il {date} alle {time}. Fino ad allora vedi solo le tue.",
+  /** A host-only event: the note above the photos, for a guest and for the host. */
+  hostOnlyGuest: 'Solo l’host vede le foto di tutti. Tu vedi le tue.',
+  hostOnlyHost: 'Solo tu vedi le foto di tutti. Gli ospiti vedono le proprie.',
   guestbookTake: 'Scatta una polaroid',
   guestbookPick: 'Scegli una foto',
   guestbookWrite: 'Scrivi una nota',
