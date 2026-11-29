@@ -108,7 +108,10 @@ It is being reframed. **Read `docs/MILESTONES.md` first** — it is the plan.
   **All five 1.3.0 migrations are on staging since 2026-11-28** (pushed with
   `npm run db:push:staging`, the new doors checked there over HTTP as a
   guest; `types/database.ts` is generated from staging) — where a section
-  below says "local only", read "local and staging". **Not on production.**
+  below says "local only", read "local and staging". **On production since
+  2026-11-29** (every migration through `photo_access` and the
+  `upgrade-event` function, `npm run db:push:prod`) — read "on staging, not
+  on production" anywhere below as history.
 - **Next:** the user's items in `docs/LAUNCH.md`; in code: "Report photo"
   (Apple 1.2), a CAPTCHA token for anonymous sign-in, the first Android build.
 
