@@ -86,6 +86,7 @@ import { listMyEventSummaries, type EventSummary } from '@/lib/events';
 import { destinationFor, filmPhase, tickIntervalMs } from '@/lib/film-status';
 import { haptic } from '@/lib/haptics';
 import { hiddenMoments } from '@/lib/hidden-moments';
+import { takePreloadedMoments } from '@/lib/moments-preload';
 import { useMomentActions } from '@/hooks/use-moment-actions';
 import { dismissPrompt, isPromptDismissed } from '@/lib/prompt-dismissal';
 
@@ -127,8 +128,12 @@ export default function FilmsScreen() {
   // the bottom inset is this screen's to hand out, not `<Screen>`'s.
   const insets = useSafeAreaInsets();
 
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
-  const [covers, setCovers] = useState(NO_COVERS);
+  // Read behind the splash at launch (`lib/moments-preload.ts`): the first frame has the cards.
+  const [preloaded] = useState(takePreloadedMoments);
+  const [state, setState] = useState<LoadState>(() =>
+    preloaded ? { kind: 'ready', events: preloaded.events } : { kind: 'loading' }
+  );
+  const [covers, setCovers] = useState(() => preloaded?.covers ?? NO_COVERS);
   const [session, setSession] = useState<Session | null>(null);
   const [promptDismissed, setPromptDismissed] = useState(true);
   const [now, setNow] = useState(() => new Date());

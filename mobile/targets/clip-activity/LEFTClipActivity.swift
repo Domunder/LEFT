@@ -200,7 +200,7 @@ private struct Missions: View {
     if state.missionsTotal > 0 {
       let all = state.missionsDone >= state.missionsTotal
       HStack(spacing: 4) {
-        Image(systemName: all ? "checkmark" : "scope")
+        Image(systemName: all ? "checkmark" : "target")
           .font(.system(size: 11, weight: .medium))
         Text("Missions \(state.missionsDone)/\(state.missionsTotal)")
           .font(.system(size: 13, weight: .medium).monospacedDigit())

@@ -925,18 +925,21 @@ export default function AlbumScreen() {
             // in a while (`lib/review.ts`; the user, 2026-11-29).
             if (developed && !album?.event.demo) askForReviewAfterAlbum(viewed.current.size);
           }}
+          // A photo already marked: its caption opens the picker, and no second
+          // "Mission" button stands under it (the user, 2026-11-29).
+          missionAction={(viewed, index) =>
+            tags.taggable && (!developed || photos[index]?.mine)
+              ? () => tags.openPicker(viewed.id)
+              : null
+          }
           renderActions={(viewed, index) => {
             if (!developed) {
               // One's own photo, before the reveal: mark it for a mission.
-              return tags.taggable ? (
+              return tags.taggable && !viewed.mission ? (
                 <GlassButton
                   icon="target"
                   label={t('camera.mission')}
-                  accessibilityLabel={
-                    viewed.mission
-                      ? t('camera.missionChangeA11y', { mission: viewed.mission })
-                      : t('camera.missionMarkA11y')
-                  }
+                  accessibilityLabel={t('camera.missionMarkA11y')}
                   onPress={() => tags.openPicker(viewed.id)}
                 />
               ) : null;
@@ -960,15 +963,11 @@ export default function AlbumScreen() {
                   onPress={() => void shareOne(photo)}
                 />
                 {/* A live reveal: an own photo can still be marked, or unmarked. */}
-                {photo.mine && tags.taggable ? (
+                {photo.mine && tags.taggable && !viewed.mission ? (
                   <GlassButton
                     icon="target"
                     label={t('camera.mission')}
-                    accessibilityLabel={
-                      viewed.mission
-                        ? t('camera.missionChangeA11y', { mission: viewed.mission })
-                        : t('camera.missionMarkA11y')
-                    }
+                    accessibilityLabel={t('camera.missionMarkA11y')}
                     onPress={() => tags.openPicker(viewed.id)}
                   />
                 ) : null}

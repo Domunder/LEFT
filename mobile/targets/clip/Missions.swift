@@ -29,7 +29,7 @@ struct MissionCapsule: View {
   var body: some View {
     Button(action: action) {
       HStack(spacing: CameraTokens.missionsGap) {
-        Image(systemName: all ? "checkmark" : "scope")
+        Image(systemName: all ? "checkmark" : "target")
           .font(.system(size: CameraTokens.missionsIcon, weight: .medium))
         Text(compact ? "\(done)/\(total)" : "Missions \(done)/\(total)")
           .font(Fonts.medium(CameraTokens.missionsFont))
@@ -64,7 +64,7 @@ struct ArmedNote: View {
     HStack(spacing: 6) {
       Button(action: open) {
         HStack(spacing: 6) {
-          Image(systemName: "scope")
+          Image(systemName: "target")
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(Theme.text)
           (Text("Next photo: ").foregroundStyle(Theme.textMuted) + Text(text).foregroundStyle(Theme.text))
@@ -122,7 +122,7 @@ struct MissionListSheet: View {
           if isDone {
             Label("Done", systemImage: "checkmark").foregroundStyle(Theme.green)
           } else if isArmed {
-            Label("Next photo", systemImage: "scope").foregroundStyle(Theme.text)
+            Label("Next photo", systemImage: "target").foregroundStyle(Theme.text)
           } else {
             Image(systemName: "camera").foregroundStyle(Theme.textMuted)
           }

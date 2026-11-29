@@ -853,13 +853,17 @@ struct GlassButton: View {
   var icon: String?
   var title: String?
   var tint: Color = Theme.text
+  /// A 48 pt capsule — the waiting screen's two actions (the user, 2026-11-29).
+  var large = false
   /// What VoiceOver says.
   let label: String
   let action: () -> Void
   @Environment(\.isEnabled) private var isEnabled
 
+  private var height: CGFloat { large ? AlbumTokens.capsuleHeight : ButtonTokens.capsuleHeight }
+
   var body: some View {
-    let slop = title == nil ? 0 : (ButtonTokens.minTarget - ButtonTokens.capsuleHeight) / 2
+    let slop = title == nil ? 0 : max(0, (ButtonTokens.minTarget - height) / 2)
     Button(action: action) {
       face
         .padding(.vertical, slop)
@@ -876,15 +880,15 @@ struct GlassButton: View {
       HStack(spacing: ButtonTokens.capsuleGap) {
         if let icon {
           Image(systemName: icon)
-            .font(.system(size: ButtonTokens.capsuleIcon, weight: .medium))
+            .font(.system(size: large ? AlbumTokens.capsuleIcon : ButtonTokens.capsuleIcon, weight: .medium))
         }
         Text(title)
-          .font(Fonts.medium(ButtonTokens.capsuleFont))
+          .font(Fonts.medium(large ? 15 : ButtonTokens.capsuleFont))
           .lineLimit(1)
       }
       .foregroundStyle(tint)
-      .padding(.horizontal, ButtonTokens.capsulePaddingX)
-      .frame(height: ButtonTokens.capsuleHeight)
+      .padding(.horizontal, large ? AlbumTokens.capsulePaddingX : ButtonTokens.capsulePaddingX)
+      .frame(height: height)
       .glass(Capsule(), interactive: true)
     } else {
       Image(systemName: icon ?? "circle")

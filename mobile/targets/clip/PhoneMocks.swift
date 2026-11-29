@@ -281,7 +281,7 @@ struct MissionNoteMock: View {
   var body: some View {
     let T = PhoneStageTokens.self
     HStack(alignment: .top, spacing: 10) {
-      Image(systemName: "scope")
+      Image(systemName: "target")
         .font(.system(size: 15, weight: .medium))
         .foregroundStyle(Theme.text)
         .padding(.top, 2)
