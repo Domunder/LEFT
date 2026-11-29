@@ -110,9 +110,11 @@ function profileFrom(session: Session | null): Profile | null {
   if (!user) return null;
 
   if (isAnonymous(user)) {
+    // The name they gave on 11 (kept on the account), else "Guest".
+    const known = resolveDisplayName(user);
     return {
-      name: t('common.guest'),
-      initials: '?',
+      name: known ?? t('common.guest'),
+      initials: known ? initialsFor(known) : '?',
       detail: t('settings.guestDetail'),
       guest: true,
     };
@@ -342,12 +344,11 @@ export default function SettingsScreen() {
           </Display>
 
           {profile ? (
-            // A signed-in account's name can be changed here (`name-sheet`);
-            // a guest's is asked per moment on 11.
+            // Anyone's name can be changed here (`name-sheet`) — a guest's
+            // too since 2026-11-29 (the user): it rewrites every moment's roster.
             <PressScale
               accessibilityRole="button"
               accessibilityLabel={t('settings.nameEditA11y', { name: profile.name })}
-              disabled={profile.guest}
               scale={Press.cardScale}
               onPress={() => router.push('/name-sheet')}
               style={styles.profile}>
@@ -363,9 +364,7 @@ export default function SettingsScreen() {
                   </Text>
                 ) : null}
               </View>
-              {profile.guest ? null : (
-                <Feather name="edit-2" size={S.profile.editIcon} color={Colors.textFaint} />
-              )}
+              <Feather name="edit-2" size={S.profile.editIcon} color={Colors.textFaint} />
             </PressScale>
           ) : null}
 

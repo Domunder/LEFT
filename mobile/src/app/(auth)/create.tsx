@@ -26,49 +26,34 @@
  *    hosting would be reading far too much into a tap.
  *  - it `replace`s onward on success, so the gate is not behind them once passed
  *
- * Not in the artboard, which draws no guest-to-host upgrade at all — flagged in
- * CLAUDE.md alongside `(auth)/keep`.
+ * **It looks exactly like 01 Landing** (2026-11-29, the user: coming from the
+ * App Clip as a guest, "new moment" must show "the exact same login screen as
+ * normal"): `LandingView`, with a close button. Only what Google and Apple do
+ * differs — they link here, they sign in there. (Its own headline, "Start
+ * your own memory", and "Not now" are gone with the old layout.)
  */
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AuthButton } from '@/components/ui/auth-button';
-import { em } from '@/components/ui/rich';
-import { Screen } from '@/components/ui/screen';
-import { ScreenHeader } from '@/components/ui/screen-header';
-import { Body, Caption, Display } from '@/components/ui/typography';
-import {
-  AuthButton as AuthButtonToken,
-  Colors,
-  SignUp,
-  Spacing,
-} from '@/constants/theme';
+import { LandingView, type LandingPhase, type LandingProvider } from '@/components/ui/landing-view';
 import { t } from '@/i18n';
 import {
   getSession,
   isIdentityInUse,
   isSignInCancelled,
   linkIdentity,
-  NATIVE_AUTH_UNAVAILABLE,
   resolveDisplayName,
-  SHOWS_APPLE,
 } from '@/lib/auth';
 import { offerAccountSwitch } from '@/lib/account-switch';
 
-type Provider = 'google' | 'apple';
-
 export default function CreateAccountScreen() {
   const router = useRouter();
+  const [phase, setPhase] = useState<LandingPhase>({ kind: 'idle' });
 
-  const [busy, setBusy] = useState<Provider | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handle(provider: Provider) {
-    if (busy) return;
-    setBusy(provider);
-    setError(null);
+  async function handle(provider: LandingProvider) {
+    if (phase.kind === 'signingIn') return;
+    setPhase({ kind: 'signingIn', provider });
 
     try {
       await linkIdentity(provider);
@@ -96,10 +81,9 @@ export default function CreateAccountScreen() {
       }
       // Backing out of a native sheet is not a failure; an error banner left
       // behind by a dismissed sheet reads as broken. Same call `keep` makes.
-      if (!isSignInCancelled(e)) {
-        setError(t('errors.signInFailed'));
-      }
-      setBusy(null);
+      setPhase(
+        isSignInCancelled(e) ? { kind: 'idle' } : { kind: 'error', message: t('errors.signInFailed') }
+      );
     }
   }
 
@@ -111,109 +95,21 @@ export default function CreateAccountScreen() {
         router.replace(href === '/(auth)/name' ? href : '/(onboarding)/event');
         return;
       }
+      setPhase({ kind: 'idle' });
     } catch (switchError) {
-      if (!isSignInCancelled(switchError)) setError(t('errors.signInFailed'));
+      setPhase(
+        isSignInCancelled(switchError)
+          ? { kind: 'idle' }
+          : { kind: 'error', message: t('errors.signInFailed') }
+      );
     }
-    setBusy(null);
   }
 
+  // Pushed from Moments, so closing is a real answer — it declines *hosting*,
+  // nothing else (see the note at the top).
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/(library)/films'));
+
   return (
-    <Screen padded={false} edges={[]}>
-      <View style={styles.content}>
-        {/* Pushed from the library, so back is a real answer here. */}
-        <ScreenHeader backFallback="/(library)/films" />
-
-        <View style={styles.center}>
-          <Display size="xl" style={styles.headline}>
-            {em(t('auth.createHeadline'))}
-          </Display>
-          <Body color={Colors.textMuted} style={styles.subcopy}>
-            {t('auth.createBody')}
-          </Body>
-        </View>
-
-        <View style={styles.actions}>
-          <View style={styles.providers}>
-            <AuthButton
-              label="Google"
-              icon="google"
-              onPress={() => void handle('google')}
-              disabled={NATIVE_AUTH_UNAVAILABLE || busy !== null}
-              busy={busy === 'google'}
-            />
-            {SHOWS_APPLE && (
-              <AuthButton
-                label="Apple"
-                icon="apple"
-                onPress={() => void handle('apple')}
-                disabled={NATIVE_AUTH_UNAVAILABLE || busy !== null}
-                busy={busy === 'apple'}
-              />
-            )}
-          </View>
-
-          {error ? (
-            <Caption color={Colors.gold} style={styles.note}>
-              {error}
-            </Caption>
-          ) : NATIVE_AUTH_UNAVAILABLE ? (
-            <Caption style={styles.note}>
-              {'Google and Apple sign-in need a development build — see docs/social-sign-in.md.'}
-            </Caption>
-          ) : null}
-
-          {/* See the note at the top — this declines *hosting*, nothing else. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('common.notNow')}
-            onPress={() => router.back()}
-            disabled={busy !== null}
-            hitSlop={Spacing.md}
-            style={({ pressed }) => [styles.decline, pressed && styles.pressed]}>
-            <Caption color={Colors.textFaint}>{t('common.notNow')}</Caption>
-          </Pressable>
-        </View>
-      </View>
-    </Screen>
+    <LandingView phase={phase} onProvider={(provider) => void handle(provider)} onBack={close} />
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    flex: 1,
-    paddingTop: Spacing.screenTop,
-    paddingHorizontal: Spacing.screenX,
-    paddingBottom: SignUp.paddingBottom,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SignUp.centerPaddingX,
-  },
-  headline: {
-    textAlign: 'center',
-    marginBottom: SignUp.headlineGap,
-  },
-  subcopy: {
-    textAlign: 'center',
-  },
-  actions: {
-    flexShrink: 0,
-  },
-  providers: {
-    flexDirection: 'row',
-    gap: AuthButtonToken.rowGap,
-  },
-  note: {
-    textAlign: 'center',
-    marginTop: SignUp.noteGap,
-  },
-  decline: {
-    alignSelf: 'center',
-    marginTop: SignUp.noteGap,
-  },
-  pressed: {
-    opacity: 0.6,
-  },
-});

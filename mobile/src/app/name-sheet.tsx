@@ -7,7 +7,8 @@
  * person is on (`set_my_display_name()`), so the moments they are already in
  * show the new name too — a name used to be fixed per event at joining.
  *
- * Signed-in accounts only: a guest's name is asked per moment on 11.
+ * Guests too (2026-11-29, the user): an anonymous account has the name it
+ * gave on 11 in its metadata, and `set_my_display_name()` accepts it.
  *
  * No `flex: 1` on the root: the sheet measures this view to size itself
  * (see `time-sheet.tsx`).

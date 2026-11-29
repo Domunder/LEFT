@@ -1837,7 +1837,16 @@ device.**
 
 **A guest cannot host.** `create_event()` reads `auth.users.is_anonymous` and
 refuses with `hint = 'anonymous'`; the library's plus routes an anonymous session
-to `(auth)/create`. `INSERT` on `public.events` is revoked — `create_event()` is
+to `(auth)/create`. **Since 2026-11-29 (the user) `(auth)/create` looks exactly
+like 01 Landing** — both draw `components/ui/landing-view.tsx`; the gate adds a
+close button and *links* the provider instead of signing in.
+
+**Guests change their name on 20 too** (2026-11-29, the user): the profile
+card opens `name-sheet` for anyone; `set_my_display_name()` already accepted
+anonymous callers. **Guests never see a host screen:** the `(host)` layout
+replaces a non-host onto the moment's own destination (`useHostOnly`), on top
+of the server's refusals (RLS on `events`, every `set_event_*`, the cover's
+storage policies). None of it seen on a device. `INSERT` on `public.events` is revoked — `create_event()` is
 the only door.
 
 ## The ambient glow
