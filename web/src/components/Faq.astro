@@ -1,9 +1,19 @@
 ---
-import type { Faq } from '../site';
+import type { Faq, FaqIcon } from '../site';
 
 /** `compact`: smaller type and tighter rows (the home page). `more`: a link under the list. */
 type Props = { items: Faq[]; id?: string; compact?: boolean; more?: { href: string; label: string } };
 const { items, id = 'faq', compact = false, more } = Astro.props;
+
+/** Feather icons (24 grid, stroked), the set the app uses. */
+const ICONS: Record<FaqIcon, string> = {
+  camera: 'M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2zM12 17a4 4 0 100-8 4 4 0 000 8z',
+  user: 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z',
+  clock: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 6v6l4 2',
+  image: 'M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zM8.5 10a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM21 15l-5-5L5 21',
+  tag: 'M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82zM7 7h.01',
+  lock: 'M5 11h14a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2v-7a2 2 0 012-2zM7 11V7a5 5 0 0110 0v4',
+};
 ---
 
 <section id={id} class:list={['faq', { compact }]}>
@@ -17,8 +27,13 @@ const { items, id = 'faq', compact = false, more } = Astro.props;
         items.map((item) => (
           <details>
             <summary>
+              {item.icon && (
+                <span class="q-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d={ICONS[item.icon]} /></svg>
+                </span>
+              )}
               <h3>{item.q}</h3>
-              <svg viewBox="0 0 20 20" aria-hidden="true">
+              <svg viewBox="0 0 20 20" aria-hidden="true" class="toggle">
                 <path d="M10 4v12M4 10h12" />
               </svg>
             </summary>
@@ -73,9 +88,32 @@ const { items, id = 'faq', compact = false, more } = Astro.props;
 
   summary h3 {
     font-size: 1.25rem;
+    flex: 1;
   }
 
-  summary svg {
+  .q-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    margin-right: -6px;
+    border-radius: 12px;
+    background: rgba(240, 180, 120, 0.1);
+    border: 1px solid rgba(240, 180, 120, 0.22);
+  }
+
+  .q-icon svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: var(--amber);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  summary .toggle {
     flex: none;
     width: 20px;
     height: 20px;
@@ -86,7 +124,7 @@ const { items, id = 'faq', compact = false, more } = Astro.props;
     transition: transform 0.35s var(--ease);
   }
 
-  details[open] summary svg {
+  details[open] summary .toggle {
     transform: rotate(45deg);
   }
 
@@ -111,7 +149,7 @@ const { items, id = 'faq', compact = false, more } = Astro.props;
     letter-spacing: -0.005em;
   }
 
-  .compact summary svg {
+  .compact summary .toggle {
     width: 16px;
     height: 16px;
   }

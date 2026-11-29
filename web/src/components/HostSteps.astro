@@ -1,0 +1,140 @@
+---
+/**
+ * The host's three steps, each with a close-up of the phone. The scroll story
+ * above shows the guest's side (scan, shoot, develop); this is the other one
+ * (the user, 2026-11-29: "1, 2, 3 with close-up shots of the phone").
+ */
+import Phone from './Phone.astro';
+import weddingCouple from '../assets/photos/wedding-couple.jpg';
+
+const STEPS = [
+  {
+    n: '1',
+    title: ['Create', 'your event.'],
+    body: 'A name, a film look and how many photos everyone gets. Free for up to 50 guests.',
+    focus: 'top',
+  },
+  {
+    n: '2',
+    title: ['Share', 'the QR code.'],
+    body: 'Print it on the invitation, set it on the tables or send the link. Guests are in within seconds.',
+    focus: 'bottom',
+  },
+  {
+    n: '3',
+    title: ['Get', 'everyone’s album.'],
+    body: 'When it ends, every photo develops at once — one album, from every point of view.',
+    focus: 'top',
+  },
+] as const;
+---
+
+<section id="steps" class="how">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">How it works</p>
+      <h2>Ready in <em>a minute.</em></h2>
+    </div>
+    <ol class="steps">
+      {
+        STEPS.map((step, i) => (
+          <li class="step reveal" style={`--d:${i * 0.08}s`}>
+            <div class:list={['shot', step.focus]}>
+              {i === 0 && <Phone screen="looks" photo={weddingCouple} label="Creating an event in LEFT: picking the film look" />}
+              {i === 1 && <Phone screen="invite" label="LEFT's invite sheet with the event's QR code and link" />}
+              {i === 2 && <Phone screen="album" guestbookRow={false} label="A developed LEFT album: everyone's photos in one place" />}
+            </div>
+            <div class="copy">
+              <span class="n">{step.n}</span>
+              <h3>
+                {step.title[0]} <em>{step.title[1]}</em>
+              </h3>
+              <p>{step.body}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 20px;
+  }
+
+  @media (min-width: 900px) {
+    .steps {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .step {
+    display: grid;
+    border-radius: var(--radius);
+    background: var(--card);
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+
+  /* The close-up: the phone larger than the card, cut off, fading at the cut. */
+  .shot {
+    position: relative;
+    height: clamp(280px, 30vw, 360px);
+    overflow: hidden;
+    background: radial-gradient(80% 70% at 50% 40%, rgba(240, 180, 120, 0.14), transparent 70%);
+  }
+
+  .shot :global(.phone) {
+    position: absolute;
+    left: 50%;
+    width: min(94%, 340px);
+    translate: -50% 0;
+  }
+
+  .shot.top {
+    mask-image: linear-gradient(#000 70%, transparent);
+  }
+
+  .shot.top :global(.phone) {
+    top: 28px;
+  }
+
+  .shot.bottom {
+    mask-image: linear-gradient(transparent, #000 30%);
+  }
+
+  .shot.bottom :global(.phone) {
+    bottom: 28px;
+  }
+
+  .copy {
+    display: grid;
+    gap: 10px;
+    padding: 4px 26px 28px;
+  }
+
+  .n {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(240, 180, 120, 0.5);
+    color: var(--amber);
+    font: 400 1rem/1 var(--numeral);
+  }
+
+  h3 em {
+    font-style: italic;
+  }
+
+  .copy p {
+    color: var(--ink-70);
+    font-size: 0.95rem;
+  }
+</style>

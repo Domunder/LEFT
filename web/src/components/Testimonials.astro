@@ -1,0 +1,120 @@
+---
+/**
+ * What people said, small cards in a row. Only real quotes from
+ * `TESTIMONIALS` (site.ts) — never invented ones, and no made-up ratings or
+ * counts. While the list is empty the section exists in `astro dev` only,
+ * with marked placeholders, so the layout can be judged; the built site
+ * leaves it out.
+ */
+import { SITE, TESTIMONIALS, type Testimonial } from '../site';
+
+const PLACEHOLDERS: Testimonial[] = [
+  { quote: 'Placeholder — a friend’s real words go here, two or three sentences at most.', name: 'First name', event: 'Wedding' },
+  { quote: 'Placeholder — what they liked, in their own words.', name: 'First name', event: 'Birthday' },
+  { quote: 'Placeholder — the moment that surprised them.', name: 'First name', event: 'Trip' },
+];
+
+const items = TESTIMONIALS.length ? TESTIMONIALS : import.meta.env.DEV ? PLACEHOLDERS : [];
+const placeholder = !TESTIMONIALS.length;
+---
+
+{
+  items.length > 0 && (
+    <section id="voices" class:list={['voices', { placeholder }]}>
+      <div class="wrap">
+        <div class="section-head center reveal">
+          <p class="eyebrow">Word of mouth</p>
+          <h2>
+            Every photo, <em>from every angle.</em>
+          </h2>
+          <p class="lede">What people say about LEFT.</p>
+        </div>
+        <ul class="cards">
+          {items.map((item, i) => (
+            <li class="card reveal" style={`--d:${i * 0.06}s`}>
+              {/* No stars: nobody gave a rating, and stars would claim one. */}
+              <span class="mark" aria-hidden="true">“</span>
+              <blockquote>{item.quote}</blockquote>
+              <p class="who">
+                <b>{item.name}</b> · {item.event}
+              </p>
+            </li>
+          ))}
+        </ul>
+        {SITE.appStoreUrl && (
+          <p class="more reveal">
+            <a class="pill pill-primary" href={SITE.appStoreUrl}>
+              Create your event album
+            </a>
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .section-head .lede {
+    margin-inline: auto;
+  }
+
+  .cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+
+  @media (min-width: 900px) {
+    .cards {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .card {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    padding: 22px 22px 20px;
+    border-radius: 22px;
+    background: var(--card);
+    border: 1px solid var(--line);
+  }
+
+  .placeholder .card {
+    border-style: dashed;
+    border-color: rgba(240, 180, 120, 0.45);
+  }
+
+  .mark {
+    font: 400 2.6rem/0.6 var(--numeral);
+    color: var(--amber);
+    height: 18px;
+  }
+
+  blockquote {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.08rem;
+    line-height: 1.45;
+    color: var(--ink);
+    text-wrap: pretty;
+  }
+
+  .who {
+    font-size: 0.82rem;
+    color: var(--ink-55);
+  }
+
+  .who b {
+    color: var(--ink-70);
+    font-weight: 600;
+  }
+
+  .more {
+    display: flex;
+    justify-content: center;
+    margin-top: 36px;
+  }
+</style>
