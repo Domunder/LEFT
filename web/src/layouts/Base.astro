@@ -6,7 +6,8 @@ import '@fontsource/dm-serif-display/400.css';
 import '../styles/global.css';
 import { Image } from 'astro:assets';
 import logo from '../assets/left-logo.png';
-import { NAV, SITE } from '../site';
+import { SITE } from '../site';
+import { LANGS, LANG_NAMES, OG_LOCALES, basePath, dict, isTranslated, langOf, localize } from '../i18n';
 import { GUIDES } from '../guides';
 import TryBadge from '../components/TryBadge.astro';
 import StoreButtons from '../components/StoreButtons.astro';
@@ -59,6 +60,26 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href;
 const ogUrl = new URL(ogImage, SITE.url).href;
 const year = new Date().getFullYear();
 const path = Astro.url.pathname;
+const lang = langOf(Astro.url);
+const d = dict(lang).common;
+const home = localize(lang, '/');
+const NAV = [
+  { href: localize(lang, '/#how'), label: d.nav.how },
+  { href: localize(lang, '/wedding/'), label: d.nav.weddings },
+  { href: localize(lang, '/missions/'), label: d.nav.missions },
+  { href: localize(lang, '/pricing/'), label: d.nav.pricing },
+];
+/**
+ * The same page in every language when it has been translated (src/i18n),
+ * else each language's home page. Translated pages also point search engines
+ * at each other (`hreflang`), English being the default.
+ */
+const translated = isTranslated(path);
+const english = basePath(path);
+const alternates = LANGS.map((code) => ({
+  lang: code,
+  href: translated ? localize(code, english) : localize(code, '/'),
+}));
 /** Apple's logo, for the header's App Store button. */
 const APPLE =
   'M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.5zM14.2 6.1c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.3-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.21z';
@@ -67,36 +88,40 @@ const FOOTER = [
   {
     title: 'LEFT',
     links: [
-      { href: '/#how', label: 'How it works' },
-      { href: '/wedding/', label: 'Weddings' },
-      { href: '/missions/', label: 'Missions' },
-      { href: '/pricing/', label: 'Pricing' },
-      { href: SITE.demoPath, label: 'Try the demo' },
-      { href: '/#faq', label: 'FAQ' },
+      ...NAV,
+      { href: SITE.demoPath, label: d.footer.tryDemo },
+      { href: localize(lang, '/#faq'), label: d.footer.faq },
     ],
   },
-  { title: 'Ideas for your event', links: GUIDES.map((guide) => ({ href: `/${guide.slug}/`, label: guide.short })) },
+  { title: d.footer.ideas, links: GUIDES.map((guide) => ({ href: `/${guide.slug}/`, label: guide.short })) },
   {
-    title: 'Compare',
+    title: d.footer.compare,
     links: [
-      { href: '/compare/', label: 'All apps compared' },
+      { href: '/compare/', label: d.footer.allCompared },
       { href: '/compare/pov/', label: 'LEFT vs POV' },
       { href: '/compare/once/', label: 'LEFT vs Once' },
       { href: '/compare/lense/', label: 'LEFT vs Lense' },
-      { href: '/blog/', label: 'Blog' },
+      { href: '/blog/', label: d.footer.blog },
     ],
   },
 ];
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {
+      translated &&
+        !noindex && [
+          ...alternates.map((alt) => <link rel="alternate" hreflang={alt.lang} href={new URL(alt.href, SITE.url).href} />),
+          <link rel="alternate" hreflang="x-default" href={new URL(english, SITE.url).href} />,
+        ]
+    }
     {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="theme-color" content="#101010" />
     {
@@ -121,7 +146,7 @@ const FOOTER = [
     <meta property="og:image" content={ogUrl} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="en" />
+    <meta property="og:locale" content={OG_LOCALES[lang]} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -154,11 +179,11 @@ const FOOTER = [
         setTimeout(show, 350);
       })();
     </script>
-    {!app && <a class="skip" href="#main">Skip to content</a>}
+    {!app && <a class="skip" href="#main">{d.skip}</a>}
     {!app && (
     <header class="site-header" data-header>
-      <nav class="wrap bar" aria-label="Main">
-        <a class="brand" href="/" aria-label="LEFT, home">
+      <nav class="wrap bar" aria-label={d.mainNav}>
+        <a class="brand" href={home} aria-label={d.home}>
           <Image src={logo} alt="" width={24} height={24} densities={[1, 2, 3]} loading="eager" />
           <span>LEFT</span>
         </a>
@@ -176,10 +201,10 @@ const FOOTER = [
               </ul>
               <a class="cta" href={SITE.appStoreUrl ?? '/#get'}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={APPLE} /></svg>
-                Download
+                {d.download}
               </a>
               <details class="menu">
-                <summary aria-label="Menu">
+                <summary aria-label={d.menu}>
                   <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                     <path d="M3 6.5h14M3 13.5h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                   </svg>
@@ -206,19 +231,19 @@ const FOOTER = [
     {!app && (
     <footer class="site-footer">
       <div class="wrap foot-top" id="get">
-        <p class="foot-line">Every guest a camera. <em>One album at the end.</em></p>
+        <p class="foot-line">{d.footer.line[0]} <em>{d.footer.line[1]}</em></p>
         <div class="foot-get">
           <StoreButtons />
-          <p>Free for up to 50 guests. Guests need no account.</p>
+          <p>{d.footer.getNote}</p>
         </div>
       </div>
       <div class="wrap foot-cols">
         <div class="foot-brand">
-          <a class="brand" href="/" aria-label="LEFT, home">
+          <a class="brand" href={home} aria-label={d.home}>
             <Image src={logo} alt="" width={24} height={24} densities={[1, 2, 3]} />
             <span>LEFT</span>
           </a>
-          <p>The disposable camera app for weddings, parties and trips.</p>
+          <p>{d.footer.brand}</p>
           {SITE.contactEmail && <a class="mail" href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>}
         </div>
         {
@@ -237,10 +262,17 @@ const FOOTER = [
         }
       </div>
       <div class="wrap foot-bottom">
-        <p>© {year} LEFT. Photos only, developed together.</p>
+        <p>© {year} LEFT. {d.footer.bottom}</p>
+        <nav class="foot-langs" aria-label={d.footer.language}>
+          {alternates.map((alt) => (
+            <a href={alt.href} hreflang={alt.lang} lang={alt.lang} aria-current={alt.lang === lang ? 'true' : undefined}>
+              {LANG_NAMES[alt.lang]}
+            </a>
+          ))}
+        </nav>
         <p class="foot-legal">
-          <a href="/terms/">Terms</a>
-          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">{d.footer.terms}</a>
+          <a href="/privacy/">{d.footer.privacy}</a>
         </p>
       </div>
     </footer>
@@ -708,5 +740,21 @@ const FOOTER = [
   .foot-legal a {
     padding-block: 0;
     color: var(--ink-55);
+  }
+
+  /* The language switcher: five plain words, the current one lit. */
+  .foot-langs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+  }
+
+  .site-footer .foot-langs a {
+    padding-block: 0;
+    color: var(--ink-55);
+  }
+
+  .site-footer .foot-langs a[aria-current] {
+    color: var(--ink);
   }
 </style>

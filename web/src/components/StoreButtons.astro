@@ -5,6 +5,9 @@
  * a button that leads nowhere would be a lie.
  */
 import { SITE } from '../site';
+import { dict, langOf } from '../i18n';
+
+const d = dict(langOf(Astro.url)).common.store;
 
 const stores = [
   { id: 'ios', name: 'App Store', url: SITE.appStoreUrl },
@@ -22,7 +25,7 @@ const stores = [
             <path d="M12 4v11M7 10.500l5 5 5-5M5 20h14" />
           </svg>
           <span>
-            <small>{store.url ? 'Download on' : 'Coming soon to'}</small>
+            <small>{store.url ? d.downloadOn : d.soon}</small>
             {store.name}
           </span>
         </Tag>

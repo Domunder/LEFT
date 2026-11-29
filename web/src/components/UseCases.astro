@@ -26,13 +26,13 @@ import tripFriends from '../assets/photos/trip-friends.jpg';
 import tripVan from '../assets/photos/trip-van.jpg';
 import tripTrunk from '../assets/photos/trip-trunk.jpg';
 import dinnerCandle from '../assets/photos/dinner-candle.jpg';
+import { dict, fmt, langOf } from '../i18n';
+
+const d = dict(langOf(Astro.url)).useCases;
 
 type Print = { src: ImageMetadata; by: string };
 type Case = {
-  id: string;
-  name: string;
-  line: [string, string];
-  title: string;
+  id: keyof typeof d.cases;
   camera: ImageMetadata;
   tile: ImageMetadata;
   left: number;
@@ -43,13 +43,10 @@ type Case = {
 const names = ['Mia', 'Jonas', 'Aylin', 'Marc', 'Nina', 'Lukas', 'Sara', 'Tom', 'Lea'];
 const by = (images: ImageMetadata[]): Print[] => images.map((src, i) => ({ src, by: names[i % names.length] }));
 
-const CASES: Case[] = [
-  { id: 'wedding', name: 'Wedding', line: ['From the first look', 'to the last dance.'], title: 'Lena & Tom', camera: weddingDance, tile: weddingToast, left: 17 },
+const RAW: Case[] = [
+  { id: 'wedding', camera: weddingDance, tile: weddingToast, left: 17 },
   {
     id: 'birthday',
-    name: 'Birthday',
-    line: ['Every candle,', 'every face.'],
-    title: 'Mia’s 30th',
     camera: partyToast,
     tile: birthdayCandle,
     left: 9,
@@ -62,9 +59,6 @@ const CASES: Case[] = [
   },
   {
     id: 'trip',
-    name: 'Trip',
-    line: ['The whole road,', 'from every seat.'],
-    title: 'Lisbon',
     camera: tripSurf,
     tile: tripVan,
     left: 21,
@@ -77,9 +71,6 @@ const CASES: Case[] = [
   },
   {
     id: 'party',
-    name: 'Party',
-    line: ['The night,', 'as everyone saw it.'],
-    title: 'Summer party',
     camera: partyFlash,
     tile: partyFloor,
     left: 6,
@@ -92,9 +83,6 @@ const CASES: Case[] = [
   },
   {
     id: 'everyday',
-    name: 'Everyday',
-    line: ['A Sunday dinner', 'is a moment too.'],
-    title: 'Sunday at Grandma’s',
     camera: dinnerCandle,
     tile: friendsLaugh,
     left: 12,
@@ -106,13 +94,14 @@ const CASES: Case[] = [
     },
   },
 ];
+const CASES = RAW.map((c) => ({ ...c, ...d.cases[c.id] }));
 ---
 
 <section id="use-cases" class="uses" data-uses>
   <div class="glow" aria-hidden="true"></div>
   <div class="wrap">
     <div class="section-head center reveal">
-      <p class="eyebrow">Use cases</p>
+      <p class="eyebrow">{d.eyebrow}</p>
       <div class="lines" aria-live="polite">
         {
           CASES.map((c, i) => (
@@ -124,7 +113,7 @@ const CASES: Case[] = [
       </div>
     </div>
 
-    <div class="tabs reveal" role="tablist" aria-label="Kinds of events">
+    <div class="tabs reveal" role="tablist" aria-label={d.tabsAria}>
       {
         CASES.map((c, i) => (
           <button type="button" role="tab" class:list={{ on: i === 0 }} aria-selected={i === 0 ? 'true' : 'false'} data-tab={i}>
@@ -147,10 +136,10 @@ const CASES: Case[] = [
                 prints={c.album.prints}
                 albumStats={{ photos: c.album.photos, people: c.album.people }}
                 guestbookRow={false}
-                label={`LEFT album of ${c.title}: every guest's photos in one place`}
+                label={fmt(d.albumLabel, { title: c.title })}
               />
             ) : (
-              <Phone screen="album" class="p-album" guestbookRow={false} label="LEFT album of Lena & Tom's wedding: every guest's photos in one place" />
+              <Phone screen="album" class="p-album" guestbookRow={false} label={fmt(d.albumLabel, { title: c.title })} />
             )}
             <Phone
               screen="camera"
@@ -159,7 +148,7 @@ const CASES: Case[] = [
               photo={c.camera}
               tile={c.tile}
               shotsLeft={c.left}
-              label={`LEFT camera at ${c.title}, ${c.left} photos left`}
+              label={fmt(d.cameraLabel, { title: c.title, n: c.left })}
             />
           </div>
         ))

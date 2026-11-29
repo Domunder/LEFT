@@ -21,6 +21,9 @@
  */
 import QRCode from 'qrcode';
 import { SITE } from '../site';
+import { dict, langOf } from '../i18n';
+
+const d = dict(langOf(Astro.url)).common.tryBadge;
 
 const path = SITE.demoPath;
 const qr = QRCode.create(`${SITE.url}${path}`, { errorCorrectionLevel: 'M' }).modules;
@@ -44,29 +47,29 @@ const box = `${-quiet} ${-quiet} ${qr.size + quiet * 2} ${qr.size + quiet * 2}`;
   }
 </script>
 
-<aside class="try" id="try-left" aria-label="Try LEFT">
+<aside class="try" id="try-left" aria-label={d.aria}>
   <div class="try-card glass">
-    <a class="try-qr" href={path} aria-label="Open the LEFT demo in this browser">
+    <a class="try-qr" href={path} aria-label={d.qrAria}>
       <svg viewBox={box} shape-rendering="crispEdges" aria-hidden="true">
         <path d={modules}></path>
       </svg>
     </a>
     <div class="try-text">
-      <p class="eyebrow">Try LEFT</p>
-      <p class="try-line">Scan to try it. <em>No install.</em></p>
-      <p class="try-fine">A demo camera on your phone: a few photos, then develop the film.</p>
+      <p class="eyebrow">{d.eyebrow}</p>
+      <p class="try-line">{d.line[0]} <em>{d.line[1]}</em></p>
+      <p class="try-fine">{d.fine}</p>
     </div>
-    <button class="try-close" type="button" data-try-close aria-label="Hide “Try LEFT”">
+    <button class="try-close" type="button" data-try-close aria-label={d.hideCard}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg>
     </button>
   </div>
 
   <div class="try-pill glass">
     <a href={path}>
-      Try it now
+      {d.pill}
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
     </a>
-    <button class="try-close" type="button" data-try-close aria-label="Hide “Try it now”">
+    <button class="try-close" type="button" data-try-close aria-label={d.hidePill}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"></path></svg>
     </button>
   </div>

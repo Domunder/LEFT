@@ -8,11 +8,12 @@ import Base from '../layouts/Base.astro';
 import Pricing from '../components/Pricing.astro';
 import Faq from '../components/Faq.astro';
 import AppBand from '../components/AppBand.astro';
-import { PRICING_FAQ, SITE, TIERS } from '../site';
+import { SITE, TIERS } from '../site';
+import { dict, fmt, langOf, localize } from '../i18n';
 
-const title = 'Pricing — LEFT, the disposable camera app for events';
-const description =
-  'LEFT is free for events with up to 50 guests. Larger groups pay once per event, from $14.99. Guests never pay, and there is no subscription.';
+const lang = langOf(Astro.url);
+const d = dict(lang).pricing;
+const { title, description } = d;
 
 const jsonLd = [
   {
@@ -20,20 +21,21 @@ const jsonLd = [
     '@type': 'SoftwareApplication',
     name: 'LEFT',
     description,
-    url: `${SITE.url}/pricing/`,
+    url: new URL(localize(lang, '/pricing/'), SITE.url).href,
+    inLanguage: lang,
     applicationCategory: 'PhotographyApplication',
     operatingSystem: 'iOS, Android',
     offers: TIERS.map((tier) => ({
       '@type': 'Offer',
       price: tier.price,
       priceCurrency: 'USD',
-      description: `An event with up to ${tier.guests} guests`,
+      description: fmt(d.offer, { n: tier.guests }),
     })),
   },
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: PRICING_FAQ.map((item) => ({
+    mainEntity: d.faq.map((item) => ({
       '@type': 'Question',
       name: item.q,
       acceptedAnswer: { '@type': 'Answer', text: item.a },
@@ -46,15 +48,15 @@ const jsonLd = [
   <section class="hero">
     <div class="glow" aria-hidden="true"></div>
     <div class="wrap head">
-      <p class="eyebrow enter">Pricing</p>
-      <h1 class="enter" style="--i:1">Free for most parties. <em>A few dollars for the big ones.</em></h1>
-      <p class="lede enter" style="--i:2">The host pays once per event. Guests never pay, and there is no subscription.</p>
+      <p class="eyebrow enter">{d.eyebrow}</p>
+      <h1 class="enter" style="--i:1">{d.h1[0]} <em>{d.h1[1]}</em></h1>
+      <p class="lede enter" style="--i:2">{d.lede}</p>
     </div>
   </section>
 
   <Pricing />
-  <section class="band-wrap"><div class="wrap"><AppBand line={['Start free.', 'Upgrade only if your group grows.']} /></div></section>
-  <Faq items={PRICING_FAQ} compact />
+  <section class="band-wrap"><div class="wrap"><AppBand line={d.band} /></div></section>
+  <Faq items={d.faq} compact />
 </Base>
 
 <style>

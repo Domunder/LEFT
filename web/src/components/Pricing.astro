@@ -8,30 +8,30 @@
  * an email (`SITE.eventsEmail`).
  */
 import { SITE, TIERS } from '../site';
+import { dict, fmt, langOf, usd } from '../i18n';
 
+const lang = langOf(Astro.url);
+const d = dict(lang).pricing;
 const largest = TIERS[TIERS.length - 1].guests;
-const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(`An event with more than ${largest} guests`)}`;
-const price = (p: number) => (p === 0 ? 'Free' : `$${p}`);
+const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(fmt(d.mailSubject, { n: largest }))}`;
+const price = (p: number) => (p === 0 ? d.free : usd(lang, p));
 const START = 80;
-const startTier = TIERS.find((t) => START <= t.guests) ?? TIERS[TIERS.length - 1];
-const tiers = TIERS.map((t) => ({ guests: t.guests, price: price(t.price), note: t.note }));
+const startIndex = Math.max(0, TIERS.findIndex((t) => START <= t.guests));
+const startTier = TIERS[startIndex];
+const tiers = TIERS.map((t, i) => ({ guests: t.guests, price: price(t.price), free: t.price === 0, note: d.notes[i] }));
+/** What the script writes, in the page's language. */
+const copy = { onceFree: d.onceFree, oncePaid: d.oncePaid, talk: d.talk, bigger: d.bigger };
 
-const EVERY = [
-  'All four film looks',
-  'Missions for your guests',
-  'Everyone’s photos in one album at the end',
-  'Guests join by QR code — no account',
-  'Rolls of 5, 10, 16, 24 or 36 photos',
-];
-const PAID = ['Room for more guests', 'An unlimited roll — up to 150 photos per guest'];
+const EVERY = d.every.items;
+const PAID = d.paid.items;
 ---
 
-<section class="calc" data-calc data-tiers={JSON.stringify(tiers)}>
+<section class="calc" data-calc data-tiers={JSON.stringify(tiers)} data-copy={JSON.stringify(copy)}>
   <div class="wrap">
     <div class="panel reveal">
       <div class="ask">
-        <label for="guests" class="eyebrow">How many guests?</label>
-        <p class="count"><b data-count>{START}</b> <span>guests</span></p>
+        <label for="guests" class="eyebrow">{d.howMany}</label>
+        <p class="count"><b data-count>{START}</b> <span>{d.guests}</span></p>
         <input
           id="guests"
           type="range"
@@ -46,18 +46,18 @@ const PAID = ['Room for more guests', 'An unlimited roll — up to 150 photos pe
 
       <div class="answer" id="calc-answer" aria-live="polite">
         <p class="big" data-price>{price(startTier.price)}</p>
-        <p class="once" data-once>{startTier.price === 0 ? 'Nothing to pay, for the whole event.' : 'Once, for the whole event.'}</p>
-        <p class="note" data-note>{startTier.note}</p>
-        <a class="mail" href={mail} data-mail hidden>Write to {SITE.eventsEmail}</a>
+        <p class="once" data-once>{startTier.price === 0 ? d.onceFree : d.oncePaid}</p>
+        <p class="note" data-note>{d.notes[startIndex]}</p>
+        <a class="mail" href={mail} data-mail hidden>{fmt(d.writeTo, { email: SITE.eventsEmail })}</a>
       </div>
 
-      <ol class="scale" aria-label="The four plans">
+      <ol class="scale" aria-label={d.scaleAria}>
         {
           TIERS.map((t, i) => (
             <li class:list={[{ on: t === startTier }]} data-seg={i}>
               <span class="bar" />
               <span class="p">{price(t.price)}</span>
-              <span class="g">up to {t.guests}</span>
+              <span class="g">{fmt(d.upTo, { n: t.guests })}</span>
             </li>
           ))
         }
@@ -69,28 +69,26 @@ const PAID = ['Room for more guests', 'An unlimited roll — up to 150 photos pe
 <section class="incl">
   <div class="wrap incl-grid">
     <div class="col reveal" data-reveal="left">
-      <p class="eyebrow">Every event</p>
-      <h2>Free is <em>the real thing.</em></h2>
+      <p class="eyebrow">{d.every.eyebrow}</p>
+      <h2>{d.every.title[0]} <em>{d.every.title[1]}</em></h2>
       <ul>{EVERY.map((x) => <li>{x}</li>)}</ul>
     </div>
     <div class="col paid reveal" data-reveal="right">
-      <p class="eyebrow">A paid event adds</p>
-      <h2>Just <em>more room.</em></h2>
+      <p class="eyebrow">{d.paid.eyebrow}</p>
+      <h2>{d.paid.title[0]} <em>{d.paid.title[1]}</em></h2>
       <ul>{PAID.map((x) => <li>{x}</li>)}</ul>
       <p class="more">
-        More than {largest} guests? <a href={mail}>Write to us.</a>
+        {fmt(d.paid.more, { n: largest })} <a href={mail}>{d.paid.writeUs}</a>
       </p>
     </div>
   </div>
-  <p class="wrap fine">
-    The host pays once, per event, in the app. No subscription. Guests never pay. Prices may vary slightly by store
-    and country.
-  </p>
+  <p class="wrap fine">{d.fine}</p>
 </section>
 
 <script>
   for (const root of document.querySelectorAll<HTMLElement>('[data-calc]')) {
-    const tiers: { guests: number; price: string; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
+    const tiers: { guests: number; price: string; free: boolean; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
+    const copy: { onceFree: string; oncePaid: string; talk: string; bigger: string } = JSON.parse(root.dataset.copy ?? '{}');
     const range = root.querySelector<HTMLInputElement>('[data-range]')!;
     const count = root.querySelector<HTMLElement>('[data-count]')!;
     const priceEl = root.querySelector<HTMLElement>('[data-price]')!;
@@ -109,14 +107,14 @@ const PAID = ['Room for more guests', 'An unlimited roll — up to 150 photos pe
       segs.forEach((s, k) => s.classList.toggle('on', k === i));
       mail.hidden = !over;
       if (over) {
-        priceEl.textContent = 'Let’s talk';
-        once.textContent = 'Bigger than our largest plan.';
+        priceEl.textContent = copy.talk;
+        once.textContent = copy.bigger;
         note.textContent = '';
         return;
       }
       const t = tiers[i];
       priceEl.textContent = t.price;
-      once.textContent = t.price === 'Free' ? 'Nothing to pay, for the whole event.' : 'Once, for the whole event.';
+      once.textContent = t.free ? copy.onceFree : copy.oncePaid;
       note.textContent = t.note;
     };
     range.addEventListener('input', show);

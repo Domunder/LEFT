@@ -1,5 +1,8 @@
 ---
 import type { Faq, FaqIcon } from '../site';
+import { dict, langOf } from '../i18n';
+
+const d = dict(langOf(Astro.url)).common.faq;
 
 /** `compact`: smaller type and tighter rows (the home page). `more`: a link under the list. */
 type Props = { items: Faq[]; id?: string; compact?: boolean; more?: { href: string; label: string } };
@@ -24,8 +27,8 @@ const ICONS: Record<FaqIcon, string> = {
 <section id={id} class:list={['faq', { compact }]}>
   <div class="wrap cols">
     <div class="section-head reveal">
-      <p class="eyebrow">FAQ</p>
-      <h2>Questions, <em>answered.</em></h2>
+      <p class="eyebrow">{d.eyebrow}</p>
+      <h2>{d.title[0]} <em>{d.title[1]}</em></h2>
     </div>
     <div class="list reveal">
       {

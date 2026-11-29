@@ -9,12 +9,16 @@ import Testimonials from '../components/Testimonials.astro';
 import StoreButtons from '../components/StoreButtons.astro';
 import Faq from '../components/Faq.astro';
 import { HOME_FAQ, LOOKS, SITE, TIERS } from '../site';
+import { dict, fmt, langOf, localize } from '../i18n';
 
 import weddingCouple from '../assets/photos/wedding-couple.jpg';
 
-const title = 'LEFT — The disposable camera app for weddings, parties and trips';
-const description =
-  'Guests join by link or QR code and get a limited roll of photos. Nothing is visible until the event ends — then the whole group’s film is developed together.';
+/** The home page, in every language (src/pages/index.astro and src/pages/{lang}/index.astro). */
+const lang = langOf(Astro.url);
+const d = dict(lang).home;
+const { title, description } = d;
+/** The questions keep their icons from site.ts; the words come from the language. */
+const faq = HOME_FAQ.map((item, i) => ({ ...item, ...d.faq[i] }));
 
 const jsonLd = [
   {
@@ -28,7 +32,8 @@ const jsonLd = [
     '@type': 'SoftwareApplication',
     name: 'LEFT',
     description,
-    url: SITE.url,
+    url: new URL(localize(lang, '/'), SITE.url).href,
+    inLanguage: lang,
     applicationCategory: 'PhotographyApplication',
     operatingSystem: 'iOS, Android',
     offers: {
@@ -42,7 +47,7 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: HOME_FAQ.map((item) => ({
+    mainEntity: faq.map((item) => ({
       '@type': 'Question',
       name: item.q,
       acceptedAnswer: { '@type': 'Answer', text: item.a },
@@ -56,17 +61,14 @@ const jsonLd = [
     <div class="glow" aria-hidden="true" data-parallax="0.18"></div>
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow enter">A disposable camera for events</p>
+        <p class="eyebrow enter">{d.eyebrow}</p>
         <h1>
-          <span class="line"><span style="--i:1">One roll each.</span></span>
-          <span class="line"><span style="--i:2"><em>Developed together.</em></span></span>
+          <span class="line"><span style="--i:1">{d.h1[0]}</span></span>
+          <span class="line"><span style="--i:2"><em>{d.h1[1]}</em></span></span>
         </h1>
-        <p class="lede enter" style="--i:4">
-          Every guest’s phone becomes a disposable camera. Nothing to see until the party’s over — then
-          everyone’s photos appear at once.
-        </p>
+        <p class="lede enter" style="--i:4">{d.lede}</p>
         <div class="enter" style="--i:5"><StoreButtons /></div>
-        <p class="hint enter" style="--i:6">Free for up to 50 guests. No account for guests.</p>
+        <p class="hint enter" style="--i:6">{d.hint}</p>
       </div>
     </div>
   </section>
@@ -77,18 +79,16 @@ const jsonLd = [
   <section id="looks" class="looks">
     <div class="wrap looks-grid">
       <div class="looks-copy reveal" data-reveal="left">
-        <p class="eyebrow">The film</p>
-        <h2>One look <em>for the whole night.</em></h2>
-        <p class="lede">
-          One film for everyone — in the viewfinder and in every photo.
-        </p>
+        <p class="eyebrow">{d.looks.eyebrow}</p>
+        <h2>{d.looks.title[0]} <em>{d.looks.title[1]}</em></h2>
+        <p class="lede">{d.looks.lede}</p>
         <ul class="look-list">
           {
             LOOKS.map((look) => (
               <li>
                 <Picture
                   src={weddingCouple}
-                  alt={`The same wedding photo in the ${look.name} look`}
+                  alt={fmt(d.looks.alt, { name: look.name })}
                   formats={['avif', 'webp']}
                   widths={[280, 560]}
                   sizes="(min-width: 900px) 250px, 44vw"
@@ -98,7 +98,7 @@ const jsonLd = [
                   class={`look-${look.id}`}
                 />
                 <h3>{look.name}</h3>
-                <p>{look.blurb}</p>
+                <p>{d.looks.blurbs[look.id]}</p>
               </li>
             ))
           }
@@ -108,7 +108,7 @@ const jsonLd = [
         <Phone
           screen="looks"
           photo={weddingCouple}
-          label="LEFT film picker with four looks: Golden, Original, Faded and Mono"
+          label={d.looks.phone}
         />
       </div>
     </div>
@@ -116,7 +116,7 @@ const jsonLd = [
 
   <Testimonials />
   <HostSteps />
-  <Faq items={HOME_FAQ} compact more={{ href: '/pricing/', label: 'Prices and plans →' }} />
+  <Faq items={faq} compact more={{ href: localize(lang, '/pricing/'), label: d.faqMore }} />
 </Base>
 
 <style>

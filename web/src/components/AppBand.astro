@@ -8,9 +8,11 @@
 import QRCode from 'qrcode';
 import StoreButtons from './StoreButtons.astro';
 import { SITE } from '../site';
+import { dict, langOf } from '../i18n';
 
-type Props = { line?: [string, string] };
-const { line = ['Every guest a camera.', 'Get LEFT for your next event.'] } = Astro.props;
+const d = dict(langOf(Astro.url)).common.band;
+type Props = { line?: string[] };
+const { line = d.line } = Astro.props;
 
 let qrPath = '';
 let size = 0;
@@ -25,19 +27,19 @@ if (SITE.appStoreUrl) {
 }
 ---
 
-<aside class="band reveal" aria-label="Get the LEFT app">
+<aside class="band reveal" aria-label={d.aria}>
   <div class="copy">
     <p class="line">{line[0]} <em>{line[1]}</em></p>
     <StoreButtons />
-    <p class="fine">Free for up to 50 guests. Guests need no app and no account.</p>
+    <p class="fine">{d.fine}</p>
   </div>
   {
     qrPath && (
-      <a class="qr" href={SITE.appStoreUrl!} aria-label="LEFT on the App Store">
+      <a class="qr" href={SITE.appStoreUrl!} aria-label={d.qrAria}>
         <svg viewBox={`-2 -2 ${size + 4} ${size + 4}`} shape-rendering="crispEdges" aria-hidden="true">
           <path d={qrPath} />
         </svg>
-        <span>Scan to download</span>
+        <span>{d.scan}</span>
       </a>
     )
   }

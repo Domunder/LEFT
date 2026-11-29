@@ -7,6 +7,10 @@
  * leaves it out.
  */
 import { SITE, TESTIMONIALS, type Testimonial } from '../site';
+import { dict, langOf } from '../i18n';
+
+/** The quotes stay in the words people wrote; only the frame around them is translated. */
+const d = dict(langOf(Astro.url)).testimonials;
 
 const PLACEHOLDERS: Testimonial[] = [
   { quote: 'Placeholder — a friend’s real words go here, two or three sentences at most.', name: 'First name', event: 'Wedding' },
@@ -23,11 +27,11 @@ const placeholder = !TESTIMONIALS.length;
     <section id="voices" class:list={['voices', { placeholder }]}>
       <div class="wrap">
         <div class="section-head center reveal">
-          <p class="eyebrow">Word of mouth</p>
+          <p class="eyebrow">{d.eyebrow}</p>
           <h2>
-            Every photo, <em>from every angle.</em>
+            {d.title[0]} <em>{d.title[1]}</em>
           </h2>
-          <p class="lede">What people say about LEFT.</p>
+          <p class="lede">{d.lede}</p>
         </div>
         <ul class="cards">
           {items.map((item, i) => (
@@ -44,7 +48,7 @@ const placeholder = !TESTIMONIALS.length;
         {SITE.appStoreUrl && (
           <p class="more reveal">
             <a class="pill pill-primary" href={SITE.appStoreUrl}>
-              Create your event album
+              {d.cta}
             </a>
           </p>
         )}
