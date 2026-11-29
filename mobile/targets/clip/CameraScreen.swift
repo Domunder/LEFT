@@ -13,8 +13,9 @@ import UIKit
 /// **1.3.0, as the app's camera of 2026-11-29:** the header's top right is the
 /// missions, not the countdown; "Next photo: …" sits directly under the roll
 /// counter. The time left and the host's "Develop now" are in the developing
-/// state's header, reached from Your photos (the tile left of the shutter),
-/// which carries the countdown as its way there.
+/// state's header. Since 2026-11-29 the tile left of the shutter opens that
+/// screen (the gallery or the album) at the guest's own photos — "Your
+/// photos" as a screen of its own is gone, as in the app.
 ///
 /// What the app has and the clip does not: the close button (the clip has
 /// nowhere to go back to — its left header slot stays empty so the counter
@@ -32,9 +33,6 @@ struct CameraScreen: View {
   @State private var capturing = false
   @State private var error: String?
   @State private var missionList = false
-  @State private var yourShots = false
-  /// Your photos was closed to see the moment: go there once the cover is gone.
-  @State private var openMoment = false
   /// The viewfinder's size, for the print's crop.
   @State private var frameSize: CGSize = .zero
   /// How far the controls' icons turn to stay upright. The screen itself stays
@@ -62,13 +60,6 @@ struct CameraScreen: View {
     }
     .sheet(isPresented: $missionList) {
       MissionListSheet().environmentObject(model)
-    }
-    .fullScreenCover(isPresented: $yourShots, onDismiss: afterYourShots) {
-      YourShotsSheet(event: event, onOpenMoment: {
-        openMoment = true
-        yourShots = false
-      })
-      .environmentObject(model)
     }
     .overlay {
       // The front camera's flash: the screen itself, at full brightness.
@@ -166,15 +157,6 @@ struct CameraScreen: View {
 
   private var noteText: String? { error }
 
-  /// Your photos' countdown leads to the developing state (the gallery before
-  /// the reveal, or the album of a live reveal): only once its cover is gone,
-  /// because the phase change takes this screen away.
-  private func afterYourShots() {
-    guard openMoment else { return }
-    openMoment = false
-    model.showDeveloping()
-  }
-
   /// Face up, face down and upside down keep the last angle, as the system camera does.
   private func followTilt() {
     let angle: Angle
@@ -215,8 +197,8 @@ struct CameraScreen: View {
       .frame(maxWidth: .infinity)
 
       // The missions, compact (1.3.0): a target and "1/3". Nothing stands
-      // here without missions. The countdown that was here is in Your photos
-      // and in the developing state's header.
+      // here without missions. The countdown that was here is in the
+      // developing state's header.
       ZStack(alignment: .topTrailing) {
         Color.clear.frame(width: CameraTokens.headerSideWidth, height: 1)
         if !model.missions.isEmpty {
@@ -271,7 +253,7 @@ struct CameraScreen: View {
     ZStack {
       Shutter(enabled: canShoot, action: shoot)
       HStack {
-        LastShotTile(url: model.shots.last?.thumb, tilt: tilt) { yourShots = true }
+        LastShotTile(url: model.shots.last?.thumb, tilt: tilt) { model.showDeveloping(focusMine: true) }
         Spacer(minLength: 0)
         let pending = model.shots.filter(\.queued).count
         if pending > 0 {
@@ -386,8 +368,7 @@ private struct RollCounter: View {
   }
 }
 
-/// "01 d 23 h" — two units, ticking once a minute (`EventCountdown`). Since
-/// 1.3.0 it stands in Your photos, as the way to the developing state.
+/// "01 d 23 h" — two units, ticking once a minute (`EventCountdown`).
 struct Countdown: View {
   let endsAt: Date
 
@@ -480,7 +461,7 @@ private struct GlassControl: View {
   }
 }
 
-/// The last photo taken; opens Your photos.
+/// The last photo taken; opens the moment's screen at the guest's own photos.
 private struct LastShotTile: View {
   let url: URL?
   let tilt: Angle
@@ -508,12 +489,13 @@ private struct LastShotTile: View {
     }
     .buttonStyle(PressScaleStyle(scale: PressTokens.glass))
     .accessibilityLabel("Your photos")
-    .accessibilityHint("Shows the photos you have taken")
+    .accessibilityHint("Opens the moment at your photos")
   }
 }
 
 /// The shutter: a cream disc in a ring. Cream, not red — nothing is recording.
-private struct Shutter: View {
+/// Also the guest book's polaroid camera's.
+struct Shutter: View {
   let enabled: Bool
   let action: () -> Void
 

@@ -952,6 +952,20 @@ the clip), hand-off through the App Group, `com.leftmoment.app.clip`,
   thumbnail fades in over it (`GalleryTokens.thumbFade`). Likeliest compile
   errors: `PolaroidView.handField`'s conditional `.focused`, the
   `GalleryThumb` condition list.
+- **Five clip fixes of 2026-11-29 (the user, from screenshots of the clip),
+  written on Windows, never compiled:** the guest book's covers pad their top
+  bar from the window's inset (`windowTopInset()`; the composer, a cover over
+  a cover, had its ✕ and "Add" in the status bar); the developing header has
+  only Camera and Develop now as capsules, "Get the LEFT app" is an underlined
+  link under the note (three capsules stacked); "Take a polaroid" — a square
+  front-camera viewfinder in the look (`PolaroidCameraScreen`, its own
+  `CameraController(startPosition: .front)`), developed square and handed to
+  the composer; an empty book shows the app's wall (`GuestbookWall`,
+  `Samples/guestbook-1/2.jpg`); **"Your photos" is gone** — the tile left of
+  the shutter opens the developing state (gallery or album) scrolled to the
+  guest's own photo (`ClipModel.focusMine`), as the app's `focus=mine`.
+  Every "Your photos" above is history. Likeliest compile errors:
+  `GuestbookWall`'s tuple tokens, `focusOwn`'s `ScrollViewProxy` use.
 - **Swift sources must be saved as UTF-8.** `LEFTClipActivity.swift` was once
   saved through a Windows codepage and showed "itâ€™s" on the Lock Screen.
 - **Live Activity (2026-11-18, the user: "stay in the notifications so I can

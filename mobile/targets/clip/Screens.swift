@@ -662,6 +662,19 @@ private func heroHeight(_ geo: GeometryProxy) -> CGFloat {
   return max(HeroTokens.minHeight, (full * HeroTokens.heightRatio).rounded())
 }
 
+/// Once, when the camera's tile asked for it (`ClipModel.focusMine`): scroll
+/// the moment's screen to the guest's own photo, so it opens where "Your
+/// photos" used to. Without one of their own it stays at the top.
+@MainActor private func focusOwn(_ id: String?, proxy: ScrollViewProxy, model: ClipModel) {
+  guard model.focusMine else { return }
+  model.focusMine = false
+  guard let id else { return }
+  // After the first layout: the grid's tiles must exist to be scrolled to.
+  DispatchQueue.main.asyncAfter(deadline: .now() + HeroTokens.focusDelay) {
+    proxy.scrollTo(id, anchor: .center)
+  }
+}
+
 /// The event image in the moment's look, going dark towards the page. Drawn
 /// behind the page from the physical top edge; the grid slides over it.
 private struct HeroCover: View {
@@ -787,6 +800,31 @@ private struct HeroActions<Buttons: View>: View {
   }
 }
 
+/// "Get the LEFT app" as a quiet underlined link under the header's note
+/// (2026-11-29, the user: three capsules — Camera, Develop now, Get LEFT —
+/// did not fit a row and stood on top of each other). The row keeps the
+/// moment's own actions; the store is a line of its own.
+private struct GetLeftLink: View {
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: HeroTokens.linkGap) {
+        Image(systemName: "arrow.down.circle")
+          .font(.system(size: HeroTokens.linkIcon, weight: .medium))
+        Text("Get the LEFT app")
+          .font(Fonts.medium(14))
+          .underline()
+      }
+      .foregroundStyle(Theme.text)
+      .padding(.vertical, HeroTokens.linkPaddingY)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(PressScaleStyle(scale: PressTokens.pill))
+    .accessibilityLabel("Get LEFT. Shows LEFT in the App Store.")
+  }
+}
+
 /// The photographer's name at a print's foot, on a fade (`Album.tile`).
 private struct TileCaption: View {
   let name: String
@@ -813,7 +851,7 @@ private struct TileCaption: View {
 /// the event image with the name and the two counts, "Get LEFT" as a glass
 /// capsule where the app has "Save all" and "Share", then every photo three
 /// to a row, oldest first, the photographer's name on each print. A tap opens
-/// the viewer Your photos uses. Looking only — saving, sharing and moderation
+/// the viewer the gallery uses. Looking only — saving, sharing and moderation
 /// are the full app's.
 ///
 /// With a live reveal (1.3.0) it is shown while the event still runs: then
@@ -845,27 +883,34 @@ private struct AlbumView: View {
       ZStack(alignment: .top) {
         HeroCover(event: event, width: geo.size.width, height: hero, top: geo.safeAreaInsets.top)
 
-        ScrollView {
-          VStack(spacing: 0) {
-            header(count: items.count)
-              .padding(.horizontal, HeroTokens.paddingX)
-              .padding(.bottom, HeroTokens.paddingBottom)
-              .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+        ScrollViewReader { proxy in
+          ScrollView {
             VStack(spacing: 0) {
-              if model.hasGuestbook {
-                GuestbookTeaser { showBook = true }
-                  .padding(.horizontal, GuestbookTokens.teaserMarginX)
-                  .padding(.top, GuestbookTokens.teaserTop)
+              header(count: items.count)
+                .padding(.horizontal, HeroTokens.paddingX)
+                .padding(.bottom, HeroTokens.paddingBottom)
+                .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+              VStack(spacing: 0) {
+                if model.hasGuestbook {
+                  GuestbookTeaser { showBook = true }
+                    .padding(.horizontal, GuestbookTokens.teaserMarginX)
+                    .padding(.top, GuestbookTokens.teaserTop)
+                }
+                prints(items)
+                  .padding(.top, GalleryTokens.gridTop)
+                  .padding(.bottom, GalleryTokens.gridBottom)
               }
-              prints(items)
-                .padding(.top, GalleryTokens.gridTop)
-                .padding(.bottom, GalleryTokens.gridBottom)
+              .frame(maxWidth: .infinity)
+              .background(Theme.bg)
             }
-            .frame(maxWidth: .infinity)
-            .background(Theme.bg)
+          }
+          .scrollIndicators(.hidden)
+          .onAppear {
+            // From the camera's tile (a live reveal): the guest's own first photo.
+            let me = model.userId
+            focusOwn(items.first { me != nil && $0.userId == me }?.id, proxy: proxy, model: model)
           }
         }
-        .scrollIndicators(.hidden)
       }
     }
     .task(id: event.id) {
@@ -913,14 +958,18 @@ private struct AlbumView: View {
         HeroLine(text: "\(count) \(count == 1 ? "photo" : "photos") so far from \(people) \(people == 1 ? "person" : "people")")
           .padding(.top, HeroTokens.statGap)
       }
-      HeroActions { runningButtons }
-        .padding(.top, HeroTokens.actionsTop)
+      if model.shotsLeft != 0 || model.isHost {
+        HeroActions { runningButtons }
+          .padding(.top, HeroTokens.actionsTop)
+      }
       if let failure = model.endError {
         HeroLine(text: failure)
           .padding(.top, HeroTokens.noteTop)
       }
       HeroLine(text: "Photos show live: everyone sees them as they’re taken.")
         .padding(.top, HeroTokens.noteTop)
+      GetLeftLink { showStore = true }
+        .padding(.top, HeroTokens.linkTop)
     }
     .frame(maxWidth: .infinity)
   }
@@ -938,9 +987,6 @@ private struct AlbumView: View {
         label: "Develop now. Ends the event for everyone."
       ) { confirmEnd = true }
         .disabled(model.ending)
-    }
-    GlassButton(icon: "arrow.down.circle", title: "Get LEFT", label: "Get LEFT. Shows LEFT in the App Store.") {
-      showStore = true
     }
   }
 
@@ -1057,27 +1103,34 @@ private struct GalleryView: View {
       ZStack(alignment: .top) {
         HeroCover(event: event, width: geo.size.width, height: hero, top: geo.safeAreaInsets.top)
 
-        ScrollView {
-          VStack(spacing: 0) {
-            header(count: tiles.count)
-              .padding(.horizontal, HeroTokens.paddingX)
-              .padding(.bottom, HeroTokens.paddingBottom)
-              .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+        ScrollViewReader { proxy in
+          ScrollView {
             VStack(spacing: 0) {
-              if model.hasGuestbook {
-                GuestbookTeaser { showBook = true }
-                  .padding(.horizontal, GuestbookTokens.teaserMarginX)
-                  .padding(.top, GuestbookTokens.teaserTop)
+              header(count: tiles.count)
+                .padding(.horizontal, HeroTokens.paddingX)
+                .padding(.bottom, HeroTokens.paddingBottom)
+                .frame(maxWidth: .infinity, minHeight: max(0, hero - geo.safeAreaInsets.top), alignment: .bottom)
+              VStack(spacing: 0) {
+                if model.hasGuestbook {
+                  GuestbookTeaser { showBook = true }
+                    .padding(.horizontal, GuestbookTokens.teaserMarginX)
+                    .padding(.top, GuestbookTokens.teaserTop)
+                }
+                grid(tiles)
+                  .padding(.top, GalleryTokens.gridTop)
+                  .padding(.bottom, GalleryTokens.gridBottom)
               }
-              grid(tiles)
-                .padding(.top, GalleryTokens.gridTop)
-                .padding(.bottom, GalleryTokens.gridBottom)
+              .frame(maxWidth: .infinity)
+              .background(Theme.bg)
             }
-            .frame(maxWidth: .infinity)
-            .background(Theme.bg)
+          }
+          .scrollIndicators(.hidden)
+          .onAppear {
+            // From the camera's tile: the guest's own newest photo.
+            // (Only the guest's own tiles have no `userId`.)
+            focusOwn(tiles.first { $0.userId == nil }?.id, proxy: proxy, model: model)
           }
         }
-        .scrollIndicators(.hidden)
       }
     }
     .task(id: event.id) {
@@ -1120,14 +1173,19 @@ private struct GalleryView: View {
         HeroLine(text: "\(count) \(count == 1 ? "photo" : "photos") so far from \(people) \(people == 1 ? "person" : "people")")
           .padding(.top, HeroTokens.statGap)
       }
-      HeroActions { buttons }
-        .padding(.top, HeroTokens.actionsTop)
+      // Nothing to press (the event is over, a guest): no empty row.
+      if (!over && model.shotsLeft != 0) || model.isHost {
+        HeroActions { buttons }
+          .padding(.top, HeroTokens.actionsTop)
+      }
       if let failure = model.endError {
         HeroLine(text: failure)
           .padding(.top, HeroTokens.noteTop)
       }
       HeroLine(text: lede)
         .padding(.top, HeroTokens.noteTop)
+      GetLeftLink { showStore = true }
+        .padding(.top, HeroTokens.linkTop)
     }
     .frame(maxWidth: .infinity)
   }
@@ -1149,9 +1207,6 @@ private struct GalleryView: View {
         label: "Develop now. Reveals everyone’s photos."
       ) { confirmEnd = true }
         .disabled(model.ending)
-    }
-    GlassButton(icon: "arrow.down.circle", title: "Get LEFT", label: "Get LEFT. Shows LEFT in the App Store.") {
-      showStore = true
     }
   }
 
