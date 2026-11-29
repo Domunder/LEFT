@@ -114,11 +114,19 @@ final class CameraController: NSObject, ObservableObject, AVCaptureVideoDataOutp
   private var configured = false
   /// The selected camera, as the session queue knows it.
   private var activePosition: AVCaptureDevice.Position = .back
+  /// The camera the session opens on: the back one for the roll, the front
+  /// one for the guest book's polaroid.
+  private let startPosition: AVCaptureDevice.Position
   private var zoomStart: CGFloat = 1
   /// Main-thread copies of the device's range: the pinch reads them per frame.
   private var zoomRange: ClosedRange<CGFloat> = 1...1
   private var wideFactor: CGFloat = 1
   private var currentZoom: CGFloat = 1
+
+  init(startPosition: AVCaptureDevice.Position = .back) {
+    self.startPosition = startPosition
+    super.init()
+  }
 
   // MARK: Lifecycle
 
@@ -149,7 +157,7 @@ final class CameraController: NSObject, ObservableObject, AVCaptureVideoDataOutp
   private func run() {
     sessionQueue.async {
       if !self.configured {
-        self.configure(position: .back)
+        self.configure(position: self.startPosition)
         self.configured = true
       }
       if !self.session.isRunning { self.session.startRunning() }

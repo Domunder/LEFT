@@ -8,21 +8,26 @@
  */
 import { SITE, TIERS } from '../site';
 
-type Props = { highlight?: string };
-const { highlight } = Astro.props;
+/** `bare`: no heading of its own (the pricing page has the h1). */
+type Props = { highlight?: string; bare?: boolean };
+const { highlight, bare = false } = Astro.props;
 
 const PER_DOT = 10;
 const largest = TIERS[TIERS.length - 1].guests;
 const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(`An event with more than ${largest} guests`)}`;
 ---
 
-<section id="pricing" class="pricing">
+<section id="pricing" class:list={['pricing', { bare }]}>
   <div class="wrap">
-    <div class="section-head center reveal">
-      <p class="eyebrow">Pricing</p>
-      <h2>Free for most parties. <em>A few dollars for the big ones.</em></h2>
-      <p class="lede">The host pays once per event. Guests never pay.</p>
-    </div>
+    {
+      !bare && (
+        <div class="section-head center reveal">
+          <p class="eyebrow">Pricing</p>
+          <h2>Free for most parties. <em>A few dollars for the big ones.</em></h2>
+          <p class="lede">The host pays once per event. Guests never pay.</p>
+        </div>
+      )
+    }
     <ul class="tiers reveal">
       {
         TIERS.map((tier) => (
@@ -135,5 +140,9 @@ const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(`An event 
     text-align: center;
     color: var(--ink-55);
     font-size: 0.875rem;
+  }
+
+  .bare {
+    padding-top: 0;
   }
 </style>

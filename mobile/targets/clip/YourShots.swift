@@ -3,139 +3,16 @@ import SwiftUI
 import UIKit
 
 /*
-  Your photos in the clip (2026-11-18; restyled to the app's `(capture)/roll`
-  later the same day: a full screen with a back button, "Your photos.", the count, a
-  contact sheet newest first) — the guest's own frames, from the tile left of
-  the shutter. Others' stay hidden until the film is developed; that is RLS,
-  nothing here can widen it.
+  The clip's photo viewer and its helpers. "Your photos" as a screen of its
+  own (2026-11-18) is gone since 2026-11-29 (the user, as in the app): the
+  tile left of the shutter opens the moment's screen — the gallery before the
+  reveal, the album after it — scrolled to the guest's own photos.
 
-  A tap opens `PhotoViewer` below — the app's `PhotoViewer` in SwiftUI
-  (2026-11-19, the user: "exactly like the app"): full screen, swipe sideways,
-  pinch and double-tap to zoom, drag down to close, a tap hides the chrome.
-  It opens from its tile and returns to the current photo's tile.
+  `PhotoViewer` below is the app's `PhotoViewer` in SwiftUI (2026-11-19, the
+  user: "exactly like the app"): full screen, swipe sideways, pinch and
+  double-tap to zoom, drag down to close, a tap hides the chrome. It opens
+  from its tile and returns to the current photo's tile.
 */
-struct YourShotsSheet: View {
-  let event: EventInfo
-  /// The countdown top right (1.3.0, when it left the camera's header): the
-  /// owner closes this screen and shows the moment — the gallery before the
-  /// reveal, the album of a live reveal, the host's "Develop now".
-  var onOpenMoment: (() -> Void)?
-  @EnvironmentObject private var model: ClipModel
-  @Environment(\.dismiss) private var dismiss
-  @State private var open: ShotItem?
-  @State private var showBook = false
-  @Namespace private var zoom
-
-  private let columns = Array(
-    repeating: GridItem(.flexible(), spacing: GalleryTokens.gap),
-    count: GalleryTokens.columns
-  )
-
-  var body: some View {
-    let count = model.shots.count
-    VStack(alignment: .leading, spacing: 0) {
-      // The app's `(capture)/roll`: back to the camera, "Your photos.", a contact sheet.
-      HStack {
-        CircleIconButton(icon: "chevron.left", label: "Back to the camera") { dismiss() }
-
-        Spacer(minLength: 0)
-
-        // The time left, and the way to everyone's photos.
-        if let onOpenMoment {
-          Button(action: onOpenMoment) {
-            HStack(spacing: 4) {
-              Countdown(endsAt: event.endsAt)
-              Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Theme.textMuted)
-            }
-            .padding(.horizontal, ButtonTokens.capsulePaddingX)
-            .frame(height: ButtonTokens.circleSize)
-            .background(Theme.surfaceSubtle, in: Capsule())
-            .contentShape(Capsule())
-          }
-          .buttonStyle(PressScaleStyle(scale: PressTokens.pill))
-          .accessibilityLabel("See how the event is doing")
-        }
-      }
-      .padding(.horizontal, Theme.gutter)
-      .padding(.top, 16)
-
-      VStack(alignment: .leading, spacing: 6) {
-        Headline(plain: "Your ", emphasis: "photos.", size: 34)
-        Text(lede(count))
-          .font(Fonts.body(14))
-          .foregroundStyle(Theme.textMuted)
-      }
-      .padding(.horizontal, Theme.gutter)
-      .padding(.vertical, 20)
-
-      // The guest book, advertised here too, as in the app.
-      if model.hasGuestbook {
-        GuestbookTeaser { showBook = true }
-          .padding(.horizontal, GuestbookTokens.teaserMarginX)
-          .padding(.bottom, GuestbookTokens.teaserShotsBottom)
-      }
-
-      if model.shots.isEmpty {
-        Text("Nothing yet. Your photos show up here as you take them.")
-          .font(Fonts.body(14))
-          .foregroundStyle(Theme.textMuted)
-          .multilineTextAlignment(.center)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .padding(.horizontal, Theme.gutter)
-      } else {
-        ScrollView {
-          LazyVGrid(columns: columns, spacing: GalleryTokens.gap) {
-            ForEach(Array(model.shots.reversed().enumerated()), id: \.element.id) { index, shot in
-              let mission = model.mission(for: shot.id)
-              Button { open = shot } label: {
-                GalleryTokens.tileBg
-                  .aspectRatio(GalleryTokens.tileAspect, contentMode: .fit)
-                  .overlay { ShotImage(url: shot.thumb).scaledToFill() }
-                  .clipShape(RoundedRectangle(cornerRadius: GalleryTokens.tileRadius, style: .continuous))
-                  .overlay(alignment: .topTrailing) {
-                    if mission != nil { MissionBadge() }
-                  }
-              }
-              .buttonStyle(PressScaleStyle(scale: PressTokens.tile))
-              .zoomSource(id: shot.id, in: zoom)
-              .accessibilityLabel("Photo \(index + 1) of \(count)" + (mission.map { ", for the mission: \($0.body)" } ?? ""))
-            }
-          }
-          .padding(.horizontal, GalleryTokens.gridPaddingX)
-          .padding(.bottom, GalleryTokens.gridBottom)
-        }
-      }
-    }
-    .background(Theme.bg.ignoresSafeArea())
-    // A swipe in from the left edge goes back to the camera, which shows
-    // through behind the sliding page (2026-11-19, the user).
-    .modifier(EdgeSwipeBack(slideOut: true) { dismiss() })
-    .presentationBackground(.clear)
-    .task {
-      await model.loadShots()
-      await model.loadGuestbook()
-    }
-    .fullScreenCover(item: $open) { shot in
-      PhotoViewer(start: shot.id, event: event, zoom: zoom)
-        .environmentObject(model)
-    }
-    .fullScreenCover(isPresented: $showBook) {
-      GuestbookScreen(event: event).environmentObject(model)
-    }
-  }
-
-  /// With a live reveal (1.3.0) the group sees these as they are taken.
-  private func lede(_ count: Int) -> String {
-    if event.revealMode == "live" {
-      return count == 0 ? "The group sees your photos as you take them." : "\(count) so far. The group sees them as you take them."
-    }
-    return count == 0
-      ? "Only you can see these until the film is developed."
-      : "\(count) so far. Only you can see these until the film is developed."
-  }
-}
 
 // MARK: - The viewer
 
@@ -611,35 +488,5 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
     let scale = ViewerTokens.doubleTapZoom
     let size = CGSize(width: bounds.width / scale, height: bounds.height / scale)
     zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), animated: true)
-  }
-}
-
-/// A frame from a file (still queued) or a signed URL (uploaded).
-private struct ShotImage: View {
-  let url: URL?
-  var placeholder = true
-
-  var body: some View {
-    if let url, url.isFileURL {
-      if let image = UIImage(contentsOfFile: url.path) {
-        Image(uiImage: image).resizable()
-      } else {
-        fallback
-      }
-    } else if let url {
-      AsyncImage(url: url) { phase in
-        if let image = phase.image {
-          image.resizable()
-        } else {
-          fallback
-        }
-      }
-    } else {
-      fallback
-    }
-  }
-
-  @ViewBuilder private var fallback: some View {
-    if placeholder { Theme.field } else { Color.clear }
   }
 }

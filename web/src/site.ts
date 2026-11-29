@@ -44,7 +44,7 @@ export const NAV = [
   { href: '/missions/', label: 'Missions' },
   { href: '/use-cases/', label: 'Use cases' },
   { href: '/wedding/', label: 'Weddings' },
-  { href: '/#pricing', label: 'Pricing' },
+  { href: '/pricing/', label: 'Pricing' },
 ] as const;
 
 /**
@@ -74,6 +74,7 @@ export const LOOKS = [
 
 export type Faq = { q: string; a: string };
 
+/** The home page's questions: the few a first visitor asks (the user, 2026-11-29: "make the questions smaller"). Looks, missions and the guest book have sections of their own. */
 export const HOME_FAQ: Faq[] = [
   {
     q: 'What is LEFT?',
@@ -96,27 +97,31 @@ export const HOME_FAQ: Faq[] = [
     a: 'Events with up to 50 guests are free. Larger groups are $14.99 (up to 100 guests), $19.99 (up to 150) and $24.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
   },
   {
-    q: 'What are the film looks?',
-    a: 'The host picks one look for the whole event: Golden (warm), Original (no filter at all), Faded (washed out) or Mono (black and white). The look is in the viewfinder while you shoot and in every photo, so the album feels like one roll of film.',
-  },
-  {
-    q: 'What are missions?',
-    a: 'Small photo dares, like “A photo with someone you have never met”. The host switches them on for free, and every guest gets one to three of them to shoot during the event. The host can write their own, even personal ones for a named guest. Nobody sees which photo answered which mission until the film is developed.',
-  },
-  {
-    q: 'Is there a guest book?',
-    a: 'Yes. Every guest can leave one polaroid and one short note in the event’s guest book. Unlike the photos, the guest book is visible to everyone right away, and it does not use up anyone’s roll. The host can switch it off.',
-  },
-  {
-    q: 'Can I save and share the photos afterwards?',
-    a: 'Yes. Once the film is developed, everyone in the event can open the album, save photos to their phone and share them.',
-  },
-  {
-    q: 'Does LEFT record video?',
-    a: 'No. LEFT takes photos only, on purpose. It is a disposable camera, not a camcorder.',
-  },
-  {
     q: 'Who can see our photos?',
     a: 'Only the people who joined your event. Before the reveal, each guest sees only their own shots. The host can also keep the album to themselves, so guests only ever see their own photos. The host can remove any photo, and guests can remove their own.',
+  },
+];
+
+/** The pricing page's questions. */
+export const PRICING_FAQ: Faq[] = [
+  {
+    q: 'What does LEFT cost?',
+    a: 'Events with up to 50 guests are free. Larger groups are $14.99 (up to 100 guests), $19.99 (up to 150) and $24.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
+  },
+  {
+    q: 'Do guests pay anything?',
+    a: 'No. Guests never pay and never need an account. The host pays once for the event, and only when the group is larger than 50 people.',
+  },
+  {
+    q: 'What does a paid event add?',
+    a: 'Room for more guests, and the unlimited roll: every guest can take as many photos as they like (up to 150 each). Every event, free or paid, has all four film looks, missions and the guest book.',
+  },
+  {
+    q: 'Is there a subscription?',
+    a: 'No. You pay once per event, in the app. Nothing renews.',
+  },
+  {
+    q: 'What if we are more than 200 people?',
+    a: 'Write to us and we will set your event up. The address is under the prices.',
   },
 ];

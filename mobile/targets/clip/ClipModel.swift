@@ -458,9 +458,18 @@ final class ClipModel: ObservableObject {
     shotsLeft == 0 && unclaimed == 0 && developingNow == 0 && !event.isDeveloped()
   }
 
-  /// The camera's countdown is a way to the developing state, as in the app.
-  func showDeveloping() {
-    if case let .camera(event) = phase { phase = .developing(event) }
+  /// The developing state scrolls to the guest's own newest photo once, then
+  /// clears this (the gallery or the album does).
+  @Published var focusMine = false
+
+  /// The tile left of the shutter (2026-11-29, the user: Your photos is
+  /// merged into the moment's screen, as in the app's `focus=mine`): the
+  /// gallery or the album, scrolled to the guest's own photos. "Camera" and
+  /// the left-edge swipe come back.
+  func showDeveloping(focusMine: Bool = false) {
+    guard case let .camera(event) = phase else { return }
+    self.focusMine = focusMine
+    phase = .developing(event)
   }
 
   func backToCamera() {

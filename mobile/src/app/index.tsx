@@ -33,28 +33,9 @@
 import type { Session } from '@supabase/supabase-js';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { AuthButton } from '@/components/ui/auth-button';
-import { AmbientGlow } from '@/components/ui/ambient-glow';
-import { LandingPhone } from '@/components/ui/landing-phone';
-import { PillButton } from '@/components/ui/pill-button';
-import { em } from '@/components/ui/rich';
-import { Screen } from '@/components/ui/screen';
-import { Body, Caption, Display } from '@/components/ui/typography';
+import { LandingView, type LandingPhase, type LandingProvider } from '@/components/ui/landing-view';
 import {
-  AuthButton as AuthButtonToken,
-  Colors,
-  LandingHeader,
-  LandingPanel,
-  LandingPhone as PhoneTokens,
-  Spacing,
-} from '@/constants/theme';
-import { Typography } from '@/constants/typography';
-import { t } from '@/i18n';
-import {
-  NATIVE_AUTH_UNAVAILABLE,
-  SHOWS_APPLE,
   isSignInCancelled,
   signInAnonymously,
   signInWithApple,
@@ -63,36 +44,17 @@ import {
 import { messageFor } from '@/lib/auth-errors';
 import { hrefAfterSignIn } from '@/lib/entry';
 
-const LOGO = require('@/assets/images/left-logo.png');
-
-type Provider = 'google' | 'apple';
-
-type Phase =
-  | { kind: 'idle' }
-  | { kind: 'signingIn'; provider: Provider }
-  | { kind: 'error'; message: string };
-
+/** The drawing is `LandingView`, shared with the guest's gate to hosting. */
 export default function LandingScreen() {
   const router = useRouter();
-  const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
-
-  const busy = phase.kind === 'signingIn';
-
-  // Where the phone stands: from under the header to a little behind the copy.
-  const { width } = useWindowDimensions();
-  const [headerBottom, setHeaderBottom] = useState<number | null>(null);
-  const [panelTop, setPanelTop] = useState<number | null>(null);
-  const stageTop = headerBottom !== null ? headerBottom + PhoneTokens.marginY : 0;
-  const stageHeight = panelTop !== null ? panelTop + PhoneTokens.overlap - stageTop : 0;
-  const stage =
-    headerBottom !== null && stageHeight > 0 ? { top: stageTop, height: stageHeight } : null;
+  const [phase, setPhase] = useState<LandingPhase>({ kind: 'idle' });
 
   /** Everything after a session exists — `hrefAfterSignIn()` in lib/entry.ts. */
   async function routeOnward(session: Session) {
     router.replace(await hrefAfterSignIn(session));
   }
 
-  async function handleProvider(provider: Provider) {
+  async function handleProvider(provider: LandingProvider) {
     setPhase({ kind: 'signingIn', provider });
     try {
       const session = provider === 'google' ? await signInWithGoogle() : await signInWithApple();
@@ -141,181 +103,10 @@ export default function LandingScreen() {
   }
 
   return (
-    <Screen padded={false} edges={[]}>
-      <AmbientGlow preset={PhoneTokens.glow} />
-
-      {/*
-        The design's grain overlay (feTurbulence at 3.5%) is deliberately not
-        rendered: on device it read as noise in the upper area rather than as
-        film texture. GrainOverlay is kept in components/ui for later.
-      */}
-
-      {/*
-        Brand alone. The artboard's header carries a "Sign in" circle on the
-        right; the providers are on the panel now, so a second route to the same
-        place would only be a way to get lost.
-      */}
-      <View
-        style={styles.header}
-        onLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
-        <View style={styles.brand}>
-          <Image source={LOGO} style={styles.logo} accessible={false} />
-          <Text style={styles.wordmark}>LEFT</Text>
-        </View>
-      </View>
-
-      {/*
-        Only part of the phone: it runs on behind the copy and dissolves there.
-        Placed once header and copy are measured, which is also when it rises.
-      */}
-      {stage ? (
-        <View style={[styles.stage, { top: stage.top }]} pointerEvents="none">
-          <LandingPhone width={width} height={stage.height} />
-        </View>
-      ) : null}
-
-      <View style={styles.panel} onLayout={(e) => setPanelTop(e.nativeEvent.layout.y)}>
-        <Display size="lg" style={styles.headline}>
-          {em(t('landing.headline'))}
-        </Display>
-
-        <Body style={styles.subcopy}>
-          {t('landing.subcopy')}
-        </Body>
-
-        <View style={styles.providers}>
-          <AuthButton
-            label="Google"
-            icon="google"
-            onPress={() => void handleProvider('google')}
-            disabled={NATIVE_AUTH_UNAVAILABLE || busy}
-            busy={phase.kind === 'signingIn' && phase.provider === 'google'}
-          />
-          {SHOWS_APPLE && (
-            <AuthButton
-              label="Apple"
-              icon="apple"
-              onPress={() => void handleProvider('apple')}
-              disabled={NATIVE_AUTH_UNAVAILABLE || busy}
-              busy={phase.kind === 'signingIn' && phase.provider === 'apple'}
-            />
-          )}
-        </View>
-
-        {/*
-          Joining needs no account, so it is never disabled — a guest whose host
-          sent them a link can get in on a build where the providers cannot work.
-        */}
-        <PillButton
-          label={t('landing.joinGroup')}
-          icon="users"
-          variant="glass"
-          onPress={() => router.push('/(modals)/join')}
-          style={styles.joinCta}
-        />
-
-        {phase.kind === 'error' ? (
-          <Caption color={Colors.gold} style={styles.note}>
-            {phase.message}
-          </Caption>
-        ) : NATIVE_AUTH_UNAVAILABLE ? (
-          <Caption style={styles.note}>
-            {'Google and Apple sign-in need a development build — see docs/social-sign-in.md.'}
-          </Caption>
-        ) : null}
-
-        {/* See handleDevSkip — this signs in anonymously *for real*. */}
-        {__DEV__ && NATIVE_AUTH_UNAVAILABLE && (
-          <PillButton
-            label={busy ? t('auth.working') : 'Skip sign-in (dev)'}
-            variant="secondary"
-            disabled={busy}
-            onPress={() => void handleDevSkip()}
-            style={styles.devSkip}
-          />
-        )}
-
-        <Caption style={styles.finePrint}>
-          {/* The first marked run is the Terms link, the second the Privacy Policy. */}
-          {t('landing.finePrint')
-            .split('*')
-            .map((part, index) =>
-              index % 2 === 1 ? (
-                <Text
-                  key={index}
-                  style={styles.link}
-                  onPress={() => router.push(index === 1 ? '/(legal)/terms' : '/(legal)/privacy')}>
-                  {part}
-                </Text>
-              ) : (
-                part
-              )
-            )}
-        </Caption>
-      </View>
-    </Screen>
+    <LandingView
+      phase={phase}
+      onProvider={(provider) => void handleProvider(provider)}
+      onDevSkip={() => void handleDevSkip()}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    paddingTop: LandingHeader.paddingTop,
-    paddingHorizontal: LandingHeader.paddingX,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: LandingHeader.logoGap,
-  },
-  logo: {
-    width: LandingHeader.logoSize,
-    height: LandingHeader.logoSize,
-    resizeMode: 'contain',
-  },
-  wordmark: {
-    ...Typography.wordmark,
-    color: Colors.textSoft,
-  },
-  stage: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-  },
-  panel: {
-    position: 'absolute',
-    left: LandingPanel.inset,
-    right: LandingPanel.inset,
-    bottom: LandingPanel.bottom,
-  },
-  headline: {
-    marginBottom: LandingPanel.headlineGap,
-  },
-  subcopy: {
-    marginBottom: LandingPanel.subcopyGap,
-  },
-  providers: {
-    flexDirection: 'row',
-    gap: AuthButtonToken.rowGap,
-    marginBottom: LandingPanel.ctaGap,
-  },
-  joinCta: {
-    marginBottom: LandingPanel.actionsGap,
-  },
-  note: {
-    textAlign: 'center',
-    marginBottom: LandingPanel.noteGap,
-  },
-  devSkip: {
-    marginBottom: Spacing.md,
-  },
-  finePrint: {
-    textAlign: 'center',
-  },
-  link: {
-    color: Colors.link,
-    textDecorationLine: 'underline',
-  },
-});

@@ -1,0 +1,81 @@
+---
+/**
+ * Pricing, on a page of its own (2026-11-29, the user: "move the pricing
+ * section to a separate sub page"). The cards are `Pricing.astro`, the
+ * questions `PRICING_FAQ` in site.ts.
+ */
+import Base from '../layouts/Base.astro';
+import Pricing from '../components/Pricing.astro';
+import Faq from '../components/Faq.astro';
+import GetApp from '../components/GetApp.astro';
+import { PRICING_FAQ, SITE, TIERS } from '../site';
+
+const title = 'Pricing — LEFT, the disposable camera app for events';
+const description =
+  'LEFT is free for events with up to 50 guests. Larger groups pay once per event, from $14.99. Guests never pay, and there is no subscription.';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'LEFT',
+    description,
+    url: `${SITE.url}/pricing/`,
+    applicationCategory: 'PhotographyApplication',
+    operatingSystem: 'iOS, Android',
+    offers: TIERS.map((tier) => ({
+      '@type': 'Offer',
+      price: tier.price,
+      priceCurrency: 'USD',
+      description: `An event with up to ${tier.guests} guests`,
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: PRICING_FAQ.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  },
+];
+---
+
+<Base title={title} description={description} jsonLd={jsonLd}>
+  <section class="hero">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="wrap head">
+      <p class="eyebrow enter">Pricing</p>
+      <h1 class="enter" style="--i:1">Free for most parties. <em>A few dollars for the big ones.</em></h1>
+      <p class="lede enter" style="--i:2">The host pays once per event. Guests never pay, and there is no subscription.</p>
+    </div>
+  </section>
+
+  <Pricing highlight="free" bare />
+  <Faq items={PRICING_FAQ} compact />
+  <GetApp />
+</Base>
+
+<style>
+  .hero {
+    padding-top: clamp(130px, 16vw, 180px);
+    padding-bottom: clamp(32px, 5vw, 56px);
+    overflow: hidden;
+  }
+
+  .hero .glow {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    top: -60%;
+  }
+
+  .head {
+    display: grid;
+    gap: 20px;
+    justify-items: center;
+    text-align: center;
+    max-width: 760px;
+  }
+</style>

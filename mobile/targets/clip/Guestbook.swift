@@ -1,3 +1,4 @@
+import AVFoundation
 import ImageIO
 import PhotosUI
 import SwiftUI
@@ -17,11 +18,12 @@ import UIKit
   Shown only while `events.guestbook` is true — on a server without the
   column that is never, and nothing here is reachable.
 
-  Differences from the app, on purpose:
-  - No selfie camera for the polaroid: a photo from the phone (`PhotosPicker`,
-    which needs no permission) or a note. A second camera session in the clip
-    was not worth the risk uncompiled.
-  - No reporting (the clip's album has none either).
+  A polaroid is a selfie from the square camera (`PolaroidCameraScreen`,
+  2026-11-29, the user) or a photo from the phone (`PhotosPicker`, which needs
+  no permission). An empty book shows the app's wall of sample prints.
+
+  Different from the app, on purpose: no reporting (the clip's album has none
+  either).
 
   Like the app since 2026-11-29: the handwriting is Caveat (bundled in
   `Fonts/`), the print comes out of a slot in the composer and develops out
@@ -31,10 +33,10 @@ import UIKit
 
 // MARK: The row that advertises the book
 
-/// "Guest book" under the gallery's and the album's header and at the top of
-/// Your photos: a book on a small sheet of the polaroids' paper, how many
-/// entries there are, and the way in. The owner draws it only when the
-/// moment has a guest book (`ClipModel.hasGuestbook`).
+/// "Guest book" under the gallery's and the album's header: a book on a small
+/// sheet of the polaroids' paper, how many entries there are, and the way in.
+/// The owner draws it only when the moment has a guest book
+/// (`ClipModel.hasGuestbook`).
 struct GuestbookTeaser: View {
   let action: () -> Void
   @EnvironmentObject private var model: ClipModel
@@ -313,7 +315,7 @@ struct GuestbookDraft: Identifiable {
 }
 
 private enum GuestbookAddKind {
-  case note, photo
+  case note, photo, camera
 }
 
 /// The guest book (`(library)/guestbook/[id].tsx`): the prints two to a row,
@@ -335,6 +337,10 @@ struct GuestbookScreen: View {
   @State private var showPicker = false
   @State private var picked: PhotosPickerItem?
   @State private var draft: GuestbookDraft?
+  /// The polaroid camera is up.
+  @State private var shooting = false
+  /// What it took; on to the composer once its cover is gone.
+  @State private var taken: PreparedPolaroid?
   /// The entry the viewer was opened on; nil: closed. The viewer pages by
   /// itself from there.
   @State private var open: String?
@@ -389,16 +395,29 @@ struct GuestbookScreen: View {
       guard let item else { return }
       prepare(item)
     }
+    .fullScreenCover(isPresented: $shooting, onDismiss: afterCamera) {
+      PolaroidCameraScreen(look: event.look) { prepared in
+        taken = prepared
+        shooting = false
+      }
+    }
     .fullScreenCover(item: $draft) { item in
       GuestbookComposer(draft: item).environmentObject(model)
     }
+  }
+
+  /// The camera's cover is gone: the composer may come up with its picture.
+  private func afterCamera() {
+    guard let picture = taken else { return }
+    taken = nil
+    draft = GuestbookDraft(picture: picture, editing: nil)
   }
 
   private var page: some View {
     VStack(alignment: .leading, spacing: 0) {
       topBar
         .padding(.horizontal, Theme.gutter)
-        .padding(.top, 16)
+        .padding(.top, windowTopInset() + GuestbookTokens.barTop)
 
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
@@ -422,6 +441,7 @@ struct GuestbookScreen: View {
       }
       .scrollIndicators(.hidden)
     }
+    .ignoresSafeArea(.container, edges: .top)
   }
 
   private var prints: some View {
@@ -466,7 +486,11 @@ struct GuestbookScreen: View {
 
   @ViewBuilder private var emptyState: some View {
     if model.guestbookLoaded {
-      VStack(alignment: .leading, spacing: GuestbookTokens.introBottom) {
+      VStack(alignment: .leading, spacing: GuestbookTokens.wallGap) {
+        // What the book becomes: sample prints on a white wall.
+        if model.hasGuestbook {
+          GuestbookWall(width: UIScreen.main.bounds.width - Theme.gutter * 2)
+        }
         Text(model.hasGuestbook ? "Nobody has written yet. Be the first." : "Nothing was written.")
           .font(Fonts.body(14))
           .foregroundStyle(Theme.textDim)
@@ -510,6 +534,8 @@ struct GuestbookScreen: View {
       draft = GuestbookDraft(picture: nil, editing: nil)
     case .photo:
       showPicker = true
+    case .camera:
+      shooting = true
     }
   }
 
@@ -549,8 +575,13 @@ private struct GuestbookAddSheet: View {
       Headline(plain: "Add to the ", emphasis: "guest book.", size: SheetTokens.headline)
       VStack(spacing: GuestbookTokens.chooserGap) {
         row(
+          icon: "camera", title: "Take a polaroid",
+          detail: canPolaroid ? "A selfie in a square, in this moment’s look." : "Already added",
+          enabled: canPolaroid
+        ) { pick(.camera) }
+        row(
           icon: "photo", title: "Choose a photo",
-          detail: canPolaroid ? "A picture from your phone, as a polaroid." : "Already added",
+          detail: canPolaroid ? "A picture from your phone." : "Already added",
           enabled: canPolaroid
         ) { pick(.photo) }
         row(
@@ -617,6 +648,219 @@ private struct GuestbookAddSheet: View {
   }
 }
 
+// MARK: An empty book's wall
+
+/// An empty guest book's picture (`components/ui/guestbook-wall.tsx`): a lit
+/// white wall with four sample prints taped to it, slightly askew, so the
+/// screen shows what the book becomes before anyone has written. A drawing:
+/// nothing on it is pressable, VoiceOver gets the text and the button under it.
+struct GuestbookWall: View {
+  let width: CGFloat
+
+  /// `constants/sample-guestbook.ts`: two of the sample wedding's pictures
+  /// (`Samples/guestbook-N.jpg`) and two notes.
+  private static let entries: [(picture: String?, note: String, by: String)] = [
+    ("guestbook-1", "Best night ever.", "Anna"),
+    (nil, "So happy for you two!", "Marco"),
+    ("guestbook-2", "To many more.", "Lea"),
+    (nil, "What a party.", "Jonas"),
+  ]
+
+  var body: some View {
+    let height = (width * GuestbookTokens.wallAspect).rounded()
+    ZStack(alignment: .topLeading) {
+      // Light from above, falling off towards the floor …
+      LinearGradient(gradient: GuestbookTokens.wallLight, startPoint: .top, endPoint: .bottom)
+      // … and a little darker towards the sides.
+      LinearGradient(colors: GuestbookTokens.wallCorner, startPoint: .leading, endPoint: .trailing)
+
+      ForEach(Array(Self.entries.enumerated()), id: \.offset) { index, entry in
+        let spot = GuestbookTokens.wallSpots[index % GuestbookTokens.wallSpots.count]
+        let printWidth = (width * spot.width).rounded()
+        PolaroidView(
+          note: entry.note, author: entry.by, hasPhoto: entry.picture != nil,
+          image: entry.picture.flatMap(Self.picture), width: printWidth, noteLines: 3
+        )
+        .rotationEffect(.degrees(spot.tilt))
+        // The tape that holds it.
+        .overlay(alignment: .top) {
+          RoundedRectangle(cornerRadius: 1)
+            .fill(GuestbookTokens.tapeColor)
+            .frame(width: printWidth * GuestbookTokens.tapeWidth,
+                   height: printWidth * GuestbookTokens.tapeHeight)
+            .rotationEffect(.degrees(spot.tilt + spot.tape))
+            .offset(y: -printWidth * GuestbookTokens.tapeHeight * GuestbookTokens.tapeOver)
+        }
+        .offset(x: width * spot.x, y: height * spot.y)
+      }
+    }
+    .frame(width: width, height: height, alignment: .topLeading)
+    .clipShape(RoundedRectangle(cornerRadius: GuestbookTokens.wallRadius, style: .continuous))
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  /// A bundled sample picture, decoded once.
+  @MainActor private static var cache: [String: UIImage] = [:]
+
+  @MainActor private static func picture(_ name: String) -> UIImage? {
+    if let hit = cache[name] { return hit }
+    let url = Bundle.main.url(forResource: name, withExtension: "jpg")
+      ?? Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "Samples")
+    guard let url, let image = UIImage(contentsOfFile: url.path) else { return nil }
+    cache[name] = image
+    return image
+  }
+}
+
+// MARK: The polaroid camera
+
+/// The guest book's camera (the app's `(capture)/polaroid.tsx`): a square
+/// viewfinder in the moment's look that opens on the front camera, for a
+/// polaroid of yourself. One shot — no roll, no queue, no flash, no zoom
+/// stops — then `onTaken` with the square, and the owner opens the composer,
+/// where it develops out of grey. Nothing here touches the roll.
+///
+/// Its own `CameraController`: the roll's camera is not running here (the
+/// guest book is reached from the gallery and the album, never over the
+/// camera).
+struct PolaroidCameraScreen: View {
+  let look: FilmLook
+  let onTaken: (PreparedPolaroid) -> Void
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @StateObject private var camera = CameraController(startPosition: .front)
+  @State private var busy = false
+  @State private var missed = false
+  @State private var blackout = false
+
+  var body: some View {
+    let side = UIScreen.main.bounds.width - Theme.gutter * 2
+    VStack(spacing: 0) {
+      HStack {
+        Spacer(minLength: 0)
+        CircleIconButton(icon: "xmark", label: "Close") { dismiss() }
+          .disabled(busy)
+      }
+      .padding(.top, windowTopInset() + GuestbookTokens.barTop)
+
+      Spacer(minLength: GuestbookTokens.headerGap)
+
+      frame(side: side)
+
+      Text(missed ? "That one didn’t work. Try again." : "One polaroid for the guest book. It doesn’t use your roll.")
+        .font(Fonts.body(13))
+        .foregroundStyle(Theme.textMuted)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.top, GuestbookTokens.cameraNoteTop)
+
+      Spacer(minLength: GuestbookTokens.headerGap)
+
+      // The shutter centred on its own; the flip sits over it on the right.
+      ZStack {
+        Shutter(enabled: camera.ready && !busy, action: shoot)
+        HStack {
+          Spacer(minLength: 0)
+          CircleIconButton(icon: "arrow.triangle.2.circlepath", label: "Switch camera") { camera.flip() }
+            .disabled(busy)
+            .frame(width: GuestbookTokens.cameraSide)
+        }
+      }
+      .padding(.bottom, GuestbookTokens.cameraControlsBottom)
+    }
+    .padding(.horizontal, Theme.gutter)
+    .ignoresSafeArea(.container, edges: .top)
+    .background(Theme.bg.ignoresSafeArea())
+    .onAppear {
+      camera.viewfinder.setLook(look)
+      camera.start()
+    }
+    .onDisappear { camera.stop() }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active { camera.start() } else if phase == .background { camera.stop() }
+    }
+  }
+
+  private func frame(side: CGFloat) -> some View {
+    ZStack {
+      GuestbookTokens.cameraFrameBg
+      if camera.permission == .denied {
+        VStack(spacing: 14) {
+          Text("LEFT needs the camera for your polaroid.")
+            .font(Fonts.body(15))
+            .foregroundStyle(Theme.text)
+            .multilineTextAlignment(.center)
+          Button("Open Settings") {
+            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+          }
+          .buttonStyle(PillButtonStyle())
+          .frame(width: 200)
+        }
+        .padding(24)
+      } else {
+        ViewfinderRepresentable(camera: camera)
+      }
+      Color.black
+        .opacity(blackout ? (reduceMotion ? 0.55 : 1) : 0)
+        .allowsHitTesting(false)
+      if busy {
+        ProgressView()
+          .tint(Theme.text)
+          .accessibilityLabel("Developing your polaroid")
+      }
+    }
+    .frame(width: side, height: side)
+    .clipShape(RoundedRectangle(cornerRadius: GuestbookTokens.cameraRadius, style: .continuous))
+  }
+
+  /// Shutter, haptic and blackout on the same frame; then the look is baked
+  /// in (`Developer`, cut square) and the square goes to the composer.
+  private func shoot() {
+    guard camera.ready, !busy else { return }
+    busy = true
+    missed = false
+    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    blackout = true
+    withAnimation(.easeOut(duration: 0.24).delay(0.07)) { blackout = false }
+    camera.capture(flash: false) { result in
+      developed(result)
+    }
+  }
+
+  /// On the main queue, from the capture.
+  private func developed(_ result: Result<Data, Error>) {
+    guard case let .success(data) = result else {
+      busy = false
+      missed = true
+      return
+    }
+    let look = self.look
+    let onTaken = self.onTaken
+    let busyState = $busy
+    let missedState = $missed
+    Task { @MainActor in
+      let prepared = await Self.develop(data, look: look)
+      busyState.wrappedValue = false
+      if let prepared {
+        onTaken(prepared)
+      } else {
+        missedState.wrappedValue = true
+      }
+    }
+  }
+
+  /// The capture in the moment's look, cut to the polaroid's square.
+  private static func develop(_ data: Data, look: FilmLook) async -> PreparedPolaroid? {
+    guard let developed = try? await Developer.shared.develop(data, look: look, cropAspect: 1) else {
+      return nil
+    }
+    let original = developed.original
+    return await Task.detached { PolaroidPrep.prepare(original) }.value
+  }
+}
+
 // MARK: The composer
 
 /// The app's `guestbook/compose.tsx`: the print comes out of a slot on a
@@ -678,8 +922,9 @@ struct GuestbookComposer: View {
   var body: some View {
     let printWidth = (UIScreen.main.bounds.width * GuestbookTokens.composeWidth).rounded()
     VStack(spacing: 0) {
+      // From the window, not the safe area: see `windowTopInset()`.
       header
-        .padding(.top, 16)
+        .padding(.top, windowTopInset() + GuestbookTokens.barTop)
 
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
@@ -703,6 +948,7 @@ struct GuestbookComposer: View {
       .scrollDismissesKeyboard(.interactively)
     }
     .padding(.horizontal, Theme.gutter)
+    .ignoresSafeArea(.container, edges: .top)
     .background(Theme.bg.ignoresSafeArea())
     .modifier(EdgeSwipeBack(slideOut: true, enabled: !busy) { dismiss() })
     .presentationBackground(.clear)

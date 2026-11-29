@@ -158,7 +158,7 @@ enum CameraTokens {
   static let zoomSelectedBg = Theme.text.opacity(0.16)
   static let zoomText = Theme.text.opacity(0.55)
 
-  /// The "Your photos" tile left of the shutter, and the bottom row.
+  /// The last-shot tile left of the shutter, and the bottom row.
   static let tileSize: CGFloat = 46
   static let tileRadius: CGFloat = 12
   static let tileIcon = Theme.text.opacity(0.85)
@@ -208,7 +208,7 @@ enum GalleryTokens {
   static let ledeTop: CGFloat = 14
   static let gridTop: CGFloat = 24
 
-  /// Three to a row, as the album and Your photos (`Album.columns`, `gap`,
+  /// Three to a row, as the album and the gallery (`Album.columns`, `gap`,
   /// `gridPaddingX`, `Album.tile`).
   static let columns = 3
   static let gap: CGFloat = 4
@@ -291,6 +291,14 @@ enum HeroTokens {
   static let actionsTop: CGFloat = 22
   static let actionGap: CGFloat = 10
   static let noteTop: CGFloat = 14
+  /// "Get the LEFT app" under the note, while the event runs.
+  static let linkTop: CGFloat = 6
+  static let linkGap: CGFloat = 6
+  static let linkIcon: CGFloat = 14
+  static let linkPaddingY: CGFloat = 8
+  /// Opened from the camera's tile: wait for the first layout, then scroll
+  /// to the guest's own photo.
+  static let focusDelay: Double = 0.12
 }
 
 /// The album of a developed moment (2026-11-23), under the gallery's header
@@ -402,7 +410,7 @@ enum GuestbookTokens {
   static let pollSeconds: UInt64 = 20
 
   /// The row that advertises the book under the gallery's and the album's
-  /// header and at the top of Your photos.
+  /// header.
   static let teaserRadius: CGFloat = 18
   static let teaserPadding: CGFloat = 10
   static let teaserGap: CGFloat = 12
@@ -418,7 +426,6 @@ enum GuestbookTokens {
   static let teaserChevron: CGFloat = 14
   static let teaserMarginX: CGFloat = 12
   static let teaserTop: CGFloat = 18
-  static let teaserShotsBottom: CGFloat = 18
 
   /// "Add to the guest book": two rows on a sheet.
   static let chooserGap: CGFloat = 10
@@ -460,6 +467,45 @@ enum GuestbookTokens {
   /// The polaroid's picture: a centred square, this many pixels a side.
   static let photoPixels: CGFloat = 1080
   static let photoQuality: CGFloat = 0.8
+  /// The top bar under the status bar, on the guest book's covers.
+  static let barTop: CGFloat = 16
+
+  /// The polaroid camera (`Guestbook.camera`): a square viewfinder that opens
+  /// on the front camera.
+  static let cameraRadius: CGFloat = 28
+  static let cameraFrameBg = Color(hex: 0x0A0A0A)
+  static let cameraNoteTop: CGFloat = 18
+  static let cameraControlsBottom: CGFloat = 24
+  static let cameraSide: CGFloat = 64
+
+  /// An empty book's picture (`GuestbookWall`): a lit white wall with sample
+  /// prints taped to it.
+  static let wallAspect: CGFloat = 0.92
+  static let wallRadius: CGFloat = 22
+  static let wallLight = Gradient(stops: [
+    .init(color: Color(hex: 0xF7F5F0), location: 0),
+    .init(color: Color(hex: 0xEFECE5), location: 0.55),
+    .init(color: Color(hex: 0xDEDAD1), location: 1),
+  ])
+  static let wallCorner: [Color] = [
+    Color(red: 60 / 255, green: 52 / 255, blue: 40 / 255).opacity(0.10),
+    Color(red: 60 / 255, green: 52 / 255, blue: 40 / 255).opacity(0),
+    Color(red: 60 / 255, green: 52 / 255, blue: 40 / 255).opacity(0.08),
+  ]
+  /// Each print: left and top edge and width as shares of the wall, its tilt, the tape's own.
+  static let wallSpots: [(x: CGFloat, y: CGFloat, width: CGFloat, tilt: Double, tape: Double)] = [
+    (0.05, 0.08, 0.36, -5, 3),
+    (0.44, 0.05, 0.26, 3, -6),
+    (0.6, 0.4, 0.35, 5, -2),
+    (0.27, 0.56, 0.27, -3, 5),
+  ]
+  /// The tape, in print widths; `tapeOver` of it stands above the print's edge.
+  static let tapeWidth: CGFloat = 0.36
+  static let tapeHeight: CGFloat = 0.1
+  static let tapeOver: CGFloat = 0.45
+  static let tapeColor = Color(red: 222 / 255, green: 208 / 255, blue: 170 / 255).opacity(0.82)
+  /// Wall → copy → button.
+  static let wallGap: CGFloat = 22
 
   /// An entry opened large (`Guestbook.detail`).
   static let detailScrim = Color.black.opacity(0.88)
@@ -817,6 +863,19 @@ struct DemoTag: View {
       .background(AlbumTokens.demoBg, in: Capsule())
       .accessibilityLabel("Demo")
   }
+}
+
+/// The window's own top inset (the status bar, the Dynamic Island).
+///
+/// A full-screen cover over a cover was laid out without its safe area on a
+/// device (2026-11-29: the composer's ✕ and "Add" sat in the status bar), so
+/// the guest book's covers pad their top bar from the window, not from the
+/// safe area SwiftUI hands them.
+@MainActor func windowTopInset() -> CGFloat {
+  let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+  let windows = scenes.flatMap(\.windows)
+  let window = windows.first(where: \.isKeyWindow) ?? windows.first
+  return window?.safeAreaInsets.top ?? 0
 }
 
 /// "What should we *call you?*" — a headline whose second part is italic.
