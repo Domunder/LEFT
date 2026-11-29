@@ -1,11 +1,12 @@
 ---
 import type { Faq } from '../site';
 
-type Props = { items: Faq[]; id?: string };
-const { items, id = 'faq' } = Astro.props;
+/** `compact`: smaller type and tighter rows (the home page). `more`: a link under the list. */
+type Props = { items: Faq[]; id?: string; compact?: boolean; more?: { href: string; label: string } };
+const { items, id = 'faq', compact = false, more } = Astro.props;
 ---
 
-<section id={id} class="faq">
+<section id={id} class:list={['faq', { compact }]}>
   <div class="wrap cols">
     <div class="section-head reveal">
       <p class="eyebrow">FAQ</p>
@@ -25,6 +26,7 @@ const { items, id = 'faq' } = Astro.props;
           </details>
         ))
       }
+      {more && <p class="more"><a class="text-link" href={more.href}>{more.label}</a></p>}
     </div>
   </div>
 </section>
@@ -92,5 +94,34 @@ const { items, id = 'faq' } = Astro.props;
     color: var(--ink-70);
     padding-bottom: 24px;
     max-width: 60ch;
+  }
+
+  .more {
+    margin-top: 24px;
+  }
+
+  .compact summary {
+    padding-block: 16px;
+  }
+
+  .compact summary h3 {
+    font-size: 1.05rem;
+    font-weight: 500;
+    font-family: var(--sans);
+    letter-spacing: -0.005em;
+  }
+
+  .compact summary svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .compact details p {
+    font-size: 0.95rem;
+    padding-bottom: 18px;
+  }
+
+  .compact h2 {
+    font-size: clamp(1.8rem, 3vw, 2.4rem);
   }
 </style>
