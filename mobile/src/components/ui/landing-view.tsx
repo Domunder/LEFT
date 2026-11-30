@@ -8,37 +8,32 @@
  *    provider to the guest's own account (`linkIdentity()`), so everything
  *    they shot as a guest stays theirs.
  *
- * The screens own what a tap does; this owns how it looks: the logo, part of
- * an iPhone rising behind the copy (`LandingPhone`), the headline, Google and
- * Apple, "Join a group", the fine print. `onBack` adds a back button to the
+ * The screens own what a tap does; this owns how it looks: an iPhone
+ * that walks through LEFT by itself (`LandingDemo`), Google and Apple, "Join a group", the fine print. `onBack` adds a back button to the
  * header — the gate is pushed from Moments, so going back is a real answer.
  */
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AuthButton } from '@/components/ui/auth-button';
 import { AmbientGlow } from '@/components/ui/ambient-glow';
 import { CircleIconButton } from '@/components/ui/circle-back-button';
-import { LandingPhone } from '@/components/ui/landing-phone';
+import { LandingDemo } from '@/components/ui/landing-demo';
 import { PillButton } from '@/components/ui/pill-button';
-import { em } from '@/components/ui/rich';
 import { Screen } from '@/components/ui/screen';
-import { Body, Caption, Display } from '@/components/ui/typography';
+import { Caption } from '@/components/ui/typography';
 import {
   AuthButton as AuthButtonToken,
   Colors,
   LandingHeader,
   LandingPanel,
-  LandingPhone as PhoneTokens,
+  LandingDemo as PhoneTokens,
   Spacing,
 } from '@/constants/theme';
-import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 import { NATIVE_AUTH_UNAVAILABLE, SHOWS_APPLE } from '@/lib/auth';
-
-const LOGO = require('@/assets/images/left-logo.png');
 
 export type LandingProvider = 'google' | 'apple';
 
@@ -65,7 +60,7 @@ export function LandingView({ phase, onProvider, onBack, onDevSkip }: Props) {
   const [headerBottom, setHeaderBottom] = useState<number | null>(null);
   const [panelTop, setPanelTop] = useState<number | null>(null);
   const stageTop = headerBottom !== null ? headerBottom + PhoneTokens.marginY : 0;
-  const stageHeight = panelTop !== null ? panelTop + PhoneTokens.overlap - stageTop : 0;
+  const stageHeight = panelTop !== null ? panelTop - PhoneTokens.gapBottom - stageTop : 0;
   const stage =
     headerBottom !== null && stageHeight > 0 ? { top: stageTop, height: stageHeight } : null;
 
@@ -86,10 +81,7 @@ export function LandingView({ phase, onProvider, onBack, onDevSkip }: Props) {
       <View
         style={styles.header}
         onLayout={(e) => setHeaderBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}>
-        <View style={styles.brand}>
-          <Image source={LOGO} style={styles.logo} accessible={false} />
-          <Text style={styles.wordmark}>LEFT</Text>
-        </View>
+        {/* No logo and wordmark (2026-11-30, the user): the phone has the room. */}
         {onBack ? (
           <CircleIconButton
             icon="x"
@@ -101,22 +93,17 @@ export function LandingView({ phase, onProvider, onBack, onDevSkip }: Props) {
       </View>
 
       {/*
-        Only part of the phone: it runs on behind the copy and dissolves there.
-        Placed once header and copy are measured, which is also when it rises.
+        The whole phone, between the header and the buttons. Placed once both
+        are measured, which is also when it comes in.
       */}
       {stage ? (
-        <View style={[styles.stage, { top: stage.top }]} pointerEvents="none">
-          <LandingPhone width={width} height={stage.height} />
+        <View style={[styles.stage, { top: stage.top }]} pointerEvents="box-none">
+          <LandingDemo width={width} height={stage.height} />
         </View>
       ) : null}
 
+      {/* No headline and no subcopy (2026-11-30, the user): the phone explains it. */}
       <View style={styles.panel} onLayout={(e) => setPanelTop(e.nativeEvent.layout.y)}>
-        <Display size="lg" style={styles.headline}>
-          {em(t('landing.headline'))}
-        </Display>
-
-        <Body style={styles.subcopy}>{t('landing.subcopy')}</Body>
-
         <View style={styles.providers}>
           <AuthButton
             label="Google"
@@ -197,21 +184,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: LandingHeader.paddingX,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: LandingHeader.logoGap,
-  },
-  logo: {
-    width: LandingHeader.logoSize,
-    height: LandingHeader.logoSize,
-    resizeMode: 'contain',
-  },
-  wordmark: {
-    ...Typography.wordmark,
-    color: Colors.textSoft,
+    justifyContent: 'flex-end',
   },
   stage: {
     position: 'absolute',
@@ -223,12 +196,6 @@ const styles = StyleSheet.create({
     left: LandingPanel.inset,
     right: LandingPanel.inset,
     bottom: LandingPanel.bottom,
-  },
-  headline: {
-    marginBottom: LandingPanel.headlineGap,
-  },
-  subcopy: {
-    marginBottom: LandingPanel.subcopyGap,
   },
   providers: {
     flexDirection: 'row',

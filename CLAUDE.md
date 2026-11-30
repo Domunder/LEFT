@@ -108,7 +108,10 @@ It is being reframed. **Read `docs/MILESTONES.md` first** — it is the plan.
   **All five 1.3.0 migrations are on staging since 2026-11-28** (pushed with
   `npm run db:push:staging`, the new doors checked there over HTTP as a
   guest; `types/database.ts` is generated from staging) — where a section
-  below says "local only", read "local and staging". **Not on production.**
+  below says "local only", read "local and staging". **On production since
+  2026-11-29** (every migration through `photo_access` and the
+  `upgrade-event` function, `npm run db:push:prod`) — read "on staging, not
+  on production" anywhere below as history.
 - **Next:** the user's items in `docs/LAUNCH.md`; in code: "Report photo"
   (Apple 1.2), a CAPTCHA token for anonymous sign-in, the first Android build.
 
@@ -1824,6 +1827,49 @@ The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
   switching, and whether longer words fit (German "Hinzufügen", French
   "Appareil photo", 09's two buttons, 10's Missions row).
 
+## The invitation card maker (2026-11-30)
+
+- **`leftmoment.com/card/`** (the user, after revel.cam's free tools: one
+  tool, the one the videos advertise): a small design tool that puts an
+  event's QR code on a printable card. `web/src/pages/card.astro`,
+  `web/src/card/` (`render.ts` draws on a canvas — preview and print file are
+  one drawing; `pdf.ts` writes the PDF by hand; `app.ts` is the form).
+  English only, linked from the footer, in the sitemap.
+- **Three kinds of code, LEFT first:** a LEFT invite link (default; checked
+  against the server with `invite_preview` after an anonymous sign-in, so a
+  typo is caught before the printer — a code that is not found only warns,
+  because the call also fails offline), any link (the QR is drawn), or the
+  visitor's own QR picture. Without one the card shows the demo's code tagged
+  "SAMPLE" and the downloads are off. **The card carries no LEFT branding** (the user, the
+  same day, removing a "made with LEFT" foot): the code is the advertisement.
+- **Choices:** four wordings (wedding, birthday, party, trip), two layouts
+  (since the rebuild four, see below), five papers, three letterings, 5×7 in / A6 / A5 at
+  300 dpi as PDF or PNG. A photo or QR picture never leaves the browser.
+  The form is remembered in localStorage (`left:card`).
+- **Rebuilt the same day as an editor** (the user: the numbered form "looks
+  a little bit like AI created it"; modelled on how Canva and similar tools
+  are laid out — do not go back to the stacked form): one window with a bar
+  (print size, Download with a PDF / PNG menu), a rail of tools (Templates,
+  Text, QR code, Photo, Style), the open tool's panel, and the card on a
+  dotted workspace. **Templates are live thumbnails** drawn by the same
+  renderer with the visitor's own words and code (`TEMPLATES` in
+  `render.ts`, eight). Two more layouts: `full` (the photo is the whole
+  card) and `editorial` (large type from the left, code at the foot). A part
+  of the card lights up under the pointer and a click opens its tool
+  (`drawCard` returns the parts' rectangles). Without a code of the
+  visitor's own, Download leads to the QR tool instead of being greyed out.
+  On a phone: bar, card and tool tabs stay in view, the tool scrolls under.
+  Seen in a desktop browser and a phone-sized window; **never on a phone.**
+- **`/card/?code=ABCD2345` fills the invite.** The app's invite sheet has a
+  quiet link under its two buttons, "Print an invitation card"
+  (`cardMakerUrl()` in `lib/invite.ts`, `host.printCard`, tokens
+  `InviteSheet.print`), which opens it in the browser — only `/j/` is a
+  universal link. Shown to any member, like the sheet. JS only. **Not seen on
+  a device, and dead until the website with `/card/` is deployed.**
+- Walked in a desktop browser against staging (link found / not found /
+  invalid, both layouts, the PDF's structure and the PNG's size checked).
+  **Never printed, never on a phone, the QR never scanned from paper.**
+
 ## The website's languages (2026-11-29)
 
 - **leftmoment.com speaks the app's five languages** (the user): English at
@@ -1953,6 +1999,8 @@ A large soft light that **travels and dims through onboarding**.
 - `(library)` and `(host)` get theirs from their layout. A viewfinder never has one.
 
 ## The photo backdrop
+
+**Since 2026-11-30 Landing is a demo phone** (the user, after another app's sign-up screen: "sell the idea on the sign in screen"; it supersedes the part-phone described next, and brings back a loop the user had thrown out on 2026-11-28 — asked for again, do not remove it): `components/ui/landing-demo.tsx`, tokens `LandingDemo`. Under the website's chapter bar (**Scan · Shoot · Develop**, a line filling under the running one) an iPhone loops three scenes, cross-fading: **scan** — a printed invitation with the QR code (`InvitationCard`; it encodes `/j/TRYLEFT`, the real demo) stands on the page first, the phone comes in from the bottom right and is **see-through**: its display shows the card behind it, where it lies (the picture inside is moved and turned against the phone's own transform), through 08's scanner (dim, brackets, check); **shoot** — 13's layout with glass header, zoom stops and `ShutterButton` (its `pulse` prop plays a press) taking two photos; **develop** — `DevelopingHero` (it takes `image` now), own photos sharp and the others `HiddenPhotoTile` smudges, the page scrolling up, a 3-second countdown, then `AlbumHero` and the photos clearing one after another. The code is read while the phone is still settling over the card (`scan.foundAt`; the user: the check lagged), fifteen prints make five rows so the grid runs past the screen's edge, and after the reveal the page drifts on slowly. The developed album then stands for 8 s (`restMs`) before the loop starts over, and **a finger can scroll it** during that time (a pan on the phone, 1:1, momentum, **no rubber band** — the user: it must stop dead at both ends, the page behind never shows; a touch holds the loop, which goes on `afterTouchMs` after the release), and **a tapped photo comes forward** from its tile on a spring over a dim (`TileZoom`; any tap or a scroll sends it back) — the only things in the demo that take touches. **An open photo owns the touch** (the user, same day: the album scrolled behind it): a drag moves only the photo (`pull`) and letting go sends it back; the album never moves under it. At rest on its tile the zoom view has the tile's own corner radius and name, both animated, so it lands in one step. For smoothness both album headers are mounted from the start (the developed one fades in on top), the camera's three pictures stay decoded, and the bar's line is a `scaleX`, not a width. The scenes are built from the app's own components (the user: "exactly as in the app") and copy those screens' styles — a change to 08's scanner, 13 or the album's layout must be repeated there. The photos are the website's wedding "Lena & Tom" (`constants/demo-wedding.ts`, `assets/images/demo-wedding/`, about 1.6 MB, already graded golden, with precomputed blurhashes). **A version that also walked through creating an event (05.1, the creation animation, the invite sheet) was cut the same day** (the user: "less complicated", "sell the idea better") — do not bring it back. **Landing has no headline, no subcopy and no logo any more** (`landing.headline` / `subcopy` are deleted in all five languages; the header holds only the gate's close button); `landing-phone.tsx`, its tokens and the viewfinder marks are deleted. The loop advances only while the screen is focused; reduced motion shows the developed album, still. `(auth)/create` shows the same. Not in the mock: the shot flying into the tile, missions, the guest book row. **The first version was seen in Expo by the user ("looks alright"); this one is not seen** — the see-through alignment in particular.
 
 **Since 1.3.0 (2026-11-28) Landing no longer uses it:** 01 stands on the dark
 page with `AmbientGlow`, and **only part of an iPhone** shows

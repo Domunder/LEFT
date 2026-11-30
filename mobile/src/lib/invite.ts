@@ -52,6 +52,14 @@ export function inviteMessage(eventName: string, code: string): string {
   });
 }
 
+/**
+ * The website's invitation card maker with this event's code filled in
+ * (web/src/pages/card.astro reads `?code=`). Opens in the browser.
+ */
+export function cardMakerUrl(code: string): string {
+  return `${INVITE_HOST}/card/?code=${code.toUpperCase()}`;
+}
+
 /** Filename for a QR saved to the camera roll. */
 export function qrFilename(code: string): string {
   return `left-${code.toUpperCase()}.png`;

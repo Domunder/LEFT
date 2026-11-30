@@ -14,6 +14,7 @@ export const host: Translation<typeof source> = {
     'Montre-leur le QR code ou envoie le lien —\nune fois qu’ils sont là, les appareils peuvent s’ouvrir.',
   shareLink: 'Envoyer le lien',
   saveQr: 'Enregistrer le QR',
+  printCard: 'Imprimer un carton d’invitation',
   savePermission: 'Autorise l’accès aux photos dans les réglages pour enregistrer le code.',
   saved: 'Enregistré dans tes photos.',
   saveFailed: 'Impossible d’enregistrer le code.',

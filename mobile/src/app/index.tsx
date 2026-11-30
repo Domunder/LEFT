@@ -3,11 +3,9 @@
  *
  * App entry / marketing splash, and now the app's **only** way in.
  *
- * **Since 1.3.0 there is no photo slideshow here** (the user): on the dark
- * page with the ambient glow, part of an iPhone rises from below — LEFT's
- * camera over a winter landscape — and runs on behind the copy, with a
- * viewfinder's marks in grey around it (`LandingPhone`). It does nothing
- * else. The auth screens keep the slideshow. No start-up logo animation.
+ * **Since 2026-11-30 a whole iPhone walks through LEFT by itself here**
+ * (`LandingDemo`, the user): create, invite, camera, the album's reveal, in a
+ * loop. No headline and no subcopy: the phone explains it. No slideshow.
  *
  * The logo header on top, and at
  * the bottom the three things a new user can do: sign in with Google, sign in

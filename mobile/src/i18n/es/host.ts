@@ -14,6 +14,7 @@ export const host: Translation<typeof source> = {
     'Enséñales el QR o envíales el enlace:\ncuando estén dentro, podrás abrir las cámaras.',
   shareLink: 'Enviar enlace',
   saveQr: 'Guardar QR',
+  printCard: 'Imprimir una tarjeta de invitación',
   savePermission: 'Permite el acceso a las fotos en Ajustes para guardar el código.',
   saved: 'Guardado en tus fotos.',
   saveFailed: 'No se ha podido guardar el código.',

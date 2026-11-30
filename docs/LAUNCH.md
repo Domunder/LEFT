@@ -423,7 +423,15 @@ Fotos darin: eigene Bilder mit Einwilligung der Abgebildeten, keine Stockfotos.
   Foto ansehen: Storage → Bucket `photos` → `storage_path`. Entfernen: die Datei
   und die Zeile in `public.photos` löschen. Danach
   `update public.photo_reports set resolved_at = now(), resolution = '<was getan wurde>' where id = '<id>';`
-- `select * from cron.job_run_details order by start_time desc limit 20;` — laufen die drei Jobs?
+- **Täglich: gemeldete Gästebuch-Einträge** (seit 1.3.0):
+  ```sql
+  select id, created_at, event_id, entry_id, author_id, note, storage_path
+    from public.guestbook_reports where resolved_at is null order by created_at;
+  ```
+  Bild ansehen: Storage → Bucket `photos` → `storage_path`. Entfernen: die Zeile
+  in `public.guestbook_entries` und die Datei löschen. Danach
+  `update public.guestbook_reports set resolved_at = now(), resolution = '<was getan wurde>' where id = '<id>';`
+- `select * from cron.job_run_details order by start_time desc limit 20;` — laufen die vier Jobs?
 - `select kind, skipped, count(*) from public.notifications group by 1,2;`
 - Supabase: Storage-Grösse und Egress; RevenueCat: Käufe = Zeilen in `public.purchases`
 - TestFlight / Play Console: Abstürze (native Crashes sieht PostHog nicht)

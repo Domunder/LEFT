@@ -11,6 +11,7 @@ export const host = {
   inviteSubHost: 'Show them the QR or send the link —\nonce they’re in, the cameras can open.',
   shareLink: 'Share Link',
   saveQr: 'Save QR',
+  printCard: 'Print an invitation card',
   savePermission: 'Allow photo access in Settings to save the code.',
   saved: 'Saved to your photos.',
   saveFailed: "Couldn't save the code.",
