@@ -1,0 +1,743 @@
+---
+/**
+ * The invitation card maker (/card/): a small design tool that puts an event's
+ * QR code on a printable card. English only, like the guides. The drawing and
+ * the files are made in the browser (src/card/); see web/README.md.
+ */
+import '@fontsource/caveat/500.css';
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+import StoreButtons from '../components/StoreButtons.astro';
+import logo from '../assets/left-logo.png';
+import samplePhoto from '../assets/photos/wedding-couple.jpg';
+import { SITE, type Faq as FaqItem } from '../site';
+import { SIZES, THEMES } from '../card/render';
+
+const photo = await getImage({ src: samplePhoto, width: 1500, format: 'jpg', quality: 86 });
+const mark = await getImage({ src: logo, width: 128, format: 'png' });
+
+const title = 'Free QR Code Invitation Card Maker for Weddings & Parties | LEFT';
+const description =
+  'Design a printable invitation card or table sign with your event’s QR code. Pick a layout, colours and wording, then download a print-ready PDF. Free, no sign-up.';
+
+const OCCASIONS = [
+  { id: 'wedding', label: 'Wedding' },
+  { id: 'birthday', label: 'Birthday' },
+  { id: 'party', label: 'Party' },
+  { id: 'trip', label: 'Trip' },
+];
+const FONTS = [
+  { id: 'newsreader', label: 'Classic', family: 'var(--serif)' },
+  { id: 'dmserif', label: 'Bold', family: 'var(--numeral)' },
+  { id: 'caveat', label: 'Handwritten', family: "'Caveat', cursive" },
+];
+
+const FAQ: FaqItem[] = [
+  {
+    icon: 'tag',
+    q: 'Is the card maker free?',
+    a: 'Yes. There is no sign-up, no watermark on your card and no limit on downloads. The card carries a small “made with LEFT” line at the bottom.',
+  },
+  {
+    icon: 'camera',
+    q: 'Where do I get a LEFT QR code?',
+    a: 'Create your event in the LEFT app — free for up to 50 guests — then open the invite and tap “Share link”. Paste that link here and the card gets your event’s code. Guests who scan it get a limited roll of photos, and everyone sees the pictures when the event ends.',
+  },
+  {
+    icon: 'image',
+    q: 'Can I use my own QR code?',
+    a: 'Yes. Paste any link and the card maker draws the QR code for it, or upload a QR code you already have as a picture. It works for a shared album, a wedding website or an RSVP page.',
+  },
+  {
+    icon: 'film',
+    q: 'What size should I print?',
+    a: 'The card comes as 5 × 7 inches (the usual invitation size), A6 (a postcard or table card) and A5 (a sign for the bar or the entrance). The PDF and the PNG are made at 300 dpi. Keep the QR code at least 2.5 cm wide and scan a test print before ordering a full run.',
+  },
+  {
+    icon: 'lock',
+    q: 'Are my photo and my details uploaded?',
+    a: 'No. The card is drawn in your browser, and a photo or QR picture you add never leaves your device. Only a LEFT invite link is checked with our server, to make sure the event exists before you print.',
+  },
+];
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'LEFT invitation card maker',
+    url: `${SITE.url}/card/`,
+    applicationCategory: 'DesignApplication',
+    operatingSystem: 'Any',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ.map((item) => ({ '@type': 'Question', name: item.q, acceptedAnswer: { '@type': 'Answer', text: item.a } })),
+  },
+];
+---
+
+<Base title={title} description={description} jsonLd={jsonLd} tryBadge={false}>
+  <section class="top">
+    <div class="glow" aria-hidden="true"></div>
+    <div class="wrap head">
+      <p class="eyebrow enter" style="--i:0">Free tool</p>
+      <h1 class="enter" style="--i:1">Invitation card <em>maker.</em></h1>
+      <p class="lede enter" style="--i:2">
+        Put your event’s QR code on a card your guests will keep. Choose the words and the look, then download it ready to print.
+      </p>
+    </div>
+
+    <div class="wrap maker enter" style="--i:3" id="card-maker" data-logo={mark.src} data-photo={photo.src} data-mode="left" data-layout="classic">
+      <div class="stage">
+        <div class="stage-inner">
+          <div class="paper"><canvas id="card-canvas" role="img" aria-label="Preview of your invitation card"></canvas></div>
+          <div class="get">
+            <div class="get-buttons">
+              <button class="pill pill-primary" type="button" data-download="pdf" disabled>Download PDF</button>
+              <button class="pill pill-ghost" type="button" data-download="png" disabled>PNG</button>
+            </div>
+            <p class="note" id="dl-note" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <form class="controls" onsubmit="return false">
+        <fieldset class="group">
+          <legend><span class="n">1</span>Your QR code</legend>
+          <div class="seg" role="radiogroup" aria-label="Kind of QR code">
+            <label><input type="radio" name="qr" value="left" checked /><span>LEFT event</span></label>
+            <label><input type="radio" name="qr" value="link" /><span>Own link</span></label>
+            <label><input type="radio" name="qr" value="image" /><span>Own QR</span></label>
+          </div>
+
+          <div class="panel" data-for="left">
+            <label class="field">
+              <span>Invite link</span>
+              <input id="left-link" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="leftmoment.com/j/…" />
+            </label>
+            <p class="status" id="qr-status" aria-live="polite"></p>
+            <p class="aside">
+              No event yet? <a href={SITE.appStoreUrl ?? '/#get'}>Create one in the app</a> — free for up to 50 guests. Every guest gets a limited roll,
+              and the photos stay hidden until the end.
+            </p>
+          </div>
+
+          <div class="panel" data-for="link">
+            <label class="field">
+              <span>Any link</span>
+              <input id="own-link" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="yourwedding.com/photos" />
+            </label>
+            <p class="aside">We draw the QR code for it. Want guests to shoot on a limited roll instead? <a href="/">That is what LEFT does.</a></p>
+          </div>
+
+          <div class="panel" data-for="image">
+            <label class="file">
+              <input id="own-image" type="file" accept="image/*" />
+              <span class="pill pill-ghost small">Choose a QR picture</span>
+            </label>
+            <p class="aside" id="own-image-name">A PNG or a screenshot of the code you already have. It stays on this device.</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="n">2</span>Words</legend>
+          <div class="chips">
+            {OCCASIONS.map((item) => <button type="button" data-preset={item.id} aria-pressed="false">{item.label}</button>)}
+          </div>
+          <label class="field"><span>Small line</span><input id="f-eyebrow" type="text" maxlength="60" /></label>
+          <label class="field"><span>Names or title</span><input id="f-title" type="text" maxlength="48" /></label>
+          <label class="field"><span>Date and place</span><input id="f-date" type="text" maxlength="70" /></label>
+          <label class="field"><span>Under the code</span><textarea id="f-line" rows="2" maxlength="110"></textarea></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="n">3</span>Look</legend>
+          <div class="seg" role="radiogroup" aria-label="Layout">
+            <label><input type="radio" name="layout" value="classic" checked /><span>Classic</span></label>
+            <label><input type="radio" name="layout" value="photo" /><span>With photo</span></label>
+          </div>
+
+          <div class="panel" data-for="photo">
+            <label class="file">
+              <input id="f-photo" type="file" accept="image/*" />
+              <span class="pill pill-ghost small">Choose your photo</span>
+            </label>
+            <p class="aside" id="photo-note"></p>
+            <label class="field range"><span>Photo position</span><input id="f-photo-y" type="range" min="0" max="100" /></label>
+          </div>
+
+          <div class="row">
+            <span class="label">Paper</span>
+            <div class="swatches" role="radiogroup" aria-label="Paper colour">
+              {
+                Object.entries(THEMES).map(([id, theme]) => (
+                  <label title={theme.name}>
+                    <input type="radio" name="theme" value={id} />
+                    <span style={`--paper:${theme.paper};--ink:${theme.ink}`}><span class="sr-only">{theme.name}</span></span>
+                  </label>
+                ))
+              }
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="label">Lettering</span>
+            <div class="seg fonts" role="radiogroup" aria-label="Lettering">
+              {
+                FONTS.map((font) => (
+                  <label>
+                    <input type="radio" name="font" value={font.id} />
+                    <span style={`font-family:${font.family}`}>{font.label}</span>
+                  </label>
+                ))
+              }
+            </div>
+          </div>
+
+          <label class="check" data-for="classic"><input id="f-border" type="checkbox" /><span>Fine line around the card</span></label>
+        </fieldset>
+
+        <fieldset class="group">
+          <legend><span class="n">4</span>Print size</legend>
+          <div class="seg sizes" role="radiogroup" aria-label="Print size">
+            {
+              Object.entries(SIZES).map(([id, size]) => (
+                <label>
+                  <input type="radio" name="size" value={id} />
+                  <span><b>{size.name}</b><small>{size.note}</small></span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+      </form>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">How it works</p>
+        <h2>From a link to a card <em>on the table.</em></h2>
+      </div>
+      <ol class="steps">
+        <li class="reveal">
+          <span class="s-n">01</span>
+          <h3>Create your event</h3>
+          <p>In LEFT you choose how many photos each guest gets and when the film is developed. The app gives you one invite link.</p>
+        </li>
+        <li class="reveal">
+          <span class="s-n">02</span>
+          <h3>Design the card</h3>
+          <p>Paste the link, write your names and date, pick a paper and a lettering. The preview is the file you will print.</p>
+        </li>
+        <li class="reveal">
+          <span class="s-n">03</span>
+          <h3>Print and place it</h3>
+          <p>Send it with the invitations, or stand it on the tables and at the bar. Guests scan it and start shooting.</p>
+        </li>
+      </ol>
+      <div class="cta reveal">
+        <StoreButtons />
+        <p>Free for up to 50 guests. No account for guests.</p>
+      </div>
+    </div>
+  </section>
+
+  <Faq items={FAQ} />
+</Base>
+
+<script>
+  import '../card/app';
+</script>
+
+<style>
+  .top {
+    padding-top: clamp(120px, 14vw, 168px);
+    /* clip, not hidden: hidden would make this the scroll box the sticky card sticks to. */
+    overflow: clip;
+  }
+
+  .top .glow {
+    top: -30%;
+    right: -20%;
+  }
+
+  .head {
+    display: grid;
+    gap: 18px;
+    margin-bottom: clamp(36px, 5vw, 56px);
+  }
+
+  .maker {
+    display: grid;
+    gap: 28px;
+    align-items: start;
+  }
+
+  @media (min-width: 940px) {
+    .maker {
+      grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+      gap: clamp(32px, 5vw, 72px);
+    }
+    .controls {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .stage {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      top: 88px;
+    }
+  }
+
+  /* The card on its ground: a soft light behind the paper, the download under it. */
+  .stage-inner {
+    display: grid;
+    justify-items: center;
+    gap: 22px;
+    padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 44px) clamp(20px, 3vw, 32px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background:
+      radial-gradient(70% 55% at 50% 30%, rgba(240, 190, 140, 0.12), transparent 70%),
+      var(--card);
+  }
+
+  .paper {
+    width: min(100%, 400px);
+    aspect-ratio: 5 / 7;
+    border-radius: 2px;
+    overflow: hidden;
+    box-shadow:
+      0 40px 70px -30px rgba(0, 0, 0, 0.8),
+      0 4px 14px rgba(0, 0, 0, 0.3);
+  }
+
+  @media (min-width: 940px) {
+    .paper {
+      width: min(100%, calc((100vh - 330px) * 5 / 7), 460px);
+      min-width: 260px;
+    }
+  }
+
+  .paper canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .get {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .get-buttons {
+    display: flex;
+    gap: 10px;
+  }
+
+  .get .pill {
+    white-space: nowrap;
+  }
+
+  .get .pill:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .note {
+    max-width: 34ch;
+    min-height: 2.9em;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--ink-55);
+  }
+
+  .controls {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .group {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    margin: 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--card);
+  }
+
+  legend {
+    float: left;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+
+  legend + * {
+    clear: both;
+  }
+
+  .n {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid var(--ink-30);
+    font: 600 0.72rem/1 var(--sans);
+    color: var(--ink-70);
+  }
+
+  /* A segmented control: one bar, the choice lit. */
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 16px;
+    background: rgba(240, 237, 232, 0.06);
+  }
+
+  .seg label {
+    position: relative;
+    min-width: 0;
+  }
+
+  .seg input,
+  .swatches input,
+  .file input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .seg label > span {
+    display: grid;
+    place-items: center;
+    min-height: 42px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--ink-70);
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background-color 0.2s var(--ease),
+      color 0.2s var(--ease);
+  }
+
+  .seg input:checked + span {
+    background: var(--ink);
+    color: var(--ink-dark);
+  }
+
+  .seg input:focus-visible + span,
+  .swatches input:focus-visible + span,
+  .file input:focus-visible + span {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .fonts label > span {
+    font-size: 1.02rem;
+  }
+
+  .sizes label > span {
+    gap: 1px;
+    min-height: 56px;
+  }
+
+  .sizes b {
+    font-weight: 600;
+  }
+
+  .sizes small {
+    font-size: 0.7rem;
+    font-weight: 400;
+    opacity: 0.7;
+  }
+
+  /* Only the panel of the chosen kind shows. */
+  .panel {
+    display: none;
+    gap: 10px;
+  }
+
+  [data-mode='left'] .panel[data-for='left'],
+  [data-mode='link'] .panel[data-for='link'],
+  [data-mode='image'] .panel[data-for='image'],
+  [data-layout='photo'] .panel[data-for='photo'] {
+    display: grid;
+  }
+
+  [data-layout='photo'] .check[data-for='classic'] {
+    display: none;
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .field > span,
+  .label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-55);
+  }
+
+  .field input[type='text'],
+  .field input[type='url'],
+  .field textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(240, 237, 232, 0.04);
+    color: var(--ink);
+    font: 400 1rem/1.4 var(--sans);
+    resize: vertical;
+    transition: border-color 0.2s var(--ease);
+  }
+
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--ink-30);
+    background: rgba(240, 237, 232, 0.07);
+  }
+
+  .field input::placeholder {
+    color: var(--ink-30);
+  }
+
+  .range input {
+    width: 100%;
+    accent-color: var(--ink);
+  }
+
+  .status {
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--ink-70);
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .status[data-tone='ok'] {
+    color: #a9d6a0;
+  }
+
+  .status[data-tone='warn'] {
+    color: var(--amber);
+  }
+
+  .aside {
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--ink-55);
+  }
+
+  .aside a {
+    color: var(--ink);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--ink-30);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chips button {
+    min-height: 38px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    color: var(--ink-70);
+    font: 500 0.86rem/1 var(--sans);
+    cursor: pointer;
+    transition:
+      border-color 0.2s var(--ease),
+      color 0.2s var(--ease),
+      transform 0.25s var(--ease);
+  }
+
+  .chips button:active {
+    transform: scale(0.96);
+  }
+
+  .chips button[aria-pressed='true'] {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  .file {
+    position: relative;
+    justify-self: start;
+  }
+
+  .pill.small {
+    min-height: 42px;
+    padding: 10px 18px;
+    font-size: 0.88rem;
+  }
+
+  .row {
+    display: grid;
+    gap: 8px;
+  }
+
+  .swatches {
+    display: flex;
+    gap: 10px;
+  }
+
+  .swatches label {
+    position: relative;
+  }
+
+  .swatches label > span {
+    display: block;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 1px solid var(--ink-30);
+    cursor: pointer;
+    transition: transform 0.25s var(--ease);
+  }
+
+  .swatches label > span:active {
+    transform: scale(0.92);
+  }
+
+  .swatches input:checked + span {
+    box-shadow:
+      0 0 0 3px var(--card),
+      0 0 0 5px var(--ink);
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: var(--ink-70);
+    cursor: pointer;
+  }
+
+  .check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--ink);
+  }
+
+  /* On a phone the card stays in view while the form scrolls under it. */
+  @media (max-width: 939px) {
+    .stage {
+      position: sticky;
+      top: 62px;
+      z-index: 5;
+      margin-inline: -20px;
+      padding: 8px 20px 10px;
+      background: linear-gradient(var(--bg) 88%, transparent);
+    }
+    .stage-inner {
+      grid-template-columns: auto 1fr;
+      align-items: center;
+      justify-items: start;
+      gap: 16px;
+      padding: 12px;
+      border-radius: 20px;
+    }
+    .paper {
+      width: clamp(104px, 30vw, 150px);
+    }
+    .get {
+      justify-items: start;
+      text-align: left;
+      gap: 8px;
+    }
+    .get .pill {
+      min-height: 42px;
+      padding: 10px 16px;
+      font-size: 0.86rem;
+    }
+    .note {
+      min-height: 0;
+      font-size: 0.76rem;
+    }
+  }
+
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 28px;
+  }
+
+  @media (min-width: 800px) {
+    .steps {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 40px;
+    }
+  }
+
+  .steps li {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+
+  .s-n {
+    font-family: var(--numeral);
+    font-size: 1.5rem;
+    color: var(--ink-55);
+  }
+
+  .steps p {
+    color: var(--ink-70);
+  }
+
+  .cta {
+    display: grid;
+    gap: 14px;
+    margin-top: clamp(40px, 6vw, 64px);
+  }
+
+  .cta p {
+    color: var(--ink-55);
+    font-size: 0.88rem;
+  }
+</style>

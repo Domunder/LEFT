@@ -10,7 +10,10 @@
  * members can read their event's `invite_code` (RLS).
  *
  * The only place an invite code is surfaced. Two ways out of it, both the
- * same URL: the system share sheet, and the code saved as a picture.
+ * same URL: the system share sheet, and the code saved as a picture. A third,
+ * quieter one since 2026-11-30: "Print an invitation card" opens the
+ * website's card maker (leftmoment.com/card) in the browser with this event's
+ * code filled in.
  *
  * No `flex: 1` on the root: the sheet measures this view to size itself.
  * `collapsable={false}` keeps the plain views from being flattened away
@@ -23,6 +26,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Linking,
   Share,
   StyleSheet,
   Text,
@@ -42,7 +46,7 @@ import { Colors, InviteSheet as T, Press, Spacing } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
 import { t } from '@/i18n';
 import { getEvent, listMyEvents, type Event } from '@/lib/events';
-import { inviteMessage, inviteUrl } from '@/lib/invite';
+import { cardMakerUrl, inviteMessage, inviteUrl } from '@/lib/invite';
 
 type LoadState = { kind: 'loading' } | { kind: 'ready'; event: Event } | { kind: 'error' };
 
@@ -111,6 +115,12 @@ export default function InviteSheetScreen() {
     }
   }
 
+  function handlePrint() {
+    if (!event) return;
+    // The browser, not the app: only /j/ is a universal link.
+    Linking.openURL(cardMakerUrl(event.invite_code)).catch(() => undefined);
+  }
+
   const note =
     state.kind === 'error'
       ? t('host.signInForInvite')
@@ -168,6 +178,18 @@ export default function InviteSheetScreen() {
           onPress={handleSave}
         />
       </View>
+
+      {event ? (
+        <PressScale
+          accessibilityRole="link"
+          accessibilityLabel={t('host.printCard')}
+          hitSlop={T.print.hitSlop}
+          onPress={handlePrint}
+          style={styles.print}>
+          <Feather name="printer" size={T.print.icon} color={Colors.textMuted} />
+          <Text style={styles.printLabel}>{t('host.printCard')}</Text>
+        </PressScale>
+      ) : null}
     </View>
   );
 }
@@ -256,5 +278,17 @@ const styles = StyleSheet.create({
   },
   note: {
     color: Colors.textMuted,
+  },
+  print: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: T.print.gap,
+    marginTop: T.print.top,
+    paddingVertical: T.print.paddingY,
+  },
+  printLabel: {
+    ...Typography.metaMd,
+    color: Colors.textMuted,
+    textDecorationLine: 'underline',
   },
 });

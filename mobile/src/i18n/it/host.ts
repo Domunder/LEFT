@@ -13,6 +13,7 @@ export const host: Translation<typeof source> = {
     'Mostra il QR o invia il link —\nappena sono dentro, le fotocamere possono aprirsi.',
   shareLink: 'Condividi link',
   saveQr: 'Salva QR',
+  printCard: 'Stampa un biglietto d’invito',
   savePermission: 'Consenti l’accesso alle foto nelle Impostazioni per salvare il codice.',
   saved: 'Salvato nelle tue foto.',
   saveFailed: 'Impossibile salvare il codice.',

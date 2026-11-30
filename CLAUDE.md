@@ -1827,6 +1827,35 @@ The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
   switching, and whether longer words fit (German "Hinzufügen", French
   "Appareil photo", 09's two buttons, 10's Missions row).
 
+## The invitation card maker (2026-11-30)
+
+- **`leftmoment.com/card/`** (the user, after revel.cam's free tools: one
+  tool, the one the videos advertise): a small design tool that puts an
+  event's QR code on a printable card. `web/src/pages/card.astro`,
+  `web/src/card/` (`render.ts` draws on a canvas — preview and print file are
+  one drawing; `pdf.ts` writes the PDF by hand; `app.ts` is the form).
+  English only, linked from the footer, in the sitemap.
+- **Three kinds of code, LEFT first:** a LEFT invite link (default; checked
+  against the server with `invite_preview` after an anonymous sign-in, so a
+  typo is caught before the printer — a code that is not found only warns,
+  because the call also fails offline), any link (the QR is drawn), or the
+  visitor's own QR picture. Without one the card shows the demo's code tagged
+  "SAMPLE" and the downloads are off. The foot reads "made with LEFT" /
+  "made with leftmoment.com" and cannot be removed.
+- **Choices:** four wordings (wedding, birthday, party, trip), two layouts
+  (classic, with photo), five papers, three letterings, 5×7 in / A6 / A5 at
+  300 dpi as PDF or PNG. A photo or QR picture never leaves the browser.
+  The form is remembered in localStorage (`left:card`).
+- **`/card/?code=ABCD2345` fills the invite.** The app's invite sheet has a
+  quiet link under its two buttons, "Print an invitation card"
+  (`cardMakerUrl()` in `lib/invite.ts`, `host.printCard`, tokens
+  `InviteSheet.print`), which opens it in the browser — only `/j/` is a
+  universal link. Shown to any member, like the sheet. JS only. **Not seen on
+  a device, and dead until the website with `/card/` is deployed.**
+- Walked in a desktop browser against staging (link found / not found /
+  invalid, both layouts, the PDF's structure and the PNG's size checked).
+  **Never printed, never on a phone, the QR never scanned from paper.**
+
 ## The website's languages (2026-11-29)
 
 - **leftmoment.com speaks the app's five languages** (the user): English at

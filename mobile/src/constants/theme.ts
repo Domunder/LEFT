@@ -557,6 +557,8 @@ export const InviteSheet = {
     iconGap: 8,
     disabledOpacity: 0.4,
   },
+  /** "Print an invitation card": a quiet link under the two buttons. */
+  print: { top: 8, paddingY: 10, gap: 7, icon: 14, hitSlop: 8 },
 } as const;
 
 /**
