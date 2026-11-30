@@ -1479,48 +1479,113 @@ export const LockScreenMock = {
   },
 } as const;
 
-export const LandingPhone = {
+export const LandingDemo = {
   roll: 24,
-  /** Neutral: the snow stays white. */
+  /** The demo's photos are already graded golden: the mock camera adds nothing. */
   look: 'original',
-  /** The phone's width as a share of the screen's, and its ceiling. */
-  width: 0.7,
-  maxWidth: 320,
-  /** Room between the header and the phone's top edge. */
-  top: 14,
-  /** Room between the header and the stage. */
-  marginY: 12,
-  /** How far the stage reaches down behind the copy. */
-  overlap: 48,
-  /** The rise: how far below it starts, as a share of the stage's height. */
-  travel: 0.6,
-  delayMs: 160,
-  spring: { dampingRatio: 0.9, duration: 1100 },
-  /** The phone is fully opaque after this share of the way (1 / value). */
-  fadeInBy: 3,
-  /** Reduced motion: a fade in place. */
-  fadeMs: 420,
-  /** The phone's lower part going into the page. */
-  fade: {
-    share: 0.5,
-    colors: ['rgba(16,16,16,0)', 'rgba(16,16,16,0.82)', '#101010'],
-    locations: [0, 0.6, 1],
+  /** The phone's width as a share of the screen's, and its ceiling; it also never outgrows the stage's height. */
+  width: 0.72,
+  maxWidth: 340,
+  /** Room between the header and the stage, and between the stage and the buttons. */
+  marginY: 8,
+  gapBottom: 20,
+  /** One scene dissolving into the next. */
+  crossMs: 320,
+  /** How long each scene stands. */
+  /** How long each scene stands; the scan's follows from its own timings. */
+  sceneMs: { camera: 4400, album: 8700 },
+  /** The developed album stands this long after its animation, before the loop starts over. */
+  restMs: 8000,
+  /** After a finger has scrolled the album, it stays this long from the release. */
+  afterTouchMs: 5000,
+  /** The album under the finger: how soon after the reveal it can be scrolled. It stops dead at both ends. */
+  scroll: { readyMs: 1300 },
+  /** A tapped photo coming forward from its tile: its width on the canvas, the dim behind it. */
+  zoom: {
+    width: 0.84,
+    open: { dampingRatio: 0.78, duration: 460 },
+    close: { dampingRatio: 1, duration: 320 },
+    dim: 'rgba(8,8,8,0.78)',
+    radius: 6,
   },
-  marks: {
-    color: 'rgba(240,237,232,0.26)',
-    stroke: 1.5,
-    /** A corner bracket's arm. */
-    arm: 22,
-    /** A cross's width and height. */
-    cross: 12,
-    /** From the screen's side edges. */
-    inset: 22,
-    /** The lower brackets stand this far above the stage's bottom edge. */
-    bottom: 64,
-    /** The crosses, down the stage. */
-    crossAt: 0.36,
-    delayMs: 700,
-    fadeMs: 600,
+  /** The display's safe areas on the 402 pt canvas (Dynamic Island, home indicator). */
+  safeTop: 59,
+  safeBottom: 34,
+  /** The website's chapter bar above the phone: Scan · Shoot · Develop. */
+  chapters: {
+    height: 28,
+    /** Bar -> phone. */
+    gap: 14,
+    itemGap: 10,
+    labelGap: 7,
+    /** A long name shrinks to fit its third of the bar. */
+    minScale: 0.7,
+    track: 2,
+    /** A finished chapter's line closing. */
+    snapMs: 200,
+  },
+  /**
+   * The printed invitation and the phone scanning it: the card stands on the
+   * page first, the phone having stepped aside, then the phone comes over it.
+   */
+  scan: {
+    /** The demo's reserved code: a scan of the real screen opens the real demo. */
+    code: 'TRYLEFT',
+    /** The card on the page: its width as a share of the phone's, its tilt. */
+    cardWidth: 0.74,
+    tilt: -4,
+    cardDelayMs: 300,
+    cardInMs: 420,
+    cardRise: 24,
+    cardOutMs: 200,
+    /** Where the phone waits, out at the bottom right: shares of the stage, and its tilt there. */
+    away: { x: 0.95, y: 0.5, tilt: 14 },
+    leave: { dampingRatio: 1, duration: 520 },
+    /** How long the card stands alone before the phone comes back. */
+    aloneMs: 1000,
+    arrive: { dampingRatio: 1, duration: 1000 },
+    /** The code is read as the phone comes to rest (the user: the check comes when it stops). */
+    foundAt: 1,
+    /** The check stands this long before the camera. */
+    foundHoldMs: 850,
+    /** The card: fractions of its width. */
+    card: {
+      paper: '#f6f3ec',
+      ink: '#23201c',
+      inkSoft: 'rgba(35,32,28,0.55)',
+      radius: 0.045,
+      /** The blocks above and below the code, equal so the code is the centre. */
+      block: 0.3,
+      qr: 0.56,
+      nameSize: 0.115,
+      lineSize: 0.05,
+    },
+  },
+  camera: { clicks: 2, firstMs: 1300, everyMs: 1500 },
+  album: {
+    /** What the header says: the album is larger than the nine prints in view. */
+    photoCount: 126,
+    memberCount: 18,
+    /** How much of the header stays in view once the page has scrolled up. */
+    heroShown: 318,
+    scrollDelayMs: 900,
+    scrollMs: 1100,
+    /** After the reveal the page keeps moving, slowly: there is more below. */
+    drift: 200,
+    driftDelayMs: 900,
+    driftMs: 3600,
+    /** The countdown: from this many seconds; the first one waits for the scroll. */
+    from: 3,
+    firstTickMs: 2400,
+    tickMs: 900,
+    /** Header: the developing state giving way to the album's. */
+    heroMs: 320,
+    /** The reveal: one tile after another. */
+    revealDelayMs: 250,
+    staggerMs: 110,
+    clearMs: 460,
+    popScale: 1.05,
+    popSpring: { dampingRatio: 1, duration: 380 },
   },
   /** The glow behind the phone. */
   glow: 'films',

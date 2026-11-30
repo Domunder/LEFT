@@ -12,7 +12,13 @@
 
 import { haptic } from '@/lib/haptics';
 import { Pressable, StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useEffect } from 'react';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+} from 'react-native-reanimated';
 
 import { Camera } from '@/constants/theme';
 import { t } from '@/i18n';
@@ -23,10 +29,20 @@ type ShutterButtonProps = {
   /** Fired on release inside the button. */
   onFire: () => void;
   disabled?: boolean;
+  /** Landing's demo: each change plays one press and release, untouched. */
+  pulse?: number;
 };
 
-export function ShutterButton({ onFire, disabled = false }: ShutterButtonProps) {
+export function ShutterButton({ onFire, disabled = false, pulse = 0 }: ShutterButtonProps) {
   const scale = useSharedValue(1);
+
+  useEffect(() => {
+    if (pulse === 0) return;
+    scale.value = withSequence(
+      withSpring(T.pressedScale, T.pressSpring),
+      withSpring(1, T.pressSpring)
+    );
+  }, [pulse, scale]);
 
   const disc = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 

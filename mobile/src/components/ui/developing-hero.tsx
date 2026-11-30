@@ -9,6 +9,7 @@
  * stretches the picture as in `AlbumHero`.
  */
 
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -28,7 +29,9 @@ type Part = { value: string; unit: string };
 
 type DevelopingHeroProps = {
   title: string;
-  cover: Pick<Event, 'id' | 'cover' | 'look'>;
+  cover?: Pick<Event, 'id' | 'cover' | 'look'>;
+  /** … or a bundled picture, for Landing's demo. */
+  image?: number;
   /** From `countdownParts`, ticked by the screen (the tiles share it). */
   countdown: readonly [Part, Part];
   shotsTaken: number;
@@ -46,6 +49,7 @@ type DevelopingHeroProps = {
 export function DevelopingHero({
   title,
   cover,
+  image,
   countdown,
   shotsTaken,
   memberCount,
@@ -66,7 +70,11 @@ export function DevelopingHero({
   return (
     <View style={[styles.hero, { minHeight: height }]}>
       <Animated.View style={[StyleSheet.absoluteFill, stretch]}>
-        <EventCoverImage event={cover} />
+        {cover ? (
+          <EventCoverImage event={cover} />
+        ) : image !== undefined ? (
+          <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" />
+        ) : null}
       </Animated.View>
       <LinearGradient
         pointerEvents="none"
