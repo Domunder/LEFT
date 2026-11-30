@@ -771,8 +771,9 @@ and upload queue that use it are described above.
   "No subscription." and a free one says nothing.
 
 - **Pricing, second version (2026-11-30, the user; branch `feature/pricing`,
-  replacing the bullet above — NOT live: migration local only, store prices
-  unchanged, website and marketing still say the old ones):** free up to
+  replacing the bullet above — NOT live: migration on staging since
+  2026-11-30, not on production; store prices unchanged, website and
+  marketing still say the old ones):** free up to
   **25** guests on a finite roll (25 is a group size 05.1 offers); `left_small`
   $9.99 up to 50 guests, any roll (and the unlimited roll in a smaller
   group); `left_medium` $29.99; `left_large` $39.99; `left_unlimited` $49.99.
@@ -792,7 +793,8 @@ and upload queue that use it are described above.
   `db:push:prod` and the website on the same day.
 
 - **Creator codes (2026-11-30, the user; same branch, NOT live: migration
-  local only, the discounted products exist in no store):** a creator or
+  on staging since 2026-11-30, not on production; the discounted products
+  exist in no store):** a creator or
   photographer gets a code ("ANNA200"); a host types it on 05.1 ("Have a
   code?" → the native sheet `code-sheet`, `lib/code-request.ts`). Migration
   `20261130010000_creator_codes.sql`, verified locally with SQL and, for

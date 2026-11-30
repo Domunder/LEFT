@@ -39,6 +39,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      creator_codes: {
+        Row: {
+          active: boolean
+          code: string
+          commission_percent: number
+          contact: string | null
+          created_at: string
+          creator_name: string
+          discount_percent: number
+          ends_at: string | null
+          kind: string
+          starts_at: string
+        }
+        Insert: {
+          active?: boolean
+          code: string
+          commission_percent?: number
+          contact?: string | null
+          created_at?: string
+          creator_name: string
+          discount_percent?: number
+          ends_at?: string | null
+          kind?: string
+          starts_at?: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          commission_percent?: number
+          contact?: string | null
+          created_at?: string
+          creator_name?: string
+          discount_percent?: number
+          ends_at?: string | null
+          kind?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
       event_members: {
         Row: {
           display_name: string
@@ -65,6 +104,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "event_members_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
           {
             foreignKeyName: "event_members_event_id_fkey"
             columns: ["event_id"]
@@ -104,6 +150,13 @@ export type Database = {
             foreignKeyName: "event_missions_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "event_missions_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
             referencedRelation: "events"
             referencedColumns: ["id"]
           },
@@ -120,6 +173,7 @@ export type Database = {
         Row: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -142,6 +196,7 @@ export type Database = {
         Insert: {
           cover?: string | null
           created_at?: string
+          creator_code?: string | null
           demo?: string | null
           developed_at?: string | null
           ends_at: string
@@ -164,6 +219,7 @@ export type Database = {
         Update: {
           cover?: string | null
           created_at?: string
+          creator_code?: string | null
           demo?: string | null
           developed_at?: string | null
           ends_at?: string
@@ -183,7 +239,29 @@ export type Database = {
           starts_at?: string | null
           status?: Database["public"]["Enums"]["event_status"]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "events_creator_code_fkey"
+            columns: ["creator_code"]
+            isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "events_creator_code_fkey"
+            columns: ["creator_code"]
+            isOneToOne: false
+            referencedRelation: "creator_code_summary"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "events_creator_code_fkey"
+            columns: ["creator_code"]
+            isOneToOne: false
+            referencedRelation: "creator_codes"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       guestbook_entries: {
         Row: {
@@ -220,6 +298,13 @@ export type Database = {
           width?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "guestbook_entries_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
           {
             foreignKeyName: "guestbook_entries_event_id_fkey"
             columns: ["event_id"]
@@ -281,6 +366,13 @@ export type Database = {
             foreignKeyName: "guestbook_reports_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "guestbook_reports_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
             referencedRelation: "events"
             referencedColumns: ["id"]
           },
@@ -327,6 +419,13 @@ export type Database = {
           skipped?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "join_notices_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
           {
             foreignKeyName: "join_notices_event_id_fkey"
             columns: ["event_id"]
@@ -412,6 +511,13 @@ export type Database = {
             foreignKeyName: "mission_people_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "mission_people_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
             referencedRelation: "events"
             referencedColumns: ["id"]
           },
@@ -449,6 +555,13 @@ export type Database = {
           skipped?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
           {
             foreignKeyName: "notifications_event_id_fkey"
             columns: ["event_id"]
@@ -496,6 +609,13 @@ export type Database = {
           storage_path?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "photo_reports_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
           {
             foreignKeyName: "photo_reports_event_id_fkey"
             columns: ["event_id"]
@@ -553,6 +673,13 @@ export type Database = {
           width?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "photos_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
           {
             foreignKeyName: "photos_event_id_fkey"
             columns: ["event_id"]
@@ -616,6 +743,13 @@ export type Database = {
             foreignKeyName: "purchases_consumed_by_event_id_fkey"
             columns: ["consumed_by_event_id"]
             isOneToOne: false
+            referencedRelation: "creator_code_sales"
+            referencedColumns: ["event_id"]
+          },
+          {
+            foreignKeyName: "purchases_consumed_by_event_id_fkey"
+            columns: ["consumed_by_event_id"]
+            isOneToOne: false
             referencedRelation: "events"
             referencedColumns: ["id"]
           },
@@ -656,7 +790,38 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      creator_code_sales: {
+        Row: {
+          code: string | null
+          commission_percent: number | null
+          creator_name: string | null
+          environment: string | null
+          estimated_commission_cents: number | null
+          event_created_at: string | null
+          event_id: string | null
+          event_name: string | null
+          host_id: string | null
+          kind: string | null
+          list_cents: number | null
+          product_id: string | null
+          purchased_at: string | null
+          store: string | null
+        }
+        Relationships: []
+      }
+      creator_code_summary: {
+        Row: {
+          code: string | null
+          creator_name: string | null
+          estimated_commission_usd: number | null
+          events_created: number | null
+          hosts: number | null
+          kind: string | null
+          month: string | null
+          sales: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       add_guestbook_entry: {
@@ -690,6 +855,13 @@ export type Database = {
       }
       auto_assign_missions: { Args: { p_event_id: string }; Returns: number }
       can_edit_missions: { Args: { p_event_id: string }; Returns: boolean }
+      check_creator_code: {
+        Args: { p_code: string }
+        Returns: {
+          code: string
+          discount_percent: number
+        }[]
+      }
       claim_join_notices: {
         Args: { p_limit?: number }
         Returns: {
@@ -736,6 +908,7 @@ export type Database = {
       }
       create_event: {
         Args: {
+          p_creator_code?: string
           p_ends_at: string
           p_event_type: Database["public"]["Enums"]["event_type"]
           p_look: Database["public"]["Enums"]["film_look"]
@@ -748,6 +921,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -788,6 +962,10 @@ export type Database = {
       demo_retention: { Args: never; Returns: string }
       demo_template_id: { Args: never; Returns: string }
       develop_expired_events: { Args: never; Returns: number }
+      discount_product: {
+        Args: { p_percent: number; p_product_id: string }
+        Returns: string
+      }
       dispatch_notifications: { Args: never; Returns: boolean }
       dispatch_purge: { Args: never; Returns: boolean }
       edit_guestbook_entry: {
@@ -815,6 +993,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -931,6 +1110,7 @@ export type Database = {
         }[]
       }
       join_notice_window: { Args: never; Returns: string }
+      level_tier: { Args: { p_level: number }; Returns: number }
       mark_guestbook_uploaded: {
         Args: { p_entry_id: string; p_height: number; p_width: number }
         Returns: {
@@ -993,6 +1173,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1036,6 +1217,9 @@ export type Database = {
           photo_paths: string[]
         }[]
       }
+      pricing: { Args: never; Returns: Json }
+      product_discount: { Args: { p_product_id: string }; Returns: number }
+      product_list_cents: { Args: { p_product_id: string }; Returns: number }
       purge_event: { Args: { p_event_id: string }; Returns: boolean }
       register_push_token: {
         Args: {
@@ -1067,6 +1251,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1098,6 +1283,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1132,6 +1318,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1163,6 +1350,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1199,6 +1387,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1230,6 +1419,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1261,6 +1451,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1292,6 +1483,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1328,6 +1520,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1360,6 +1553,7 @@ export type Database = {
         Returns: {
           cover: string | null
           created_at: string
+          creator_code: string | null
           demo: string | null
           developed_at: string | null
           ends_at: string
@@ -1386,6 +1580,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      tier_level: { Args: { p_tier: number }; Returns: number }
       tier_product: { Args: { p_tier: number }; Returns: string }
       unlimited_roll_cap: { Args: never; Returns: number }
       unlock_max_members: { Args: { p_product_id: string }; Returns: number }
