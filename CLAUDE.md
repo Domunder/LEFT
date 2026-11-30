@@ -770,6 +770,50 @@ and upload queue that use it are described above.
   05.1 shows the price on the button only; under the choices a paid event says
   "No subscription." and a free one says nothing.
 
+- **Pricing, second version (2026-11-30, the user; branch `feature/pricing`,
+  replacing the bullet above — NOT live: migration local only, store prices
+  unchanged, website and marketing still say the old ones):** free up to
+  **25** guests on a finite roll (25 is a group size 05.1 offers); `left_small`
+  $9.99 up to 50 guests, any roll (and the unlimited roll in a smaller
+  group); `left_medium` $29.99; `left_large` $39.99; `left_unlimited` $49.99.
+  Migration `20261130000000_pricing_2.sql`, verified locally with SQL as the
+  host. Upgrades are counted in **levels of $10 of list price**
+  (`tier_level()`: 1, 3, 4, 5; `purchases.upgrade_steps` now holds levels):
+  `left_upgrade_10` / `_20` / `_30` / `_40` — **none exists in a store**.
+  Events that exist keep their plan (`event_unlocked_tier()`); an event that
+  never paid buys the tier's own product when it grows. **The app no longer
+  has the price list built in:** `loadPricing()` in `lib/tiers.ts` reads the
+  free limit and the tiers from `pricing()` and the amounts from the store,
+  05.1 reads them through `usePricing()`; the constants there are only the
+  fallback. The released app still has the old list built in: after the
+  switch it shows the old price on the button and offers 26–50 guests as
+  free, which the server refuses. **Not seen on a device; no real purchase
+  ran.** Release order: new app version out, then store prices,
+  `db:push:prod` and the website on the same day.
+
+- **Creator codes (2026-11-30, the user; same branch, NOT live: migration
+  local only, the discounted products exist in no store):** a creator or
+  photographer gets a code ("ANNA200"); a host types it on 05.1 ("Have a
+  code?" → the native sheet `code-sheet`, `lib/code-request.ts`). Migration
+  `20261130010000_creator_codes.sql`, verified locally with SQL and, for
+  `create-event`, over HTTP. `creator_codes` is the operator's table (no
+  client access; rows are added with SQL). `check_creator_code()` answers
+  05.1; `create_event()` takes `p_creator_code` and writes
+  `events.creator_code` **on paid and free events**, dropping a code that is
+  not usable today without an error. A paid event with a code is bought as
+  the tier's discounted product, `left_small_c25` / `left_medium_c25` /
+  `left_large_c25` / `left_unlimited_c25` (25% off, the price set in the
+  stores). **A discounted purchase can only be spent on an event carrying a
+  code with that discount** — a trigger on `purchases`, so it holds for every
+  door. The discount applies at creation only; a later plan change is sold at
+  the list price. The operator reads `creator_code_sales` and
+  `creator_code_summary` (service role; the commission there is a US
+  estimate at 85% proceeds — pay from the store's own reports). Deal agreed:
+  25% off for the host, 50% of what LEFT receives to the creator, 6 months
+  for creators, 12 for photographers. **Not built:** a code in the invite or
+  a link, the code in Event settings, free top-tier events for creators.
+  **Not seen on a device; no purchase ran.**
+
 Statuses: `setup → live → developed`. Clients cannot write `status`, `ends_at`,
 `roll_size`, `max_members` or `shots_taken`, cannot INSERT events or photos, and
 cannot UPDATE a photo row or DELETE a roster row — `create_event()`,

@@ -10,6 +10,7 @@ import { unhideMoment } from './hidden-moments';
 import { subscribeToChanges } from './realtime';
 import type { RollSize } from './roll';
 import { getSupabase } from './supabase';
+import type { CreatorCode } from './tiers';
 import { t } from '@/i18n';
 import type { Database } from '@/types/database';
 
@@ -41,6 +42,11 @@ export type CreateEventInput = {
    * about it directly and the RPC spends a real ledger row.
    */
   transactionId?: string;
+  /**
+   * A creator's code, checked on 05.1 (`checkCreatorCode()`). The event
+   * remembers it, and a paid event is bought as the discounted product.
+   */
+  creatorCode?: CreatorCode | null;
 };
 
 /**
@@ -66,8 +72,8 @@ export function isPurchaseUnsettled(e: unknown): e is PurchaseUnsettledError {
  * added as a member by trigger — both are already on the returned row.
  *
  * Clients cannot insert into `events`; `create_event()` is the only door, and it
- * decides whether the event needs a purchase (unlimited roll, or more than 100
- * guests) rather than trusting this call.
+ * decides whether the event needs a purchase (unlimited roll, or more guests
+ * than `free_max_members()`) rather than trusting this call.
  *
  * Goes through the `create-event` edge function rather than the RPC directly:
  * `purchaseStoreProduct()` resolves the moment the store takes the money, but
@@ -88,6 +94,7 @@ export async function createEvent(input: CreateEventInput): Promise<Event> {
       rollSize: input.rollSize,
       missionsPerGuest: input.missionsPerGuest ?? null,
       transactionId: input.transactionId ?? null,
+      creatorCode: input.creatorCode?.code ?? null,
     },
   });
 
@@ -101,6 +108,8 @@ export async function createEvent(input: CreateEventInput): Promise<Event> {
     max_members: input.maxMembers,
     missions: input.missionsPerGuest ?? 0,
     paid: Boolean(input.transactionId),
+    // Whether, never which: no codes in analytics.
+    with_code: Boolean(input.creatorCode),
   });
 
   return data.event;

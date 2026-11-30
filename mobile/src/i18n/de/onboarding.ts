@@ -57,6 +57,17 @@ export const onboarding: Translation<typeof source> = {
   ctaOpeningStore: 'Store wird geöffnet…',
   ctaConfirming: 'Kauf wird bestätigt…',
   ctaWorking: 'Bitte warten…',
+  // 05.1 · a creator's code (2026-11-30)
+  codeLink: 'Hast du einen Code?',
+  codeAdded: 'Code {code}',
+  codeDiscount: '{percent} % Rabatt mit {code}',
+  codeRemove: 'Code entfernen',
+  codeTitle: 'Hast du einen Code?',
+  codeHint: 'Von einem Creator oder deinem Fotografen.',
+  codeLabel: 'Code',
+  codeApply: 'Anwenden',
+  codeChecking: 'Wird geprüft…',
+  codeInvalid: 'Dieser Code funktioniert nicht.',
   /** The overlay while the event is made, and when it is there. */
   creatingHeadline: 'Dein Event *wird erstellt…*',
   creatingLine: 'Dein Event wird erstellt…',

@@ -21,7 +21,7 @@ build and a second processor in the privacy policy.
 
 | Event | When | Properties |
 |---|---|---|
-| `event_created` | `createEvent()` succeeded | `look`, `event_type`, `roll_size`, `max_members`, `paid` |
+| `event_created` | `createEvent()` succeeded | `look`, `event_type`, `roll_size`, `max_members`, `paid`, `with_code` (whether a creator's code was used, never which) |
 | `event_joined` | `joinEvent()` succeeded | — |
 | `photo_taken` | a shot was queued (`enqueueShot()`), or a library photo added | `look`, `imported` |
 | `reveal_seen` | the reveal finished playing | `photos` |

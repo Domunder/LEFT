@@ -6,9 +6,10 @@
  * shots each" is a unit anyone who has held a disposable camera understands.
  *
  * The two answers are independent — changing the group does not touch the roll —
- * and together they decide the price (lib/tiers.ts): free up to 50 guests on a
- * finite roll, then one purchase sized by the group — $9.99 for the unlimited
- * roll in a small group, 15 up to 100 guests, 20 up to 150, 25 up to 200.
+ * and together they decide the price (lib/tiers.ts, 2026-11-30): free up to 25
+ * guests on a finite roll, then one purchase sized by the group — $9.99 up to
+ * 50 guests (or for the unlimited roll in a smaller group), $29.99 up to 100,
+ * $39.99 up to 150, $49.99 up to 200.
  * `tierFor()` mirrors that for the button; `create_event()` enforces it, so a
  * modified client gets a refusal rather than a free event.
  *
@@ -44,9 +45,9 @@
 
 import { haptic } from '@/lib/haptics';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { CreatingOverlay } from '@/components/ui/creating-overlay';
@@ -81,7 +82,18 @@ import { draftToCreateEventInput, useGlow, useOnboarding, useStep } from '@/lib/
 import { DEFAULT_GROUP_SIZE, DEFAULT_ROLL_SIZE, rollWords, type RollSize } from '@/lib/roll';
 import { messageFor } from '@/lib/auth-errors';
 import { changeEventPlan, PurchaseCancelledError, type PlanChangePhase } from '@/lib/purchases';
-import { ctaLabel, tierFor, tierOfProduct, upgradeFor, type EventTier } from '@/lib/tiers';
+import { requestCode } from '@/lib/code-request';
+import {
+  ctaLabel,
+  discountedTier,
+  loadPricing,
+  tierFor,
+  tierOfProduct,
+  upgradeFor,
+  usePricing,
+  type CreatorCode,
+  type EventTier,
+} from '@/lib/tiers';
 
 /** A start closer than this is "now": the host starts the event on 10. */
 const START_MARGIN_MS = 60_000;
@@ -156,8 +168,28 @@ export default function GroupSizeScreen() {
   /** The event exists and its last settings are being written. */
   const [finishing, setFinishing] = useState(false);
 
-  // A mirror of the server's rule, for the copy and the button only.
-  const tier = tierFor(groupSize, rollSize);
+  // A mirror of the server's rule, for the copy and the button only. It
+  // follows the server's free limit and the store's prices once they answer.
+  const pricing = usePricing();
+  useEffect(() => {
+    void loadPricing();
+  }, []);
+  const listTier = tierFor(groupSize, rollSize, pricing);
+
+  /*
+    A creator's code (2026-11-30), typed in `code-sheet` and checked by the
+    server. The event remembers it, paid or free; a paid event is bought as
+    the tier's discounted product, so the price here and on the button drops.
+    Not when editing: the discount belongs to the creation.
+  */
+  const [code, setCode] = useState<CreatorCode | null>(null);
+  const tier = listTier ? discountedTier(listTier, code, pricing) : null;
+  const discounted = tier !== null && code !== null && code.discountPercent > 0;
+
+  function openCode() {
+    requestCode({ onDone: setCode });
+    router.push('/code-sheet');
+  }
 
   /*
     Editing an existing event (`lib/event-edit.ts`): the same two questions,
@@ -166,7 +198,10 @@ export default function GroupSizeScreen() {
   */
   const edit = draft.edit ?? null;
   const [planPhase, setPlanPhase] = useState<PlanChangePhase | 'idle' | null>(null);
-  const upgrade = edit && tier ? upgradeFor(tierOfProduct(edit.unlockedProductId), tier) : null;
+  const upgrade =
+    edit && tier
+      ? upgradeFor(tierOfProduct(edit.unlockedProductId, pricing), tier, pricing)
+      : null;
 
   async function savePlan() {
     if (!edit || planPhase !== null) return;
@@ -242,7 +277,7 @@ export default function GroupSizeScreen() {
       across a retry so a second attempt never charges twice.
     */
     const began = Date.now();
-    const event = await creation.submit(narrowed.input);
+    const event = await creation.submit({ ...narrowed.input, creatorCode: code });
     // Null means the hook's phase now explains why — including a cancelled sheet,
     // which returns to idle and says nothing.
     if (!event) return;
@@ -377,6 +412,31 @@ export default function GroupSizeScreen() {
               {t('onboarding.noSubscription')}
             </Caption>
           ) : null}
+
+          {/* A creator's code: asked for quietly, shown once it is in. */}
+          {edit ? null : (
+            <View style={styles.code}>
+              {code ? (
+                <Caption color={Colors.gold}>
+                  {discounted
+                    ? t('onboarding.codeDiscount', {
+                        percent: code.discountPercent,
+                        code: code.code,
+                      })
+                    : t('onboarding.codeAdded', { code: code.code })}
+                </Caption>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={Spacing.md}
+                disabled={creation.busy || created}
+                onPress={code ? () => setCode(null) : openCode}>
+                <Caption color={Colors.textDim} style={styles.codeLink}>
+                  {code ? t('onboarding.codeRemove') : t('onboarding.codeLink')}
+                </Caption>
+              </Pressable>
+            </View>
+          )}
         </Animated.View>
       </ScrollView>
 
@@ -503,6 +563,14 @@ const styles = StyleSheet.create({
   price: {
     textAlign: 'center',
     marginTop: RollSetup.footnoteGap,
+  },
+  code: {
+    alignItems: 'center',
+    gap: RollSetup.summaryGap,
+    marginTop: RollSetup.footnoteGap,
+  },
+  codeLink: {
+    textDecorationLine: 'underline',
   },
   cta: {
     marginTop: Spacing.lg,

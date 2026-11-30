@@ -30,6 +30,7 @@ import { SheetRecede as T, Springs } from '@/constants/theme';
 
 /** The root routes presented as native sheets (`app/_layout.tsx`). */
 const SHEETS: ReadonlySet<string> = new Set([
+  'code-sheet',
   'invite-sheet',
   'language-sheet',
   'name-sheet',

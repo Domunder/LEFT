@@ -61,6 +61,17 @@ export const onboarding = {
   ctaOpeningStore: 'Opening the store…',
   ctaConfirming: 'Confirming your purchase…',
   ctaWorking: 'Working…',
+  // 05.1 · a creator's code (2026-11-30)
+  codeLink: 'Have a code?',
+  codeAdded: 'Code {code}',
+  codeDiscount: '{percent}% off with {code}',
+  codeRemove: 'Remove code',
+  codeTitle: 'Got a code?',
+  codeHint: 'From a creator or your photographer.',
+  codeLabel: 'Code',
+  codeApply: 'Apply',
+  codeChecking: 'Checking…',
+  codeInvalid: 'That code doesn’t work.',
   /** The overlay while the event is made, and when it is there. */
   creatingHeadline: 'Creating *your event…*',
   creatingLine: 'Creating your event…',

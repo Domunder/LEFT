@@ -160,7 +160,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: 'Prices and payment',
     blocks: [
-      'An event for up to 50 guests with a limited roll is free. A larger group, ' +
+      'An event for up to 25 guests with a limited roll is free. A larger group, ' +
         'or an unlimited roll, is a one-time payment for that one event. The ' +
         'price is shown before you pay. There is no subscription and no ' +
         'recurring charge.',

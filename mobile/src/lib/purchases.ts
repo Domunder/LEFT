@@ -149,9 +149,20 @@ export async function getTierProduct(tier: EventTier) {
 }
 
 /**
- * The store product behind any id LEFT sells — the four tiers and the three
- * upgrades (`left_upgrade_5` / `_10` / `_15`). `priceString` on the result is
- * the store's own localised price.
+ * The store's own localised price for each of these products, by id — what
+ * `loadPricing()` (lib/tiers.ts) shows on 05.1. A product the store does not
+ * have is simply missing from the answer. Throws where there is no store.
+ */
+export async function getStorePrices(productIds: string[]): Promise<Record<string, string>> {
+  const mod = ensureConfigured();
+  const products = await mod.default.getProducts(productIds, mod.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
+  return Object.fromEntries(products.map((p) => [p.identifier, p.priceString]));
+}
+
+/**
+ * The store product behind any id LEFT sells — the four tiers and the four
+ * upgrades (`left_upgrade_10` / `_20` / `_30` / `_40`). `priceString` on the
+ * result is the store's own localised price.
  */
 export async function getStoreProduct(productId: string) {
   const mod = ensureConfigured();
