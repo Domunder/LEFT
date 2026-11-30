@@ -1,19 +1,39 @@
 /**
- * The invitation card maker at /card/: a form on one side, the card on the
- * other. Everything happens in the browser — a photo or a QR picture the
- * visitor adds is never sent anywhere. The one request is the check of a LEFT
- * invite link (`invite_preview`), so that nobody prints a code that is dead.
+ * The invitation card maker at /card/, laid out like a design tool: a rail of
+ * tools, the open tool's panel, and the card on a workspace. A click on a part
+ * of the card opens the tool that changes it.
+ *
+ * Everything happens in the browser — a photo or a QR picture the visitor adds
+ * is never sent anywhere. The one request is the check of a LEFT invite link
+ * (`invite_preview`), so that nobody prints a code that is dead.
  */
 import QRCode from 'qrcode';
 import { SITE } from '../site';
 import { pdfFromJpeg } from './pdf';
-import { FACES, SIZES, THEMES, drawCard, type Card, type FontId, type Layout, type Qr, type SizeId, type ThemeId } from './render';
+import {
+  FACES,
+  LAYOUTS,
+  SIZES,
+  TEMPLATES,
+  THEMES,
+  drawCard,
+  type Card,
+  type FontId,
+  type Layout,
+  type Part,
+  type Qr,
+  type Region,
+  type SizeId,
+  type ThemeId,
+} from './render';
 
 type QrMode = 'left' | 'link' | 'image';
 type Occasion = 'wedding' | 'birthday' | 'party' | 'trip';
+type Tab = 'templates' | 'text' | 'code' | 'photo' | 'style';
 
-/** What the form holds and the browser remembers (no pictures). */
+/** What the tool holds and the browser remembers (no pictures). */
 type Saved = {
+  tab: Tab;
   mode: QrMode;
   leftLink: string;
   ownLink: string;
@@ -62,6 +82,7 @@ const PRESETS: Record<Occasion, { eyebrow: string; title: string; date: string; 
 };
 
 const DEFAULTS: Saved = {
+  tab: 'templates',
   mode: 'left',
   leftLink: '',
   ownLink: '',
@@ -81,18 +102,33 @@ const DEFAULTS: Saved = {
 const STORE = 'left:card';
 /** The app's invite codes (mobile/src/lib/invite.ts): no I, O, 0 or 1. */
 const CODE = /^[A-HJ-NP-Z2-9]{6,12}$/;
+const TABS: Tab[] = ['templates', 'text', 'code', 'photo', 'style'];
+/** Which tool a click on a part of the card opens, the field it lands in, and the tag shown on hover. */
+const PARTS: Record<Part, { tab: Tab; field?: string; tag: string }> = {
+  eyebrow: { tab: 'text', field: 'f-eyebrow', tag: 'Edit text' },
+  title: { tab: 'text', field: 'f-title', tag: 'Edit text' },
+  date: { tab: 'text', field: 'f-date', tag: 'Edit text' },
+  line: { tab: 'text', field: 'f-line', tag: 'Edit text' },
+  qr: { tab: 'code', tag: 'Change code' },
+  photo: { tab: 'photo', tag: 'Change photo' },
+};
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const all = <T extends HTMLElement = HTMLElement>(selector: string) => [...root.querySelectorAll<T>(selector)];
 const root = $('card-maker');
+const work = $('work');
+const paper = $('paper');
 const canvas = $<HTMLCanvasElement>('card-canvas');
+const hit = $('hit');
 
 function load(): Saved {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Saved>;
-    const saved = { ...DEFAULTS, ...raw };
+    const saved = { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Saved>) };
     if (!(saved.theme in THEMES)) saved.theme = DEFAULTS.theme;
     if (!(saved.size in SIZES)) saved.size = DEFAULTS.size;
+    if (!(saved.layout in LAYOUTS)) saved.layout = DEFAULTS.layout;
     if (!(saved.occasion in PRESETS)) saved.occasion = DEFAULTS.occasion;
+    if (!TABS.includes(saved.tab)) saved.tab = DEFAULTS.tab;
     return saved;
   } catch {
     return { ...DEFAULTS };
@@ -103,13 +139,15 @@ const state = load();
 let photo: Card['photo'] = null;
 let samplePhoto: Card['photo'] = null;
 let ownQr: Extract<Qr, { kind: 'image' }> | null = null;
-let logo: HTMLImageElement | null = null;
+/** Where the card's parts are, in CSS pixels of the preview. */
+let regions: Region[] = [];
+let pixelRatio = 1;
 
 function save() {
   try {
     localStorage.setItem(STORE, JSON.stringify(state));
   } catch {
-    // Private mode: the form simply starts over next time.
+    // Private mode: the tool simply starts over next time.
   }
 }
 
@@ -162,63 +200,132 @@ function currentQr(): { qr: Qr; real: boolean } {
   return { qr: modules(`${SITE.url}${SITE.demoPath}`, true), real: false };
 }
 
-function card(): { card: Card; real: boolean } {
-  const { qr, real } = currentQr();
+function card(): Card {
   return {
-    real,
-    card: {
-      layout: state.layout,
-      theme: state.theme,
-      font: state.font,
-      border: state.border,
-      eyebrow: state.eyebrow,
-      title: state.title,
-      date: state.date,
-      line: state.line,
-      foot: state.mode === 'left' ? 'made with LEFT' : 'made with leftmoment.com',
-      qr,
-      photo: photo ?? samplePhoto,
-      photoY: state.photoY,
-      logo,
-    },
+    layout: state.layout,
+    theme: state.theme,
+    font: state.font,
+    border: state.border,
+    eyebrow: state.eyebrow,
+    title: state.title,
+    date: state.date,
+    line: state.line,
+    qr: currentQr().qr,
+    photo: photo ?? samplePhoto,
+    photoY: state.photoY,
   };
+}
+
+/** The card as large as the workspace allows, at the print size's proportions. */
+function fit() {
+  const [pw, ph] = SIZES[state.size].px;
+  const style = getComputedStyle(work);
+  const availW = work.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const availH = work.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - $('work-foot').offsetHeight;
+  if (availW <= 0 || availH <= 0) return null;
+  const k = Math.min(availW / pw, availH / ph, 520 / pw);
+  const w = Math.floor(pw * k);
+  const h = Math.floor(ph * k);
+  paper.style.width = `${w}px`;
+  paper.style.height = `${h}px`;
+  return { w, h };
 }
 
 let queued = false;
 function draw() {
   // The buttons and notes follow at once; only the drawing waits for a frame.
-  reflect(currentQr().real);
+  reflect();
+  refreshThumbs();
   if (queued) return;
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
-    const [pw, ph] = SIZES[state.size].px;
-    const box = canvas.parentElement!;
-    box.style.aspectRatio = `${pw} / ${ph}`;
-    const width = box.clientWidth;
-    if (!width) return;
-    const ratio = Math.min(2.5, window.devicePixelRatio || 1);
-    const w = Math.round(width * ratio);
-    const h = Math.round((w * ph) / pw);
+    const box = fit();
+    if (!box) return;
+    pixelRatio = Math.min(2.5, window.devicePixelRatio || 1);
+    const w = Math.round(box.w * pixelRatio);
+    const h = Math.round(box.h * pixelRatio);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
-    drawCard(canvas.getContext('2d')!, w, h, card().card);
+    regions = drawCard(canvas.getContext('2d')!, w, h, card());
+    hit.hidden = true;
   });
 }
 
-/** Everything on the page that follows the state: panels, notes, the buttons. */
-function reflect(real: boolean) {
+let thumbTimer = 0;
+/** The templates show the visitor's own words and code; they follow a little behind the card. */
+function refreshThumbs() {
+  clearTimeout(thumbTimer);
+  thumbTimer = window.setTimeout(() => {
+    const base = card();
+    for (const button of all<HTMLButtonElement>('[data-template]')) {
+      const template = TEMPLATES.find((entry) => entry.id === button.dataset.template);
+      const thumb = button.querySelector('canvas');
+      if (!template || !thumb) continue;
+      drawCard(thumb.getContext('2d')!, thumb.width, thumb.height, {
+        ...base,
+        layout: template.layout,
+        theme: template.theme,
+        font: template.font,
+        border: template.border,
+      });
+    }
+  }, 180);
+}
+
+/** Everything on the page that follows the state: the open tool, panels, notes, the marks on choices. */
+function reflect() {
+  const { real } = currentQr();
+  const layout = LAYOUTS[state.layout];
+  root.dataset.tab = state.tab;
   root.dataset.mode = state.mode;
   root.dataset.layout = state.layout;
-  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-download]')) button.disabled = !real;
+  root.dataset.real = String(real);
+  root.dataset.photo = String(layout.photo);
+  root.dataset.paper = String(layout.paper);
+  root.dataset.border = String(layout.border);
+
+  for (const button of all<HTMLButtonElement>('[data-tab-button]')) {
+    const on = button.dataset.tabButton === state.tab;
+    button.setAttribute('aria-selected', String(on));
+    button.tabIndex = on ? 0 : -1;
+  }
+  for (const button of all<HTMLButtonElement>('[data-template]')) {
+    const template = TEMPLATES.find((entry) => entry.id === button.dataset.template)!;
+    const on =
+      template.layout === state.layout &&
+      template.font === state.font &&
+      (!LAYOUTS[template.layout].paper || template.theme === state.theme) &&
+      (!LAYOUTS[template.layout].border || template.border === state.border);
+    button.setAttribute('aria-pressed', String(on));
+  }
+  for (const input of all<HTMLInputElement>('input[type="radio"]')) {
+    const key = input.name as 'mode' | 'theme' | 'font' | 'size';
+    if (key in state) input.checked = input.value === state[key];
+  }
+  $<HTMLInputElement>('f-border').checked = state.border;
+
   $('dl-note').textContent = real
     ? 'Scan the preview with your phone once before you print.'
     : state.mode === 'left'
-      ? 'Paste your invite link to download. The code shown is a sample — scan it to try LEFT.'
+      ? 'The code shown is a sample. Paste your invite link to download.'
       : 'Add your link or your QR code to download.';
   $('photo-note').textContent = photo ? 'Your photo. It stays on this device.' : 'A sample photo. Add your own.';
+}
+
+function open(tab: Tab, focus?: string) {
+  state.tab = tab;
+  save();
+  reflect();
+  $('dl').removeAttribute('open');
+  if (focus) {
+    const field = $<HTMLInputElement>(focus);
+    // Without the scroll: on a phone the card must stay where the finger is.
+    field.focus({ preventScroll: matchMedia('(min-width: 900px)').matches });
+    field.select?.();
+  }
 }
 
 function status(text: string, tone: 'ok' | 'warn' | 'quiet' = 'quiet') {
@@ -245,9 +352,7 @@ function checkInvite() {
       await api.ensureGuest();
       const preview = await api.invitePreview(code);
       if (run !== checkRun) return;
-      if (!preview) {
-        return status('We could not find this event. Check the link — a wrong code prints a dead QR.', 'warn');
-      }
+      if (!preview) return status('We could not find this event. Check the link — a wrong code prints a dead QR.', 'warn');
       // A card for an event that is over is a keepsake at best: say so.
       const ended = preview.status === 'developed' || new Date(preview.ends_at).getTime() < Date.now();
       if (ended) return status(`“${preview.name}” has already ended. Guests who scan will see the album.`, 'warn');
@@ -283,15 +388,6 @@ async function pick(file: File | undefined, longEdge: number): Promise<{ image: 
   }
 }
 
-function render(size: SizeId): HTMLCanvasElement {
-  const [w, h] = SIZES[size].px;
-  const out = document.createElement('canvas');
-  out.width = w;
-  out.height = h;
-  drawCard(out.getContext('2d')!, w, h, card().card);
-  return out;
-}
-
 function blob(source: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> {
   return new Promise((resolve, reject) => source.toBlob((result) => (result ? resolve(result) : reject(new Error('blob'))), type, quality));
 }
@@ -308,8 +404,12 @@ function hand(file: Blob, name: string) {
 }
 
 async function download(kind: 'pdf' | 'png') {
-  if (!card().real) return;
-  const out = render(state.size);
+  if (!currentQr().real) return;
+  const [w, h] = SIZES[state.size].px;
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  drawCard(out.getContext('2d')!, w, h, card());
   const name = `invitation-card-${state.size === 'card' ? '5x7' : state.size}`;
   if (kind === 'png') return hand(await blob(out, 'image/png'), `${name}.png`);
   const jpeg = new Uint8Array(await (await blob(out, 'image/jpeg', 0.95)).arrayBuffer());
@@ -318,16 +418,14 @@ async function download(kind: 'pdf' | 'png') {
 
 /** The line under the code follows the kind of code while it is still one of ours. */
 function swapLine(to: QrMode) {
-  const preset = PRESETS[state.occasion];
   const ours = Object.values(PRESETS).flatMap((entry) => [entry.left, entry.own]);
   if (!ours.includes(state.line)) return;
-  state.line = to === 'left' ? preset.left : preset.own;
+  state.line = to === 'left' ? PRESETS[state.occasion].left : PRESETS[state.occasion].own;
   $<HTMLTextAreaElement>('f-line').value = state.line;
 }
 
-function radios<K extends keyof Saved>(name: string, key: K, after?: (value: Saved[K]) => void) {
-  for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) {
-    input.checked = input.value === state[key];
+function radios<K extends 'mode' | 'theme' | 'font' | 'size'>(key: K, after?: (value: Saved[K]) => void) {
+  for (const input of all<HTMLInputElement>(`input[name="${key}"]`)) {
     input.addEventListener('change', () => {
       if (!input.checked) return;
       const value = input.value as Saved[K];
@@ -350,6 +448,15 @@ function text<K extends 'eyebrow' | 'title' | 'date' | 'line' | 'leftLink' | 'ow
   });
 }
 
+/** The part of the card under a pointer, the smallest first (the photo lies under everything). */
+function partAt(event: MouseEvent): Region | null {
+  const box = canvas.getBoundingClientRect();
+  const x = (event.clientX - box.left) * pixelRatio;
+  const y = (event.clientY - box.top) * pixelRatio;
+  const under = regions.filter((region) => x >= region.x && x <= region.x + region.w && y >= region.y && y <= region.y + region.h);
+  return under.sort((a, b) => a.w * a.h - b.w * b.h)[0] ?? null;
+}
+
 function start() {
   // A link from the app carries the event's code: /card/?code=ABCD2345.
   const fromApp = inviteCode(new URLSearchParams(location.search).get('code') ?? '');
@@ -359,15 +466,14 @@ function start() {
     if (Object.values(PRESETS).some((entry) => entry.own === state.line)) state.line = PRESETS[state.occasion].left;
   }
 
-  radios('qr', 'mode', (mode) => {
+  radios('mode', (mode) => {
     swapLine(mode);
     state.mode = mode;
     checkInvite();
   });
-  radios('layout', 'layout');
-  radios('theme', 'theme');
-  radios('font', 'font');
-  radios('size', 'size');
+  radios('theme');
+  radios('font');
+  radios('size');
   text('left-link', 'leftLink', checkInvite);
   text('own-link', 'ownLink');
   text('f-eyebrow', 'eyebrow');
@@ -375,8 +481,23 @@ function start() {
   text('f-date', 'date');
   text('f-line', 'line');
 
+  for (const button of all<HTMLButtonElement>('[data-tab-button]')) {
+    button.addEventListener('click', () => open(button.dataset.tabButton as Tab));
+  }
+
+  for (const button of all<HTMLButtonElement>('[data-template]')) {
+    button.addEventListener('click', () => {
+      const template = TEMPLATES.find((entry) => entry.id === button.dataset.template)!;
+      state.layout = template.layout;
+      state.theme = template.theme;
+      state.font = template.font;
+      state.border = template.border;
+      save();
+      draw();
+    });
+  }
+
   const border = $<HTMLInputElement>('f-border');
-  border.checked = state.border;
   border.addEventListener('change', () => {
     state.border = border.checked;
     save();
@@ -395,11 +516,12 @@ function start() {
     const picked = await pick((event.target as HTMLInputElement).files?.[0], 2600);
     if (!picked) return;
     photo = picked;
-    if (state.layout !== 'photo') {
-      state.layout = 'photo';
-      for (const input of root.querySelectorAll<HTMLInputElement>('input[name="layout"]')) input.checked = input.value === 'photo';
-      save();
-    }
+    draw();
+  });
+
+  $('use-photo').addEventListener('click', () => {
+    state.layout = 'photo';
+    save();
     draw();
   });
 
@@ -411,9 +533,8 @@ function start() {
     draw();
   });
 
-  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
-    const mark = () => button.setAttribute('aria-pressed', String(button.dataset.preset === state.occasion));
-    mark();
+  for (const button of all<HTMLButtonElement>('[data-preset]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.preset === state.occasion));
     button.addEventListener('click', () => {
       const occasion = button.dataset.preset as Occasion;
       const preset = PRESETS[occasion];
@@ -426,31 +547,59 @@ function start() {
       $<HTMLInputElement>('f-title').value = state.title;
       $<HTMLInputElement>('f-date').value = state.date;
       $<HTMLTextAreaElement>('f-line').value = state.line;
-      for (const other of root.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
-        other.setAttribute('aria-pressed', String(other === button));
-      }
+      for (const other of all<HTMLButtonElement>('[data-preset]')) other.setAttribute('aria-pressed', String(other === button));
       save();
       draw();
     });
   }
 
-  for (const button of root.querySelectorAll<HTMLButtonElement>('[data-download]')) {
-    button.addEventListener('click', () => void download(button.dataset.download as 'pdf' | 'png'));
+  // Download: a small menu. Without a code of the visitor's own it leads to the code instead.
+  const menu = $<HTMLDetailsElement>('dl');
+  menu.querySelector('summary')!.addEventListener('click', (event) => {
+    if (currentQr().real) return;
+    event.preventDefault();
+    open('code', state.mode === 'left' ? 'left-link' : state.mode === 'link' ? 'own-link' : undefined);
+    const note = $('dl-note');
+    note.classList.remove('nudge');
+    void note.offsetWidth;
+    note.classList.add('nudge');
+  });
+  for (const button of all<HTMLButtonElement>('[data-download]')) {
+    button.addEventListener('click', () => {
+      menu.removeAttribute('open');
+      void download(button.dataset.download as 'pdf' | 'png');
+    });
   }
+  document.addEventListener('click', (event) => {
+    if (!menu.contains(event.target as Node)) menu.removeAttribute('open');
+  });
 
-  if ('ResizeObserver' in window) new ResizeObserver(draw).observe(canvas.parentElement!);
+  // The card itself: a part lights up under the pointer, a click opens its tool.
+  canvas.addEventListener('mousemove', (event) => {
+    const region = partAt(event);
+    if (!region) return void (hit.hidden = true);
+    hit.hidden = false;
+    hit.style.left = `${region.x / pixelRatio}px`;
+    hit.style.top = `${region.y / pixelRatio}px`;
+    hit.style.width = `${region.w / pixelRatio}px`;
+    hit.style.height = `${region.h / pixelRatio}px`;
+    hit.dataset.tag = PARTS[region.part].tag;
+  });
+  canvas.addEventListener('mouseleave', () => (hit.hidden = true));
+  canvas.addEventListener('click', (event) => {
+    const region = partAt(event);
+    if (region) open(PARTS[region.part].tab, PARTS[region.part].field);
+  });
+
+  if ('ResizeObserver' in window) new ResizeObserver(draw).observe(work);
   else addEventListener('resize', draw);
 
   draw();
   checkInvite();
 
-  // The faces and the two pictures arrive after the first drawing; each redraws it.
+  // The faces and the sample picture arrive after the first drawing; each redraws it.
   void Promise.all(FACES.map((face) => document.fonts.load(face))).then(draw, draw);
-  void image(root.dataset.logo!).then((img) => {
-    logo = img;
-    draw();
-  }, () => undefined);
-  void image(root.dataset.photo!).then((img) => {
+  void image(root.dataset.photoSrc!).then((img) => {
     samplePhoto = { image: img, width: img.naturalWidth, height: img.naturalHeight };
     draw();
   }, () => undefined);

@@ -1840,12 +1840,26 @@ The user, after ONCE. Typecheck and lint clean; **none of it seen on a device.**
   typo is caught before the printer — a code that is not found only warns,
   because the call also fails offline), any link (the QR is drawn), or the
   visitor's own QR picture. Without one the card shows the demo's code tagged
-  "SAMPLE" and the downloads are off. The foot reads "made with LEFT" /
-  "made with leftmoment.com" and cannot be removed.
+  "SAMPLE" and the downloads are off. **The card carries no LEFT branding** (the user, the
+  same day, removing a "made with LEFT" foot): the code is the advertisement.
 - **Choices:** four wordings (wedding, birthday, party, trip), two layouts
-  (classic, with photo), five papers, three letterings, 5×7 in / A6 / A5 at
+  (since the rebuild four, see below), five papers, three letterings, 5×7 in / A6 / A5 at
   300 dpi as PDF or PNG. A photo or QR picture never leaves the browser.
   The form is remembered in localStorage (`left:card`).
+- **Rebuilt the same day as an editor** (the user: the numbered form "looks
+  a little bit like AI created it"; modelled on how Canva and similar tools
+  are laid out — do not go back to the stacked form): one window with a bar
+  (print size, Download with a PDF / PNG menu), a rail of tools (Templates,
+  Text, QR code, Photo, Style), the open tool's panel, and the card on a
+  dotted workspace. **Templates are live thumbnails** drawn by the same
+  renderer with the visitor's own words and code (`TEMPLATES` in
+  `render.ts`, eight). Two more layouts: `full` (the photo is the whole
+  card) and `editorial` (large type from the left, code at the foot). A part
+  of the card lights up under the pointer and a click opens its tool
+  (`drawCard` returns the parts' rectangles). Without a code of the
+  visitor's own, Download leads to the QR tool instead of being greyed out.
+  On a phone: bar, card and tool tabs stay in view, the tool scrolls under.
+  Seen in a desktop browser and a phone-sized window; **never on a phone.**
 - **`/card/?code=ABCD2345` fills the invite.** The app's invite sheet has a
   quiet link under its two buttons, "Print an invitation card"
   (`cardMakerUrl()` in `lib/invite.ts`, `host.printCard`, tokens
