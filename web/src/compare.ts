@@ -56,10 +56,10 @@ export const LEFT_APP: CompareApp = {
   slug: 'left',
   name: 'LEFT',
   url: 'https://leftmoment.com/',
-  bestFor: 'Free events up to 50 guests and a real reveal at the end. Launching soon.',
+  bestFor: 'Free events up to 25 guests and a real reveal at the end. Launching soon.',
   facts: {
-    free: 'Up to 50 guests',
-    paid: '$14.99 (100 guests), $19.99 (150), $24.99 (200), once per event',
+    free: 'Up to 25 guests',
+    paid: '$9.99 (50 guests), $29.99 (100), $39.99 (150), $49.99 (200), once per event',
     guestApp: 'No: app or browser',
     roll: 'Host picks 5–36; unlimited on paid events',
     reveal: 'Always at the end, everyone’s at once',
@@ -105,14 +105,14 @@ const POV: CompareApp = {
     titleTail: 'which disposable camera app fits your event?',
     headline: 'two takes on the disposable camera.',
     description:
-      'LEFT vs POV: free up to 50 guests vs 10, an always-hidden reveal vs live photos, film looks, missions and storage. Checked 19 November 2026.',
+      'LEFT vs POV: free up to 25 guests vs 10, an always-hidden reveal vs live photos, film looks, missions and storage. Checked 19 November 2026.',
     lede: 'POV is flexible: live photos, branding, huge events. LEFT is built around the wait.',
     pickThem: ['You want photos live during the event', 'More than 200 guests', 'A business event with branding'],
-    pickUs: ['Up to 50 guests, free (POV: 10)', 'Nobody sees a photo until the end', 'One film look and missions'],
+    pickUs: ['Up to 25 guests, free (POV: 10)', 'Nobody sees a photo until the end', 'One film look and missions'],
     faq: [
       {
         q: 'Is LEFT or POV cheaper?',
-        a: 'Up to 50 guests, LEFT: it’s free, while POV is free up to 10 and paid from $4.99 for 25 (as listed on 19 November 2026).',
+        a: 'Up to 25 guests, LEFT: it’s free, while POV is free up to 10 and $4.99 for 25 (as listed on 19 November 2026). Above that both charge once per event, depending on the size.',
       },
       {
         q: 'Do guests need to download an app?',
@@ -153,14 +153,14 @@ const ONCE: CompareApp = {
     titleTail: 'disposable camera apps compared',
     headline: 'the same idea, different defaults.',
     description:
-      'LEFT vs Once: free up to 50 guests vs 5, the reveal, film looks, missions and storage. Checked 19 November 2026.',
+      'LEFT vs Once: free up to 25 guests vs 5, the reveal, film looks, missions and storage. Checked 19 November 2026.',
     lede: 'Same idea, both paid once per event. They differ in what’s free and how the reveal works.',
     pickThem: ['You want an instant or a delayed reveal', 'Photos kept with no end date', 'More than 200 guests'],
-    pickUs: ['Up to 50 guests, free (Once: 5)', 'One reveal at the end, for everyone', 'Four film looks and missions'],
+    pickUs: ['Up to 25 guests, free (Once: 5)', 'One reveal at the end, for everyone', 'Four film looks and missions'],
     faq: [
       {
         q: 'Is LEFT or Once cheaper?',
-        a: 'Up to 50 guests, LEFT: it’s free, while Once is free up to 5 (as listed on 19 November 2026). Both charge once per event above that.',
+        a: 'Up to 25 guests, LEFT: it’s free, while Once is free up to 5 (as listed on 19 November 2026). Above that both charge once per event; LEFT’s price includes unlimited photos.',
       },
       {
         q: 'Do LEFT and Once record video?',
@@ -197,14 +197,14 @@ const LENSE: CompareApp = {
     titleTail: 'which event camera app to pick?',
     headline: 'everything, or one good roll.',
     description:
-      'LEFT vs Lense: free up to 50 guests vs 7, photos only vs video, the reveal, film looks and storage. Checked 19 November 2026.',
+      'LEFT vs Lense: free up to 25 guests vs 7, photos only vs video, the reveal, film looks and storage. Checked 19 November 2026.',
     lede: 'Lense does everything, video included. LEFT does less on purpose: photos, one roll, one reveal.',
     pickThem: ['Guests should film video too', 'More than 200 guests', 'Photos stored for a year'],
-    pickUs: ['Up to 50 guests, free (Lense: 7)', 'Photos only, like a real disposable', 'One reveal at the end, every time'],
+    pickUs: ['Up to 25 guests, free (Lense: 7)', 'Photos only, like a real disposable', 'One reveal at the end, every time'],
     faq: [
       {
         q: 'Is LEFT or Lense cheaper?',
-        a: 'Up to 50 guests, LEFT: it’s free, while Lense is free up to 7 and CHF 14 for 50 (as listed on 19 November 2026).',
+        a: 'Up to 25 guests, LEFT: it’s free, while Lense is free up to 7. For 50 guests LEFT is $9.99 and Lense CHF 14 (as listed on 19 November 2026).',
       },
       {
         q: 'Which one records video?',
@@ -245,7 +245,7 @@ export const APPS: CompareApp[] = [POV, ONCE, LENSE, SCENE];
 export const COMPARE_FAQ: Faq[] = [
   {
     q: 'Which disposable camera app is free?',
-    a: 'All have a small free tier. On 19 November 2026: LEFT up to 50 guests, POV 10, Lense 7, Once and Scene 5.',
+    a: 'All have a small free tier. On 19 November 2026: LEFT up to 25 guests, POV 10, Lense 7, Once and Scene 5.',
   },
   {
     q: 'Do guests have to download an app?',

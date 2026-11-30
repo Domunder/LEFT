@@ -161,10 +161,29 @@ Details und Fallstricke: `mobile/docs/payments.md`.
 
    | Produkt-ID | Preis | deckt |
    |---|---|---|
-   | `left_small` | US$ 9.99 | bis 50 Gäste, ∞-Rolle |
-   | `left_medium` | US$ 14.99 | bis 100 Gäste |
-   | `left_large` | US$ 19.99 | bis 150 Gäste |
-   | `left_unlimited` | US$ 24.99 | bis 200 Gäste |
+   | `left_small` | US$ 9.99 | bis 50 Gäste |
+   | `left_medium` | US$ 29.99 | bis 100 Gäste |
+   | `left_large` | US$ 39.99 | bis 150 Gäste |
+   | `left_unlimited` | US$ 49.99 | bis 200 Gäste |
+
+   Preise seit dem 30.11.2026 (vorher 9.99 / 14.99 / 19.99 / 24.99; gratis
+   neu bis 25 statt 50 Gäste). **Erst am Tag umstellen, an dem die neue
+   App-Version live ist** — zusammen mit `npm run db:push:prod` und der Website.
+
+   Dazu acht weitere Consumables, gleiche IDs in beiden Stores:
+
+   | Produkt-ID | Preis | wofür |
+   |---|---|---|
+   | `left_upgrade_10` | US$ 9.99 | Upgrade um eine Preisstufe von 10 $ |
+   | `left_upgrade_20` | US$ 19.99 | Upgrade um 20 $ |
+   | `left_upgrade_30` | US$ 29.99 | Upgrade um 30 $ |
+   | `left_upgrade_40` | US$ 39.99 | Upgrade um 40 $ |
+   | `left_small_c25` | ca. US$ 7.49 | bis 50 Gäste, mit Creator-Code (25 % Rabatt) |
+   | `left_medium_c25` | ca. US$ 22.49 | bis 100 Gäste, mit Creator-Code |
+   | `left_large_c25` | ca. US$ 29.99 | bis 150 Gäste, mit Creator-Code |
+   | `left_unlimited_c25` | ca. US$ 37.49 | bis 200 Gäste, mit Creator-Code |
+
+   Die alten `left_upgrade_5` und `left_upgrade_15` werden nicht mehr gebraucht.
 
    Anzeigename z. B. „Event up to 100 guests"; IDs nach dem Livegang nie umbenennen.
 2. ☐ RevenueCat: Projekt, iOS- und Android-App (`com.leftmoment.app`),
@@ -360,7 +379,7 @@ MADE FOR
 Weddings, birthdays, parties, bachelorettes, trips, graduations, reunions and company events.
 
 FAIR PRICING
-Free for up to 50 guests. Bigger groups or an unlimited roll are a one-time payment per event — no subscription.
+Free for up to 25 guests. Bigger groups or an unlimited roll are a one-time payment per event — no subscription.
 
 PRIVATE BY DESIGN
 Photos are visible only to the members of the event, and only once it is developed. The host can remove any photo, and every member can report one. Events and their photos are deleted after six months — save what you want to keep.

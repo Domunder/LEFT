@@ -1,8 +1,9 @@
 # Payments — one-time event charges
 
-An event is free up to 50 guests on any finite roll (5–36 shots each). The
-unlimited roll, or a group of more than 50, is a one-time charge per event —
-one of four products, by group size (final, decided 2026-11-15) — paid when
+An event is free up to 25 guests on any finite roll (5–36 shots each). The
+unlimited roll, or a group of more than 25, is a one-time charge per event —
+one of four products, by group size (decided 2026-11-30, replacing
+2026-11-15's list; not live until the stores and production follow) — paid when
 the event is created, taken through the app store and brokered by RevenueCat.
 There is no subscription.
 
@@ -54,11 +55,16 @@ Create them in both stores, using the **same identifiers in both**.
 
 | Event | Price | Product ID |
 |---|---|---|
-| Up to 50 guests, roll of 5–36 | free — nothing is bought | — |
-| Up to 50 guests, unlimited roll | US$9.99 (set per storefront) | `left_small` |
-| 51–100 guests, any roll | US$14.99 (set per storefront) | `left_medium` |
-| 101–150 guests, any roll | US$19.99 (set per storefront) | `left_large` |
-| 151–200 guests, any roll | US$24.99 (set per storefront) | `left_unlimited` |
+| Up to 25 guests, roll of 5–36 | free — nothing is bought | — |
+| Up to 50 guests, any roll (and the unlimited roll in a smaller group) | US$9.99 (set per storefront) | `left_small` |
+| 51–100 guests, any roll | US$29.99 (set per storefront) | `left_medium` |
+| 101–150 guests, any roll | US$39.99 (set per storefront) | `left_large` |
+| 151–200 guests, any roll | US$49.99 (set per storefront) | `left_unlimited` |
+
+With a creator's code the same tier is bought as `left_small_c25`,
+`left_medium_c25`, `left_large_c25` or `left_unlimited_c25` (25% off, the price
+set in the stores). A plan change on a paid event buys `left_upgrade_10`,
+`_20`, `_30` or `_40` — the difference between the two list prices.
 
 In **App Store Connect**, create them under In-App Purchases with type
 **Consumable**. In **Google Play Console**, create them under Products →
@@ -181,11 +187,11 @@ into edge functions automatically. Do not set them by hand.
 Check the server enforcement first — it needs no store at all. In Studio:
 
 ```sql
--- Free: up to 50 guests on a finite roll.
-select public.create_event('T','party','golden',now() + interval '1 day', 50, 36);
+-- Free: up to 25 guests on a finite roll.
+select public.create_event('T','party','golden',now() + interval '1 day', 25, 36);
 
--- The unlimited roll, or more than 50 guests, with no purchase is refused.
-select public.create_event('T','party','golden',now() + interval '1 day', 50, null);
+-- The unlimited roll, or more than 25 guests, with no purchase is refused.
+select public.create_event('T','party','golden',now() + interval '1 day', 25, null);
 select public.create_event('T','party','golden',now() + interval '1 day', 51, 24);
 -- expect: no unspent purchase covers this event   (HINT: unsettled)
 ```

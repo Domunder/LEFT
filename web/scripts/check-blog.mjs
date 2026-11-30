@@ -20,7 +20,7 @@ const dir = join(web, 'src/content/blog');
 
 const WORDS = { min: 700, max: 1600 };
 /** site.ts → TIERS, plus left_small (marketing/CLAUDE.md). */
-const PRICES = new Set(['9.99', '14.99', '19.99', '24.99']);
+const PRICES = new Set(['9.99', '29.99', '39.99', '49.99']);
 /** Names from src/compare.ts. "Once" and "Scene" are words, so only as "the Once app". */
 const COMPETITORS = [
   /\bPOV\b/,

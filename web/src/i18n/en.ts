@@ -21,7 +21,7 @@ export const en = {
     nav: { how: 'How it works', weddings: 'Weddings', missions: 'Missions', pricing: 'Pricing' },
     footer: {
       line: ['Every guest a camera.', 'One album at the end.'],
-      getNote: 'Free for up to 50 guests. Guests need no account.',
+      getNote: 'Free for up to 25 guests. Guests need no account.',
       brand: 'The disposable camera app for weddings, parties and trips.',
       tryDemo: 'Try the demo',
       faq: 'FAQ',
@@ -48,14 +48,14 @@ export const en = {
     },
     band: {
       line: ['Every guest a camera.', 'Get LEFT for your next event.'],
-      fine: 'Free for up to 50 guests. Guests need no app and no account.',
+      fine: 'Free for up to 25 guests. Guests need no app and no account.',
       aria: 'Get the LEFT app',
       qrAria: 'LEFT on the App Store',
       scan: 'Scan to download',
     },
     getApp: {
       title: ['Your next event,', 'in every guest’s pocket.'],
-      lede: 'Free for up to 50 guests. Your guests join by QR code — no app, no account.',
+      lede: 'Free for up to 25 guests. Your guests join by QR code — no app, no account.',
       cameraLabel: 'The camera on a guest’s phone',
       albumLabel: 'The developed album',
     },
@@ -76,7 +76,7 @@ export const en = {
     eyebrow: 'A disposable camera for events',
     h1: ['One roll each.', 'Developed together.'],
     lede: 'Every guest’s phone becomes a disposable camera. Nothing to see until the party’s over — then everyone’s photos appear at once.',
-    hint: 'Free for up to 50 guests. No account for guests.',
+    hint: 'Free for up to 25 guests. No account for guests.',
     looks: {
       eyebrow: 'The film',
       title: ['One look', 'for the whole night.'],
@@ -143,7 +143,7 @@ export const en = {
     eyebrow: 'How it works',
     title: ['Ready in', 'a minute.'],
     steps: [
-      { title: ['Create', 'your event.'], body: 'A name, a film look and how many photos everyone gets. Free for up to 50 guests.' },
+      { title: ['Create', 'your event.'], body: 'A name, a film look and how many photos everyone gets. Free for up to 25 guests.' },
       { title: ['Share', 'the QR code.'], body: 'Print it on the invitation, set it on the tables or send the link. Guests are in within seconds.' },
       { title: ['Get', 'everyone’s album.'], body: 'When it ends, every photo develops at once — one album, from every point of view.' },
     ],
@@ -164,9 +164,9 @@ export const en = {
   pricing: {
     title: 'Pricing — LEFT, the disposable camera app for events',
     description:
-      'LEFT is free for events with up to 50 guests. Larger groups pay once per event, from $14.99. Guests never pay, and there is no subscription.',
+      'LEFT is free for events with up to 25 guests. Larger groups pay once per event, from $9.99. Guests never pay, and there is no subscription.',
     eyebrow: 'Pricing',
-    h1: ['Free for most parties.', 'A few dollars for the big ones.'],
+    h1: ['Free for small groups.', 'One price for the big ones.'],
     lede: 'The host pays once per event. Guests never pay, and there is no subscription.',
     band: ['Start free.', 'Upgrade only if your group grows.'],
     picker: {
@@ -189,7 +189,7 @@ export const en = {
     onceFree: 'Nothing to pay, for the whole event.',
     oncePaid: 'Once, for the whole event.',
     writeTo: 'Write to {email}',
-    scaleAria: 'The four plans',
+    scaleAria: 'The five plans',
     upTo: 'up to {n}',
     talk: 'Let’s talk',
     bigger: 'Bigger than our largest plan.',
@@ -224,7 +224,7 @@ export const en = {
     eyebrow: 'LEFT for weddings',
     h1: ['Your wedding,', 'through every guest’s eyes.'],
     lede: 'Put one QR code on your invitation. Every guest gets a roll of photos on their own phone, and the whole album appears the morning after.',
-    facts: ['Free for up to 50 guests', 'No app or account for guests'],
+    facts: ['Free for up to 25 guests', 'No app or account for guests'],
     why: ['The photos', 'you never knew were taken.'],
     reasons: [
       {
@@ -281,7 +281,7 @@ export const en = {
       },
       {
         q: 'How many guests can join a wedding?',
-        a: 'Up to 200. Events with up to 50 guests are free; bigger weddings pay once, depending on the size. See the pricing page for the plans.',
+        a: 'Up to 200. Events with up to 25 guests are free; bigger weddings pay once, depending on the size. See the pricing page for the plans.',
       },
       {
         q: 'What if the venue has bad Wi-Fi or no signal?',

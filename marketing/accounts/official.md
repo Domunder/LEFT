@@ -30,7 +30,7 @@ that matters: "Nothing to see *yet*."
 
 1. "How LEFT works in 4 photos" — slideshow of the real app screens.
 2. "One photo, four films" — the same picture in the four looks.
-3. "Free for up to 50 guests" — the pricing, plainly.
+3. "Free for up to 25 guests" — the pricing, plainly.
 
 ## Hooks
 
@@ -44,7 +44,7 @@ that matters: "Nothing to see *yet*."
 8. Why limited shots make better photos.
 9. The morning after, the film is developed.
 10. No sign-up for your guests. Just a QR code.
-11. Free up to 50 guests. No subscription.
+11. Free up to 25 guests. No subscription.
 12. Missions: "A photo with someone you have never met."
 13. What happens when the event ends.
 14. Disposable cameras cost about $20 each. This doesn't.
@@ -62,5 +62,5 @@ that matters: "Nothing to see *yet*."
 
 ## Call to action
 
-"Link in bio" · "Free for up to 50 guests" · "Start your moment".
+"Link in bio" · "Free for up to 25 guests" · "Start your moment".
 Never "download now" before the app is in the stores.

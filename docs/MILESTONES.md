@@ -13,7 +13,7 @@ Einwegkamera-App für Events umgebaut (Vorbild: ONCE, aber deutlich günstiger).
 | Look | Host wählt **einen Film/Look pro Event** (ersetzt Screen 03 „Format“). Wird beim Auslösen aufs Gerät eingebrannt. |
 | Entwicklung | Fotos sind bis Event-Ende für niemanden ausser dem Fotografen sichtbar; danach für alle. |
 | Gäste | Kein Konto — Link/QR → Name → drin (anonyme Supabase-Session, existiert bereits). |
-| Preis | **Vier Stufen, final (15.11.2026):** gratis bis 50 Gäste mit endlicher Rolle; ∞-Rolle bis 50 Gäste 9.99 USD (`left_small`); bis 100 Gäste 14.99 USD (`left_medium`); bis 150 Gäste 19.99 USD (`left_large`); bis 200 Gäste 24.99 USD (`left_unlimited`) — in US-Dollar seit 16.11.2026. Consumables, ein Kauf = ein Event, der Host zahlt beim Erstellen. Fair-Use-Deckel für ∞: 150 Fotos pro Gast; harte Obergrenze 200 Gäste. |
+| Preis | **Neu seit 30.11.2026 (noch nicht live):** gratis bis 25 Gäste mit endlicher Rolle; bis 50 Gäste 9.99 USD (`left_small`); bis 100 Gäste 29.99 USD (`left_medium`); bis 150 Gäste 39.99 USD (`left_large`); bis 200 Gäste 49.99 USD (`left_unlimited`). Die ∞-Rolle braucht in jeder Gruppe einen Kauf. Creator-Codes geben 25 % Rabatt (`left_*_c25`). Consumables, ein Kauf = ein Event, der Host zahlt beim Erstellen. Fair-Use-Deckel für ∞: 150 Fotos pro Gast; harte Obergrenze 200 Gäste. Vorher (15.11.2026): gratis bis 50, 9.99 / 14.99 / 19.99 / 24.99 USD. |
 | Aufbewahrung | **6 Monate** nach dem Entwickeln (15.11.2026, vorher 12). Der Lösch-Job läuft täglich (Migration `20261115040000_retention.sql`). |
 | Event starten | Bleibt: der Host tippt „Start the Event“, erst dann gehen die Kameras auf (15.11.2026). |
 | Web-Album | Vorerst keines (15.11.2026). Für den Fotobuch-Verkauf in Phase 2 wieder prüfen. |

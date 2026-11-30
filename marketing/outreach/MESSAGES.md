@@ -8,7 +8,7 @@ this file to change the voice — not the agent.
 - **Name:** Dominik
 - **Who:** the person who built LEFT.
 - **Offer before launch:** LEFT free for their event, in return for honest
-  feedback afterwards. (Free up to 50 guests anyway; for bigger events the
+  feedback afterwards. (Free up to 25 guests anyway; for bigger events the
   user decides case by case — the agent never promises a free paid tier.)
 
 ## Voice

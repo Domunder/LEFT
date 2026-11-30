@@ -100,6 +100,6 @@ On the install question, honestly:
 - **Guests are offered the app first,** with a "Continue in the browser" option. In the browser they type a name and shoot their roll right in Safari or Chrome, with nothing installed, and see the album there after the reveal.
 - **The browser version is more limited.** For example, there is no push notification when the photos are developed; the page offers a calendar reminder instead. In-app browsers inside some messaging and social apps often block the camera, so tell guests to open the link in Safari or Chrome.
 
-LEFT is free for up to 50 guests on a limited roll, and a one-time price per event above that. More on how it works at a wedding on the [wedding page](/wedding/).
+LEFT is free for up to 25 guests on a limited roll, and a one-time price per event above that. More on how it works at a wedding on the [wedding page](/wedding/).
 
 The best no-app plan is the one your guests will actually finish. If you would rather the photos were collected while they are taken, set up a film in LEFT and print the QR code for the tables.

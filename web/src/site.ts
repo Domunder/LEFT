@@ -50,18 +50,19 @@ export const NAV = [
  * Mirrors `create_event()` on the server (see CLAUDE.md → Pricing). The store
  * is the authority on the final price; these are the US dollar prices.
  *
- * `left_small` ($9.99, the unlimited roll for up to 50 guests) is still not
- * listed: next to "free up to 50" it read as the same offer twice (the
- * user's call, 2026-11-16). The three larger tiers do advertise their
- * unlimited roll since 2026-11-18 (the user): a paid event may pick any roll.
+ * Five plans since 2026-11-30 (the user): free up to 25 guests on a finite
+ * roll, then `left_small` ($9.99, up to 50) and the three larger tiers at
+ * $29.99 / $39.99 / $49.99. Every paid plan may pick any roll, the unlimited
+ * one included.
  * "Unlimited" has a fair-use ceiling of 150 per guest (`unlimited_roll_cap()`),
  * named in the fine print under the cards.
  */
 export const TIERS = [
-  { id: 'free', price: 0, guests: 50, features: ['Rolls of 5 to 36 photos', 'All four film looks', 'Missions'], note: 'For most parties' },
-  { id: 'left_medium', price: 14.99, guests: 100, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'Most weddings' },
-  { id: 'left_large', price: 19.99, guests: 150, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'Big celebrations' },
-  { id: 'left_unlimited', price: 24.99, guests: 200, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'The whole village' },
+  { id: 'free', price: 0, guests: 25, features: ['Rolls of 5 to 36 photos', 'All four film looks', 'Missions'], note: 'Small parties and trips' },
+  { id: 'left_small', price: 9.99, guests: 50, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'Parties and small weddings' },
+  { id: 'left_medium', price: 29.99, guests: 100, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'Most weddings' },
+  { id: 'left_large', price: 39.99, guests: 150, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'Big celebrations' },
+  { id: 'left_unlimited', price: 49.99, guests: 200, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'The whole village' },
 ] as const;
 
 export const LOOKS = [
@@ -126,7 +127,7 @@ export const HOME_FAQ: Faq[] = [
   {
     icon: 'tag',
     q: 'What does LEFT cost?',
-    a: 'Events with up to 50 guests are free. Larger groups are $14.99 (up to 100 guests), $19.99 (up to 150) and $24.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
+    a: 'Events with up to 25 guests are free. Larger groups are $9.99 (up to 50 guests), $29.99 (up to 100), $39.99 (up to 150) and $49.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
   },
   {
     icon: 'lock',
@@ -139,11 +140,11 @@ export const HOME_FAQ: Faq[] = [
 export const PRICING_FAQ: Faq[] = [
   {
     q: 'What does LEFT cost?',
-    a: 'Events with up to 50 guests are free. Larger groups are $14.99 (up to 100 guests), $19.99 (up to 150) and $24.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
+    a: 'Events with up to 25 guests are free. Larger groups are $9.99 (up to 50 guests), $29.99 (up to 100), $39.99 (up to 150) and $49.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
   },
   {
     q: 'Do guests pay anything?',
-    a: 'No. Guests never pay and never need an account. The host pays once for the event, and only when the group is larger than 50 people.',
+    a: 'No. Guests never pay and never need an account. The host pays once for the event, and only when the group is larger than 25 people.',
   },
   {
     q: 'What does a paid event add?',

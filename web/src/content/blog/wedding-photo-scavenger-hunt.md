@@ -127,6 +127,6 @@ LEFT is a disposable camera on your guests' phones. They join by link or QR code
 
 Its [missions](/missions/) are a scavenger hunt handed out privately. The host switches them on in the app and edits the list, so you can type in prompts from this page. Every guest gets one to three when the event starts, and nobody knows who got which. After the reveal, each mission's photo shows up in the album.
 
-That is a different game from a card of ten. One to three prompts per guest is a nudge, not a checklist, and there is no grid to fill and no winner. If you want bingo, print bingo. If you want each guest quietly looking for one or two moments, missions do that without anything on the tables. They are free on every event. LEFT itself is free for up to 50 guests on a limited roll, and from $14.99, paid once by the host, for bigger weddings.
+That is a different game from a card of ten. One to three prompts per guest is a nudge, not a checklist, and there is no grid to fill and no winner. If you want bingo, print bingo. If you want each guest quietly looking for one or two moments, missions do that without anything on the tables. They are free on every event. LEFT itself is free for up to 25 guests on a limited roll, and from $9.99, paid once by the host, for bigger weddings.
 
 Whichever format you pick, it comes down to a short list, the five rules and one place for the photos. In LEFT, that is missions switched on and a film that is developed when the wedding is over.
