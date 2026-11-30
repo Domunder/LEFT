@@ -7,6 +7,7 @@ cluster: Weddings
 photo: wedding-night
 photoAlt: A bride and groom seen from behind, walking between guests who hold sparklers at night
 look: faded
+hero: invite
 faq:
   - q: What is the easiest way for older guests to share wedding photos?
     a: A real disposable camera on the table, or one younger relative per table who collects photos from the people next to them. Anything that asks an older guest to scan a code, log in or pick files tends to be skipped.

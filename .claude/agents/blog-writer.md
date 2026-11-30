@@ -28,12 +28,22 @@ you are the editor too.
 - LEFT gets one honest section and the last line. If the keyword is not about
   an app, most of the article is not about an app.
 - Front matter exactly as in the README. `date` is today.
+- The cover is built from `photo`, `look` and `hero` (README → Cover): open
+  the photo before choosing, pick the `hero` that suits what the article is
+  about, not the one the newest article has, and a `photo` none of the ten newest
+  articles uses (`grep "^photo:" web/src/content/blog/*.md`).
 
 ## Before finishing
 
-Run `npm run check:blog` in `web/` and fix every line it prints. Then reread
+Run `npm run check:blog` in `web/` and fix every line it prints. Then run
+`npm run blog:heroes` there: it photographs the cover into
+`web/src/assets/blog-heroes/{slug}.jpg`. If it made one, open it and check
+that it reads well and shows no picture twice (change `hero` or `photo` and run
+`npm run blog:heroes -- {slug}` if not); if it says there is no Chrome, go on
+without. Then reread
 the article once as a reader who has never heard of LEFT: cut filler, cut any
 claim about LEFT that is not in `marketing/CLAUDE.md`, cut any sentence that
 sounds like an advert.
 
-Report: the file, the keyword, the word count, the internal links used.
+Report: the file, the keyword, the word count, the internal links used, and
+whether the cover picture was made.

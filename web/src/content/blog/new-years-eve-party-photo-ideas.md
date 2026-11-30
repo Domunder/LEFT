@@ -7,6 +7,7 @@ cluster: Parties
 photo: party-confetti
 photoAlt: Friends in sequins and party hats laughing under falling confetti in a dark, candlelit living room with balloons and drinks
 look: golden
+hero: viewer
 faq:
   - q: How many photos should I take at a New Year's Eve party?
     a: Fewer than you think. One photo an hour as the host, plus a handful at the countdown, is enough to tell the story of the night. The rest should come from your guests, who each see a different party.

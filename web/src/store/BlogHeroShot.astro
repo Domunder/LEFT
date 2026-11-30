@@ -1,0 +1,44 @@
+---
+/**
+ * One article's cover on a bare page, for `npm run blog:heroes` to photograph
+ * (scripts/blog-heroes.mjs → src/assets/blog-heroes/{slug}.jpg). Not part of
+ * the site: the route only exists while BLOG_HEROES is set (astro.config.mjs).
+ */
+import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource-variable/newsreader/wght-italic.css';
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource/dm-serif-display/400.css';
+import '../styles/global.css';
+import BlogHero from '../components/BlogHero.astro';
+import { allPosts, coverExtras, photoFor, type Post } from '../blog';
+
+export async function getStaticPaths() {
+  const posts = await allPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, posts } }));
+}
+
+type Props = { post: Post; posts: Post[] };
+const { post, posts } = Astro.props;
+const { data } = post;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{data.title}</title>
+  </head>
+  <body>
+    <BlogHero photo={photoFor(post)} alt="" look={data.look} hero={data.hero} extras={coverExtras(post, posts)} name={data.photo} seed={post.id} shot />
+  </body>
+</html>
+
+<style is:global>
+  html,
+  body {
+    margin: 0;
+    background: #101010;
+    overflow: hidden;
+  }
+</style>

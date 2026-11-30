@@ -24,6 +24,8 @@ const blog = defineCollection({
     photo: z.string(),
     photoAlt: z.string(),
     look: z.enum(['golden', 'original', 'chrome', 'faded', 'mono']),
+    /** The cover's composition (src/components/BlogHero.astro). */
+    hero: z.enum(['camera', 'missions', 'viewer', 'album', 'developing', 'invite']).default('camera'),
     faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
     /** Slugs of other articles or of search pages (src/guides.ts). */
     related: z.array(z.string()).default([]),

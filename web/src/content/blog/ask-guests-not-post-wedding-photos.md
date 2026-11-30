@@ -4,9 +4,10 @@ description: Copy-and-paste wording to ask guests not to post wedding photos, by
 date: 2026-11-24
 keyword: how to ask guests not to post wedding photos
 cluster: Weddings
-photo: app-clip-header
-photoAlt: A cream card on white linen framed by eucalyptus sprigs, reading "You're on the list." with a small red heart
+photo: wedding-couple
+photoAlt: A bride and groom embracing on a grassy hill at sunset, her arm raised in the air
 look: faded
+hero: developing
 faq:
   - q: Is it rude to ask guests not to post wedding photos?
     a: Not if you ask kindly and say what you want instead. "Please wait until we have shared our own photos" reads as a request about timing, not a ban, and most guests are glad to know your wishes.

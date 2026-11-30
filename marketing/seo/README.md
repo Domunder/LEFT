@@ -13,6 +13,7 @@ side of Google's scaled-content policy, and it is why a run may publish nothing.
 | The articles | `web/src/content/blog/{slug}.md` |
 | The schema | `web/src/content.config.ts` |
 | The gate (prices, competitors, links, length) | `web/scripts/check-blog.mjs` |
+| The cover (six compositions around the LEFT phone) | `web/src/components/BlogHero.astro`, `npm run blog:heroes` |
 | The writer | `.claude/agents/blog-writer.md` |
 
 ## Scheduled run (Tuesday and Friday)
@@ -23,14 +24,18 @@ side of Google's scaled-content policy, and it is why a run may publish nothing.
    take the next. No `todo` rows left: research ten more the way the file's
    header describes, append them, and continue.
 3. Write the article with the `blog-writer` agent (or by its rules).
-4. In `web/`: `npm ci` if needed, then `npm run build`. It must pass — fix
-   the article, never the gate.
-5. Set the row to `done YYYY-MM-DD`, commit both files
-   (`Blog: {title}`) and push to `main`. Cloudflare Pages deploys.
+4. In `web/`: `npm ci` if needed, then `npm run blog:heroes` (it photographs
+   the new article's cover into `web/src/assets/blog-heroes/{slug}.jpg`; with
+   no Chrome on the machine it says so and makes nothing — carry on, that is
+   not a failure), then `npm run build`. The build must pass — fix the
+   article, never the gate.
+5. Set the row to `done YYYY-MM-DD`, commit the article, `keywords.md` and
+   the cover picture if one was made (`Blog: {title}`) and push to `main`.
+   Cloudflare Pages deploys.
 6. If the build cannot be made to pass, push nothing and say why.
 
-One article per run. Never touch anything outside `web/src/content/blog/` and
-`marketing/seo/` in a scheduled run.
+One article per run. Never touch anything outside `web/src/content/blog/`,
+`web/src/assets/blog-heroes/` and `marketing/seo/` in a scheduled run.
 
 ## Rules for every article
 
@@ -61,10 +66,32 @@ ask — not the body repeated.
 "guests", "roll", "developed", "the reveal". American spelling.
 No exclamation marks, no emoji, no "elevate", "unforgettable", "game-changer".
 
-**Photo.** One file from `web/src/assets/photos/` (licensed, see
-`web/CREDITS.md`) that fits the topic, with a look that fits the photo. Do
-not download new photos in a scheduled run; vary the picks so the newest
-articles do not share a cover.
+**Cover.** Never a bare stock photo (the user, 2026-11-30): the cover is a
+composition around an iPhone showing a LEFT screen, drawn from three fields —
+nothing to design. `photo`: one file from `web/src/assets/photos/` (licensed,
+see `web/CREDITS.md`) that fits the topic and shows people at an event; do
+not download new photos in a scheduled run. `look`: the one that fits the
+photo. `hero`: the composition, chosen for what the article is about —
+
+- `camera` — the roll counter written huge, the camera, two prints. Articles
+  about the limited roll, disposable cameras, how many photos. Not for a very
+  bright photo (the counter on the phone is white).
+- `missions` — the camera with a mission armed and a stack of mission cards.
+  Prompts, scavenger hunts, challenges.
+- `developing` — the gallery before the reveal with locked prints around it.
+  The reveal, waiting, privacy, who sees what.
+- `album` — a developed album and a fan of prints signed by guests. Wedding
+  articles only (the album's prints are a wedding): the album afterwards,
+  collecting everyone's photos.
+- `viewer` — the photo opened large over a strip of film. Photo ideas, shot
+  lists, the film look; works for any kind of event.
+- `invite` — the invite's QR code and a table card that carries it. QR
+  codes, inviting guests, joining without an app.
+
+The other pictures on a cover (prints, film frames) are dealt automatically
+from photos of the same kind of event, so no picture shows twice on a cover
+and covers do not share them. Never give an article the `photo` of one of the ten newest
+articles, and not the `hero` of the newest one.
 
 ## Front matter
 
@@ -77,7 +104,8 @@ keyword: unplugged wedding wording
 cluster: Weddings            # Weddings | Parties | Trips | Photo ideas | Film look
 photo: wedding-toast         # file in web/src/assets/photos/ without .jpg
 photoAlt: Wedding guests raising their glasses at a long table
-look: golden                 # golden | chrome | faded | mono
+look: golden                 # golden | original | chrome | faded | mono
+hero: camera                 # camera | missions | developing | album | viewer | invite (see Cover)
 faq:
   - q: A question?
     a: A short answer.

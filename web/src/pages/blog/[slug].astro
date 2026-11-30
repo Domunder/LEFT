@@ -1,12 +1,13 @@
 ---
 /** One article of the blog (src/content/blog/{slug}.md). */
-import { Picture } from 'astro:assets';
+import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Faq from '../../components/Faq.astro';
 import AppBand from '../../components/AppBand.astro';
+import BlogHero from '../../components/BlogHero.astro';
 import { SITE } from '../../site';
-import { allPosts, formatDate, photoFor, readingMinutes, resolveRelated, type Post } from '../../blog';
+import { allPosts, coverExtras, formatDate, heroFor, photoFor, readingMinutes, resolveRelated, type Post } from '../../blog';
 
 export async function getStaticPaths() {
   const posts = await allPosts();
@@ -19,6 +20,12 @@ const { data } = post;
 const { Content } = await render(post);
 const photo = photoFor(post);
 const url = `${SITE.url}/blog/${post.id}/`;
+
+// The photographed cover is the social card and the structured data's image;
+// an article it was not made for yet keeps the site's card and its photo.
+const hero = heroFor(post);
+const card = hero ? await getImage({ src: hero, width: 1200, height: 675, format: 'jpg', quality: 86 }) : undefined;
+const shareImage = new URL(card?.src ?? photo.src, SITE.url).href;
 
 // What the author picked, then the newest other articles, three in all.
 const related = [
@@ -45,7 +52,7 @@ const jsonLd: object[] = [
     description: data.description,
     datePublished: data.date.toISOString(),
     dateModified: (data.updated ?? data.date).toISOString(),
-    image: new URL(photo.src, SITE.url).href,
+    image: shareImage,
     mainEntityOfPage: url,
     author: { '@type': 'Organization', name: SITE.name, url: SITE.url + '/' },
     publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url + '/' },
@@ -64,7 +71,13 @@ if (data.faq.length) {
 }
 ---
 
-<Base title={`${data.title} | LEFT`} description={data.description} jsonLd={jsonLd}>
+<Base
+  title={`${data.title} | LEFT`}
+  description={data.description}
+  jsonLd={jsonLd}
+  ogImage={card?.src}
+  ogSize={card ? { width: 1200, height: 675 } : undefined}
+>
   <article>
     <header class="head">
       <div class="glow" aria-hidden="true"></div>
@@ -81,16 +94,7 @@ if (data.faq.length) {
     </header>
 
     <div class="wrap">
-      <Picture
-        src={photo}
-        alt={data.photoAlt}
-        formats={['avif', 'webp']}
-        widths={[480, 800, 1200, 1600]}
-        sizes="(max-width: 1200px) calc(100vw - 40px), 1160px"
-        loading="eager"
-        fetchpriority="high"
-        class={`cover look-${data.look}`}
-      />
+      <BlogHero photo={photo} alt={data.photoAlt} look={data.look} hero={data.hero} extras={coverExtras(post, posts)} name={data.photo} seed={post.id} />
     </div>
 
     <div class="wrap prose">
@@ -156,19 +160,6 @@ if (data.faq.length) {
   .meta {
     color: var(--ink-55);
     font-size: 0.875rem;
-  }
-
-  article :global(.cover) {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    border-radius: var(--radius);
-  }
-
-  @media (max-width: 700px) {
-    article :global(.cover) {
-      aspect-ratio: 4 / 3;
-    }
   }
 
   .prose {

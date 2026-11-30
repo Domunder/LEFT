@@ -7,6 +7,7 @@ cluster: Weddings
 photo: wedding-dance
 photoAlt: A bride and groom dancing in a circle of guests, one of them taking a photo with a small camera
 look: chrome
+hero: camera
 faq:
   - q: How many disposable cameras do I need for 150 guests?
     a: About 19 if you plan one per 8 guests, which is 513 exposures. 15 is enough if a photographer covers the evening, and 30 if the cameras are your main record of the reception.

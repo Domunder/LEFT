@@ -4,7 +4,7 @@ import { Picture } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import AppBand from '../../components/AppBand.astro';
 import { SITE } from '../../site';
-import { allPosts, formatDate, photoFor } from '../../blog';
+import { allPosts, formatDate, heroFor, photoFor } from '../../blog';
 
 const posts = await allPosts();
 
@@ -47,13 +47,13 @@ const jsonLd = [
             <li>
               <a class="card" href={`/blog/${post.id}/`}>
                 <Picture
-                  src={photoFor(post)}
+                  src={heroFor(post) ?? photoFor(post)}
                   alt=""
                   formats={['avif', 'webp']}
                   widths={[400, 640, 960]}
                   sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1000px) 50vw, 373px"
                   loading={index < 3 ? 'eager' : 'lazy'}
-                  class={`look-${post.data.look}`}
+                  class={heroFor(post) ? undefined : `look-${post.data.look}`}
                 />
                 <div class="text">
                   <p class="eyebrow">{post.data.cluster}</p>
@@ -127,7 +127,7 @@ const jsonLd = [
 
   .card :global(img) {
     width: 100%;
-    aspect-ratio: 3 / 2;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
   }
 

@@ -33,6 +33,8 @@ const COMPETITORS = [
   /\b(Once|Scene)\s+(app|camera)\b/,
   /\bONCE\b/,
 ];
+/** content.config.ts → `hero`: the cover's composition (src/components/BlogHero.astro). */
+const HEROES = new Set(['camera', 'missions', 'viewer', 'album', 'developing', 'invite']);
 const STATIC_ROUTES = ['/', '/blog/', '/wedding/', '/missions/', '/pricing/', '/compare/', '/terms/', '/privacy/'];
 
 const slugsIn = (file, pattern) =>
@@ -78,6 +80,9 @@ for (const post of posts) {
   if (photo && !existsSync(join(web, 'src/assets/photos', `${photo}.jpg`))) {
     fail(`photo "${photo}" is not in src/assets/photos/`);
   }
+
+  const hero = field(post.front, 'hero');
+  if (hero && !HEROES.has(hero)) fail(`hero "${hero}" is not one of ${[...HEROES].join(', ')}`);
 
   const words = post.body.split(/\s+/).filter(Boolean).length;
   if (words < WORDS.min || words > WORDS.max) fail(`${words} words (allowed: ${WORDS.min}–${WORDS.max})`);

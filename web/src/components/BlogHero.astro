@@ -1,0 +1,515 @@
+---
+/**
+ * An article's cover, built from the LEFT mock instead of a bare stock photo
+ * (2026-11-30, the user). Six compositions, picked by `hero` in the front
+ * matter, each around an iPhone showing a LEFT screen:
+ *
+ *   camera      the roll counter written huge, the camera, two prints
+ *   missions    the camera with a mission armed, a stack of mission cards
+ *   developing  the gallery before the reveal, locked prints around it
+ *   album       a developed album, a fan of prints signed by their guests
+ *   viewer      a photo opened large, over a strip of film
+ *   invite      the invite's QR code, a table card that carries it
+ *
+ * No picture appears twice on a cover (the user: "don't show same pictures
+ * twice"): the article's `photo` is on the phone (on the print beside the
+ * invite, whose screen shows no photo of its own), the prints and frames are
+ * `extras` — other photos of the same kind of event, dealt by
+ * `coverExtras()` in src/blog.ts so that covers do not share them either.
+ *
+ * Drawn live on the article's page; `npm run blog:heroes` photographs the
+ * same component (src/store/BlogHeroShot.astro) for the blog's front page and
+ * the social card. Everything is sized in cqw, one hundredth of the cover's
+ * width, so it is one picture at any size.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import QRCode from 'qrcode';
+import '@fontsource/caveat/500.css';
+import Phone from './Phone.astro';
+import { isGraded } from '../store/lena-tom';
+import { SITE } from '../site';
+
+type Hero = 'camera' | 'missions' | 'viewer' | 'album' | 'developing' | 'invite';
+type Look = 'golden' | 'original' | 'chrome' | 'faded' | 'mono';
+
+type Props = {
+  photo: ImageMetadata;
+  alt: string;
+  look: Look;
+  hero: Hero;
+  /** Other photos of the same kind of event, none of them `photo` (src/blog.ts → `coverExtras`). */
+  extras: ImageMetadata[];
+  /** The photo's file name ("wedding-dance"): its first word names the moment on the phone. */
+  name: string;
+  /** The article's slug: varies the roll counter so covers differ. */
+  seed?: string;
+  /** The photographed version: no rounded corners, sharper pictures. */
+  shot?: boolean;
+};
+
+const { photo, alt, look, hero, extras, name, seed = '', shot = false } = Astro.props;
+
+const TITLES: Record<string, string> = { wedding: 'Mia & Jonas', trip: 'Lisbon', birthday: 'Mia’s 30th', dinner: 'Friday dinner' };
+const title = TITLES[name.split('-')[0]] ?? 'Tonight';
+
+/** 7 to 21 left, the same for an article on every build. */
+const shotsLeft = 7 + ([...seed].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 15);
+
+const LABELS: Record<Hero, string> = {
+  camera: `The LEFT camera with ${shotsLeft} photos left`,
+  missions: `The LEFT camera with a photo mission and ${shotsLeft} photos left`,
+  viewer: 'A photo opened in a LEFT album',
+  album: 'A developed album in LEFT',
+  developing: 'A LEFT moment before its photos are developed',
+  invite: 'A LEFT invite with its QR code',
+};
+
+/** A picture from the graded wedding set carries its look already. */
+const lookOf = (image: ImageMetadata) => (isGraded(image) ? undefined : `look-${look}`);
+const detail = shot ? 2 : 1;
+const px = (points: number) => Math.round(points * detail);
+const extra = (index: number) => (hero === 'invite' ? photo : (extras[index % Math.max(1, extras.length)] ?? photo));
+
+/** Where the phone stands (left, top, width in cqw; tilt in degrees) and where the glow lies. */
+const PHONE: Record<Hero, { x: number; y: number; w: number; r: number; glow: string }> = {
+  camera: { x: 39, y: 5, w: 25, r: 4, glow: '22% 60%' },
+  missions: { x: 9, y: 5, w: 25, r: -4, glow: '70% 40%' },
+  developing: { x: 37.5, y: 5, w: 25, r: 0, glow: '50% 30%' },
+  album: { x: 8, y: 5, w: 25, r: -4, glow: '68% 55%' },
+  viewer: { x: 37.5, y: 4, w: 25, r: 5, glow: '50% 70%' },
+  invite: { x: 62, y: 5, w: 25, r: 4, glow: '28% 45%' },
+};
+const phone = PHONE[hero];
+
+type PrintSpot = { x: number; y: number; w: number; r: number; by?: string; locked?: boolean };
+const PRINTS: Record<Hero, PrintSpot[]> = {
+  camera: [
+    { x: 67, y: 5, w: 20, r: 8 },
+    { x: 73, y: 27, w: 21, r: -6 },
+  ],
+  missions: [{ x: 73, y: 33, w: 19, r: 7 }],
+  developing: [
+    { x: 5, y: 4, w: 19, r: -6, by: 'Lena', locked: true },
+    { x: 15, y: 31, w: 19, r: 5, by: 'You' },
+    { x: 67, y: 3, w: 18, r: 5, by: 'Jonas', locked: true },
+    { x: 76, y: 29, w: 19, r: -5, by: 'Mia', locked: true },
+  ],
+  album: [
+    { x: 40, y: 10, w: 19, r: -8, by: 'Sara' },
+    { x: 57, y: 5, w: 19, r: 3, by: 'Jonas' },
+    { x: 74, y: 11, w: 19, r: 9, by: 'Mia' },
+    { x: 55, y: 28, w: 21, r: -3, by: 'Tom' },
+  ],
+  viewer: [],
+  invite: [{ x: 33, y: 20, w: 20, r: 8 }],
+};
+const prints = PRINTS[hero];
+
+const MISSIONS = [
+  { body: 'A toast, just as glasses meet', state: 'armed' },
+  { body: 'Catch someone mid-laugh', state: 'done' },
+  { body: 'A photo with someone you just met', state: 'open' },
+];
+const TARGET = 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 18a6 6 0 100-12 6 6 0 000 12zM12 14a2 2 0 100-4 2 2 0 000 4z';
+const CHECK = 'M20 6L9 17l-5-5';
+const LOCK = 'M5 11h14a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2v-7a2 2 0 012-2zM7 11V7a5 5 0 0110 0v4';
+
+/** The table card's code: the demo's, as on the phone's invite screen. */
+let qrPath = '';
+let qrSize = 0;
+if (hero === 'invite') {
+  const qr = QRCode.create(`${SITE.url}${SITE.demoPath}`, { errorCorrectionLevel: 'M' }).modules;
+  qrSize = qr.size;
+  for (let row = 0; row < qr.size; row++) {
+    for (let col = 0; col < qr.size; col++) {
+      if (qr.get(row, col)) qrPath += `M${col} ${row}h1v1h-1z`;
+    }
+  }
+}
+---
+
+<div class:list={['blog-hero', `is-${hero}`, { shot }]} style={`--glow:${phone.glow}`}>
+  <span class="glow-spot" aria-hidden="true"></span>
+
+  {
+    hero === 'camera' && (
+      <div class="counter" aria-hidden="true">
+        <b>{shotsLeft}</b>
+        <span>
+          photos <em>left.</em>
+        </span>
+      </div>
+    )
+  }
+
+  {
+    hero === 'viewer' && (
+      <div class="film" aria-hidden="true">
+        {[0, 1, 2, 3, 4, 5].map((index) => (
+          <span class="frame">
+            <Image src={extra(index)} alt="" width={px(420)} height={px(300)} fit="cover" quality={70} loading="eager" class={lookOf(extra(index))} />
+            <i>{String(shotsLeft + index).padStart(2, '0')}</i>
+          </span>
+        ))}
+      </div>
+    )
+  }
+
+  {
+    hero === 'invite' && (
+      <div class="tent" aria-hidden="true">
+        <p>
+          Take photos <em>with us.</em>
+        </p>
+        <svg viewBox={`0 0 ${qrSize} ${qrSize}`}>
+          <path d={qrPath} />
+        </svg>
+        <small>Scan to join · no app needed</small>
+      </div>
+    )
+  }
+
+  {
+    prints.map((spot, index) => (
+      <figure
+        class:list={['print', { locked: spot.locked, signed: spot.by }]}
+        style={`left:${spot.x}cqw;top:${spot.y}cqw;width:${spot.w}cqw;rotate:${spot.r}deg`}
+        aria-hidden="true"
+      >
+        <span class="pic">
+          <Image src={extra(index)} alt="" width={px(480)} height={px(600)} fit="cover" quality={72} loading="eager" class={lookOf(extra(index))} />
+          {spot.locked && (
+            <svg viewBox="0 0 24 24">
+              <path d={LOCK} />
+            </svg>
+          )}
+        </span>
+        {spot.by && <figcaption>{spot.by}</figcaption>}
+      </figure>
+    ))
+  }
+
+  {
+    hero === 'missions' && (
+      <ul class="cards" aria-hidden="true">
+        {MISSIONS.map((mission) => (
+          <li class={mission.state}>
+            <svg viewBox="0 0 24 24">
+              <path d={mission.state === 'done' ? CHECK : TARGET} />
+            </svg>
+            <span>{mission.body}</span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  <div class="stand" style={`left:${phone.x}cqw;top:${phone.y}cqw;width:${phone.w}cqw;rotate:${phone.r}deg`}>
+    <Phone
+      screen={hero === 'missions' ? 'camera' : hero}
+      class="hero-phone"
+      photo={photo}
+      look={look}
+      title={title}
+      shotsLeft={shotsLeft}
+      mission={hero === 'missions' ? { done: 1, total: 3, armed: MISSIONS[0].body } : undefined}
+      viewer={{ by: 'Lena', index: 24, count: 412 }}
+      detail={detail}
+      eager
+      label={`${LABELS[hero]}. ${alt}`}
+    />
+  </div>
+</div>
+
+<style>
+  .blog-hero {
+    container-type: inline-size;
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: #131211;
+    color: #f0ede8;
+  }
+
+  .blog-hero.shot {
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* The site's ambient light, where the composition is open. */
+  .glow-spot {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(42cqw 34cqw at var(--glow), rgba(240, 180, 120, 0.3), transparent 72%),
+      radial-gradient(60cqw 40cqw at 50% 120%, rgba(240, 180, 120, 0.12), transparent 70%);
+  }
+
+  .stand {
+    position: absolute;
+  }
+
+  .stand :global(.hero-phone) {
+    max-width: none;
+  }
+
+  /* A photo on paper. */
+  .print {
+    position: absolute;
+    margin: 0;
+    padding: 1cqw 1cqw 3.6cqw;
+    background: #f3eee6;
+    border-radius: 0.25cqw;
+    box-shadow: 0 4cqw 6cqw -2.5cqw rgba(0, 0, 0, 0.85);
+  }
+
+  .pic {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    background: #1b1a19;
+  }
+
+  .pic :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .print figcaption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.5cqw;
+    text-align: center;
+    font-family: 'Caveat', cursive;
+    font-size: 2.3cqw;
+    line-height: 1.1;
+    color: #2a2622;
+  }
+
+  /* Someone else's photo before the reveal: a smudge and a lock. */
+  .locked .pic :global(img) {
+    scale: 1.3;
+    filter: blur(1.7cqw) brightness(0.75) saturate(1.15);
+  }
+
+  .locked .pic svg {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 3.2cqw;
+    height: 3.2cqw;
+    translate: -50% -50%;
+    padding: 1.1cqw;
+    border-radius: 50%;
+    background: rgba(16, 16, 16, 0.45);
+    fill: none;
+    stroke: #f0ede8;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    box-sizing: content-box;
+  }
+
+  /* camera: the counter, as large as the cover lets it be. */
+  .counter {
+    position: absolute;
+    left: 7cqw;
+    top: 9cqw;
+    display: grid;
+    gap: 0.4cqw;
+  }
+
+  .counter b {
+    font-family: var(--numeral);
+    font-weight: 400;
+    font-size: 25cqw;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+  }
+
+  .counter span {
+    font-family: var(--serif);
+    font-size: 4.1cqw;
+    line-height: 1.1;
+    color: rgba(240, 237, 232, 0.72);
+    padding-left: 0.8cqw;
+  }
+
+  .counter em {
+    color: #f0ede8;
+  }
+
+  /* missions: the cards a guest is dealt; the armed one is lit. */
+  .cards {
+    position: absolute;
+    left: 40cqw;
+    top: 8cqw;
+    width: 47cqw;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 1.8cqw;
+  }
+
+  .cards li {
+    display: flex;
+    align-items: center;
+    gap: 1.6cqw;
+    padding: 2cqw 2.4cqw;
+    border-radius: 2.4cqw;
+    border: 1px solid rgba(240, 237, 232, 0.14);
+    background: rgba(240, 237, 232, 0.06);
+    font-family: var(--serif);
+    font-size: 2.9cqw;
+    line-height: 1.15;
+    color: rgba(240, 237, 232, 0.8);
+  }
+
+  .cards li:nth-child(1) {
+    rotate: -2deg;
+  }
+
+  .cards li:nth-child(2) {
+    rotate: 1.5deg;
+    translate: 3cqw 0;
+  }
+
+  .cards li:nth-child(3) {
+    rotate: -1deg;
+    translate: -1cqw 0;
+    width: 34cqw;
+  }
+
+  .cards li.armed {
+    background: #f0ede8;
+    border-color: #f0ede8;
+    color: #141312;
+    box-shadow: 0 3cqw 5cqw -2cqw rgba(0, 0, 0, 0.8);
+  }
+
+  .cards li.done span {
+    text-decoration: line-through;
+    text-decoration-color: rgba(240, 237, 232, 0.4);
+    color: rgba(240, 237, 232, 0.5);
+  }
+
+  .cards svg {
+    flex: none;
+    width: 3cqw;
+    height: 3cqw;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .cards li.done svg {
+    stroke: var(--amber);
+  }
+
+  /* viewer: a strip of film runs behind the phone. */
+  .film {
+    position: absolute;
+    left: -6cqw;
+    top: 17cqw;
+    width: 112cqw;
+    display: flex;
+    gap: 1.3cqw;
+    padding: 3.2cqw 1.3cqw;
+    rotate: -5deg;
+    background-color: #070707;
+    /* Sprocket holes along both edges. */
+    background-image:
+      repeating-linear-gradient(90deg, rgba(240, 237, 232, 0.2) 0 1.5cqw, transparent 1.5cqw 3.1cqw),
+      repeating-linear-gradient(90deg, rgba(240, 237, 232, 0.2) 0 1.5cqw, transparent 1.5cqw 3.1cqw);
+    background-size:
+      100% 1.2cqw,
+      100% 1.2cqw;
+    background-position:
+      0 0.9cqw,
+      0 calc(100% - 0.9cqw);
+    background-repeat: no-repeat;
+    box-shadow: 0 4cqw 7cqw -3cqw rgba(0, 0, 0, 0.9);
+  }
+
+  .frame {
+    position: relative;
+    flex: 1;
+    aspect-ratio: 7 / 5;
+    border-radius: 0.4cqw;
+    overflow: hidden;
+  }
+
+  .frame :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .frame i {
+    position: absolute;
+    left: 0.7cqw;
+    bottom: 0.4cqw;
+    font-family: var(--sans);
+    font-style: normal;
+    font-weight: 600;
+    font-size: 1.1cqw;
+    letter-spacing: 0.08em;
+    color: var(--amber);
+  }
+
+  /* invite: the card on the table that carries the code. */
+  .tent {
+    position: absolute;
+    left: 10cqw;
+    top: 7cqw;
+    width: 28cqw;
+    display: grid;
+    justify-items: center;
+    gap: 1.8cqw;
+    padding: 3cqw 2.4cqw 2.6cqw;
+    border-radius: 0.5cqw;
+    background: #f3eee6;
+    color: #1a1816;
+    rotate: -4deg;
+    box-shadow: 0 5cqw 8cqw -3cqw rgba(0, 0, 0, 0.85);
+    z-index: 1;
+  }
+
+  .tent p {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 3.5cqw;
+    line-height: 1.08;
+    text-align: center;
+  }
+
+  .tent svg {
+    width: 15cqw;
+    height: 15cqw;
+    fill: #1a1816;
+    shape-rendering: crispEdges;
+  }
+
+  .tent small {
+    font-family: var(--sans);
+    font-size: 1.15cqw;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(26, 24, 22, 0.6);
+  }
+</style>

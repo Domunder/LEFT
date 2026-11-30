@@ -23,6 +23,8 @@ type Props = {
   description: string;
   /** Path of the social card under /public. */
   ogImage?: string;
+  /** The card's pixel size when it is not the default 1200x630. */
+  ogSize?: { width: number; height: number };
   noindex?: boolean;
   jsonLd?: object[];
   /** Hide the header's links and CTA (the invite page is one job only). */
@@ -48,6 +50,7 @@ const {
   title,
   description,
   ogImage = '/og.jpg',
+  ogSize = { width: 1200, height: 630 },
   noindex = false,
   jsonLd = [],
   bare = false,
@@ -145,8 +148,8 @@ const FOOTER = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogUrl} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content={String(ogSize.width)} />
+    <meta property="og:image:height" content={String(ogSize.height)} />
     <meta property="og:locale" content={OG_LOCALES[lang]} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />

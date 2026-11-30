@@ -19,6 +19,16 @@ const storeAssets = {
   },
 };
 
+/** An article's cover on a bare page, only while `npm run blog:heroes` photographs it. */
+const blogHeroes = {
+  name: 'blog-heroes',
+  hooks: {
+    'astro:config:setup': ({ injectRoute }) => {
+      injectRoute({ pattern: '/blog-hero/[slug]', entrypoint: './src/store/BlogHeroShot.astro' });
+    },
+  },
+};
+
 export default defineConfig({
   site: 'https://leftmoment.com',
   trailingSlash: 'always',
@@ -28,5 +38,6 @@ export default defineConfig({
       filter: (page) => !UNLISTED.some((path) => new URL(page).pathname === path),
     }),
     ...(process.env.STORE_ASSETS ? [storeAssets] : []),
+    ...(process.env.BLOG_HEROES ? [blogHeroes] : []),
   ],
 });

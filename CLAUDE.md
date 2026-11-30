@@ -76,7 +76,20 @@ It is being reframed. **Read `docs/MILESTONES.md` first** — it is the plan.
   `marketing/seo/keywords.md`, written by the `blog-writer` agent and
   **published unread** (the user's decision). `web/scripts/check-blog.mjs`
   fails the build on a wrong price, a competitor's name, an external or dead
-  link. Rules: `marketing/seo/README.md`.
+  link. Rules: `marketing/seo/README.md`. **Covers since 2026-11-30 (the
+  user: no bare stock photos):** `web/src/components/BlogHero.astro` draws one of
+  six compositions around the `Phone` mock (`hero` in the front matter:
+  camera with the counter written huge, missions with a stack of cards,
+  developing with locked prints, album with a fan of signed prints, viewer
+  over a strip of film, invite with a QR table card), live on the article's
+  page. A first version — the same photo as a print and on the phone, over
+  its own blur — was rejected ("don't show same pictures twice", "original
+  ideas"): the other pictures on a cover are dealt by `coverExtras()`
+  (`web/src/blog.ts`) so that neither a cover nor two covers repeat one. `npm run blog:heroes` photographs it into
+  `web/src/assets/blog-heroes/{slug}.jpg` for the blog's front page and the
+  social card; an article without that file falls back to its plain photo
+  there. **Whether the cloud routine has a Chrome to make the file is
+  unknown** — run the script locally if a card on `/blog/` is a bare photo.
 - **Built (2026-11-23): the demo** — `leftmoment.com/j/TRYLEFT`, a private
   demo moment per visitor, and a floating "Try LEFT" badge on the website.
   Server verified against the local stack over HTTP, the web half walked in a

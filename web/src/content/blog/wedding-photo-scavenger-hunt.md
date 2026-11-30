@@ -7,6 +7,7 @@ cluster: Photo ideas
 photo: wedding-friends
 photoAlt: A bride holding her bouquet in the air beside the groom while guests cheer behind them, lit by flash
 look: golden
+hero: missions
 faq:
   - q: How many prompts should a wedding photo scavenger hunt have?
     a: Ten to twelve per guest is plenty for one evening. Write a longer list, then split it across different cards so the tables are not all chasing the same photos.

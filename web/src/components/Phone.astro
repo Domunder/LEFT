@@ -64,6 +64,8 @@ type Props = {
    * screens themselves stay the same layouts. Used for Google Play's pictures.
    */
   device?: 'iphone' | 'android';
+  /** The look the caller's `photo` is shown in (camera, viewer, album and developing heroes). */
+  look?: 'golden' | 'original' | 'chrome' | 'faded' | 'mono';
   /** The last shot, on the tile left of the shutter. */
   tile?: ImageMetadata;
   /** The album's prints under the hero. */
@@ -106,6 +108,7 @@ const {
   detail = 1,
   device: handset = 'iphone',
   tile = friendsLaugh,
+  look = 'golden',
   mission,
   viewer = { by: 'Lena', index: 24, count: 412, mission: 'A toast, just as glasses meet' },
   class: className,
@@ -171,7 +174,7 @@ const albumPhoto = screen === 'album' && !Astro.props.photo ? LENA_TOM_COVER : p
 const albumTitle = (screen === 'album' || screen === 'invite') && !Astro.props.title ? 'Lena & Tom' : title;
 const albumStats = Astro.props.albumStats ?? (Astro.props.prints ? { photos: 412, people: 38 } : { photos: LENA_TOM.length, people: 6 });
 /** A picture already graded with the look (the Lena & Tom set) gets no CSS stand-in for it. */
-const lookClass = (image: ImageMetadata) => (isGraded(image) ? undefined : 'look-golden');
+const lookClass = (image: ImageMetadata) => (isGraded(image) ? undefined : image === photo ? `look-${look}` : 'look-golden');
 
 /**
  * The gallery before the reveal: the viewer's own photos sharp, everyone
@@ -283,7 +286,7 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
                 quality={q(64)}
                 loading={loading}
                 fetchpriority={eager ? 'high' : 'auto'}
-                class="look-golden"
+                class={`look-${look}`}
               />
               <span class="flash" />
               <span class="scrim-top" />
@@ -591,7 +594,7 @@ const doneInList = missionList.filter((item) => item.state === 'done').length;
           <div class="s viewer">
             {/* The whole photo, `contentFit="contain"`: a 3:4 print on the viewer's near-black. */}
             <span class="v-photo">
-              <Image src={photo} alt="" width={px(720)} height={px(960)} fit="cover" quality={q(64)} loading={loading} class="look-golden" />
+              <Image src={photo} alt="" width={px(720)} height={px(960)} fit="cover" quality={q(64)} loading={loading} class={`look-${look}`} />
             </span>
             <div class="v-top">
               <span class="round lg glass bright">
