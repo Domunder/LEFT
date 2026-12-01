@@ -282,7 +282,7 @@ export const it: Dict = {
       'Invitati sulla pista da ballo intorno agli sposi',
       'La sposa con un bouquet di rose bianche',
       'Le scarpe della sposa sul velo',
-      'Invitati che alzano i calici a cena',
+      'Gli sposi abbracciati',
       'Gli sposi che camminano mano nella mano',
     ],
     by: 'di {name}',

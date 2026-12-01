@@ -12,7 +12,7 @@ const files = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/len
 
 /**
  * In album order: `NN-name.jpg`. `n` is the number in the file's name, not the
- * place in this list: 16 was removed from the site (the user, 2026-12-01), so
+ * place in this list: 16 and 18 were removed (the user, 2026-12-01), so
  * the numbers have a gap.
  */
 export const LENA_TOM = Object.keys(files)

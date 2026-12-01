@@ -245,7 +245,7 @@ export const en = {
       'Guests on the dance floor around the couple',
       'The bride with a bouquet of white roses',
       'The bride’s shoes on her veil',
-      'Guests raising their glasses at dinner',
+      'The couple in each other’s arms',
       'The couple walking hand in hand',
     ],
     by: 'by {name}',

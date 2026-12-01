@@ -282,7 +282,7 @@ export const de: Dict = {
       'Gäste auf der Tanzfläche um das Brautpaar',
       'Die Braut mit einem Strauß weißer Rosen',
       'Die Brautschuhe auf dem Schleier',
-      'Gäste heben beim Essen ihre Gläser',
+      'Das Brautpaar in einer Umarmung',
       'Das Brautpaar geht Hand in Hand',
     ],
     by: 'von {name}',
