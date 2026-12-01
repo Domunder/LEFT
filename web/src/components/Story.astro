@@ -34,7 +34,7 @@ import weddingDance from '../assets/photos/wedding-dance.jpg';
 import weddingFriends from '../assets/photos/wedding-friends.jpg';
 import weddingCrowd from '../assets/photos/wedding-crowd.jpg';
 import logo from '../assets/left-logo.png';
-import { LENA_TOM, LENA_TOM_COVER, LENA_TOM_INVITE } from '../store/lena-tom';
+import { LENA_TOM, LENA_TOM_COVER, LENA_TOM_INVITE, lenaTomPrint } from '../store/lena-tom';
 import { SITE } from '../site';
 import { dict, fmt, langOf } from '../i18n';
 
@@ -61,7 +61,7 @@ const BACKDROPS = [linen, weddingDance, LENA_TOM_COVER];
 const STEPS = d.steps;
 /** The album: twelve prints of Lena & Tom with who took them; three more leave the phone. */
 const TILES = LENA_TOM.slice(0, 12);
-const PRINTS = [LENA_TOM[14], LENA_TOM[16], LENA_TOM[19]];
+const PRINTS = [15, 17, 20].map(lenaTomPrint);
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 /** The app's icons (Feather, 24 grid), as Phone.astro draws them. */

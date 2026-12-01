@@ -10,16 +10,27 @@ import type { ImageMetadata } from 'astro';
 
 const files = import.meta.glob<{ default: ImageMetadata }>('../assets/photos/lena-tom/*.jpg', { eager: true });
 
-/** In album order: `NN-name.jpg`. */
+/**
+ * In album order: `NN-name.jpg`. `n` is the number in the file's name, not the
+ * place in this list: 16 was removed from the site (the user, 2026-12-01), so
+ * the numbers have a gap.
+ */
 export const LENA_TOM = Object.keys(files)
   .sort()
   .map((file) => {
-    const name = /\d+-([a-z]+)\.jpg$/.exec(file)?.[1] ?? '';
-    return { src: files[file].default, by: name.charAt(0).toUpperCase() + name.slice(1) };
+    const [, n = '0', name = ''] = /(\d+)-([a-z]+)\.jpg$/.exec(file) ?? [];
+    return { n: Number(n), src: files[file].default, by: name.charAt(0).toUpperCase() + name.slice(1) };
   });
 
-/** One print, by its place in the album (1-based). */
-export const lenaTom = (n: number) => LENA_TOM[n - 1].src;
+/** One print with who took it, by the number in its file name. */
+export const lenaTomPrint = (n: number) => {
+  const print = LENA_TOM.find((entry) => entry.n === n);
+  if (!print) throw new Error(`lena-tom: no photo ${n}`);
+  return print;
+};
+
+/** One print's picture, by the number in its file name. */
+export const lenaTom = (n: number) => lenaTomPrint(n).src;
 
 /**
  * The header pictures. In the app one event image heads the album, Moments

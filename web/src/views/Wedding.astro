@@ -12,7 +12,7 @@ import Phone from '../components/Phone.astro';
 import InviteCard from '../components/InviteCard.astro';
 import StoreButtons from '../components/StoreButtons.astro';
 import Faq from '../components/Faq.astro';
-import { LENA_TOM, lenaTom } from '../store/lena-tom';
+import { lenaTom, lenaTomPrint } from '../store/lena-tom';
 import { SITE, type Faq as FaqItem, type FaqIcon } from '../site';
 import { dict, fmt, langOf, localize } from '../i18n';
 import '@fontsource/caveat/500.css';
@@ -27,8 +27,8 @@ const reasons = d.reasons;
  * 2026-12-01), already graded with the golden look — no CSS stand-in on top.
  * The prints on the wall, by their place in the album, with who took them.
  */
-const PRINTS = [20, 3, 7, 16, 12];
-const prints = PRINTS.map((n, i) => ({ ...LENA_TOM[n - 1], alt: d.printAlts[i] }));
+const PRINTS = [20, 3, 7, 18, 12];
+const prints = PRINTS.map((n, i) => ({ ...lenaTomPrint(n), alt: d.printAlts[i] }));
 
 const SCREENS = ['invite', 'camera', 'album'] as const;
 const day = d.day.map((moment, i) => ({ ...moment, screen: SCREENS[i] }));
@@ -131,7 +131,7 @@ const jsonLd = [
               <div class="m-shot reveal" data-reveal="scale">
                 {moment.screen === 'invite' && <Phone screen="invite" label={d.labels.invite} />}
                 {moment.screen === 'camera' && (
-                  <Phone screen="camera" photo={lenaTom(18)} tile={lenaTom(14)} title="Lena & Tom" shotsLeft={23} label={d.labels.camera} />
+                  <Phone screen="camera" photo={lenaTom(4)} tile={lenaTom(14)} title="Lena & Tom" shotsLeft={23} label={d.labels.camera} />
                 )}
                 {moment.screen === 'album' && (
                   <Phone screen="album" photo={lenaTom(8)} guestbookRow={false} label={d.labels.album} />
