@@ -12,34 +12,23 @@ import Phone from '../components/Phone.astro';
 import InviteCard from '../components/InviteCard.astro';
 import StoreButtons from '../components/StoreButtons.astro';
 import Faq from '../components/Faq.astro';
-import { lenaTom } from '../store/lena-tom';
+import { LENA_TOM, lenaTom } from '../store/lena-tom';
 import { SITE, type Faq as FaqItem, type FaqIcon } from '../site';
 import { dict, fmt, langOf, localize } from '../i18n';
 import '@fontsource/caveat/500.css';
-
-import weddingDance from '../assets/photos/wedding-dance.jpg';
-import weddingCrowd from '../assets/photos/wedding-crowd.jpg';
-import weddingFriends from '../assets/photos/wedding-friends.jpg';
-import weddingMono from '../assets/photos/wedding-mono.jpg';
-import weddingChampagne from '../assets/photos/wedding-champagne.jpg';
-import weddingToast from '../assets/photos/wedding-toast.jpg';
-import grandpaDance from '../assets/photos/grandpa-dance.jpg';
-import dinnerCandle from '../assets/photos/dinner-candle.jpg';
 
 const lang = langOf(Astro.url);
 const d = dict(lang).wedding;
 const { title, description } = d;
 const reasons = d.reasons;
 
-/** Prints on the wall, as guests took them. `look` is the CSS stand-in for the film. */
-const PRINTS = [
-  { src: weddingCrowd, by: 'Mia', look: 'golden' },
-  { src: grandpaDance, by: 'Jonas', look: 'golden' },
-  { src: weddingMono, by: 'Aylin', look: 'mono' },
-  { src: weddingToast, by: 'Marc', look: 'golden' },
-  { src: dinnerCandle, by: 'Nina', look: 'golden' },
-];
-const prints = PRINTS.map((print, i) => ({ ...print, alt: d.printAlts[i] }));
+/**
+ * Every picture on this page is from one wedding, "Lena & Tom" (the user,
+ * 2026-12-01), already graded with the golden look — no CSS stand-in on top.
+ * The prints on the wall, by their place in the album, with who took them.
+ */
+const PRINTS = [20, 3, 7, 16, 12];
+const prints = PRINTS.map((n, i) => ({ ...LENA_TOM[n - 1], alt: d.printAlts[i] }));
 
 const SCREENS = ['invite', 'camera', 'album'] as const;
 const day = d.day.map((moment, i) => ({ ...moment, screen: SCREENS[i] }));
@@ -86,9 +75,9 @@ const jsonLd = [
         </ul>
       </div>
       <div class="hero-visual enter" style="--i:2" aria-hidden="true">
-        <Picture src={weddingFriends} alt="" widths={[200]} sizes="200px" formats={['webp']} class="hero-blur look-golden" />
+        <Picture src={lenaTom(13)} alt="" widths={[200]} sizes="200px" formats={['webp']} class="hero-blur" />
         <InviteCard class="hero-card" />
-        <Phone screen="camera" class="hero-phone" photo={weddingDance} tile={weddingToast} title="Lena & Tom" shotsLeft={21} eager label="" />
+        <Phone screen="camera" class="hero-phone" photo={lenaTom(6)} tile={lenaTom(5)} title="Lena & Tom" shotsLeft={21} eager label="" />
       </div>
     </div>
   </section>
@@ -119,7 +108,7 @@ const jsonLd = [
       {
         prints.map((print, index) => (
           <li class="print reveal" style={`--t:${[-4, 2.5, -1.5, 3.5, -2.5][index]}deg`}>
-            <Picture src={print.src} alt={print.alt} formats={['avif', 'webp']} widths={[320, 560]} sizes="(min-width: 900px) 240px, 44vw" width={560} height={700} fit="cover" class={`look-${print.look}`} />
+            <Picture src={print.src} alt={print.alt} formats={['avif', 'webp']} widths={[320, 560]} sizes="(min-width: 900px) 240px, 44vw" width={560} height={700} fit="cover" />
             <span class="by">{fmt(d.by, { name: print.by })}</span>
           </li>
         ))
@@ -142,7 +131,7 @@ const jsonLd = [
               <div class="m-shot reveal" data-reveal="scale">
                 {moment.screen === 'invite' && <Phone screen="invite" label={d.labels.invite} />}
                 {moment.screen === 'camera' && (
-                  <Phone screen="camera" photo={weddingChampagne} tile={weddingCrowd} title="Lena & Tom" shotsLeft={23} label={d.labels.camera} />
+                  <Phone screen="camera" photo={lenaTom(18)} tile={lenaTom(14)} title="Lena & Tom" shotsLeft={23} label={d.labels.camera} />
                 )}
                 {moment.screen === 'album' && (
                   <Phone screen="album" photo={lenaTom(8)} guestbookRow={false} label={d.labels.album} />
