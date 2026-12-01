@@ -413,8 +413,8 @@ export type EventPlan = {
 
 /**
  * The plan is not covered by what the event has paid for
- * (`hint = 'payment_required'`). `requiredProductId` is the tier the plan
- * needs (`left_small` … `left_unlimited`) — not necessarily what to buy: an
+ * (`hint = 'payment_required'`). `requiredProductId` is the product that
+ * buys the plan from nothing (`left_roll` … `left_500_roll`) — not necessarily what to buy: an
  * event that already paid buys the difference (`getPlanQuote()`, or
  * `upgradeFor()` in lib/tiers.ts).
  */
@@ -479,8 +479,12 @@ export type PlanQuote = {
   unlockedProductId: string | null;
   /** The tier the plan needs. */
   requiredProductId: string | null;
-  /** What to buy to get there: a tier's product from free, `left_upgrade_*` from a paid tier. */
+  /** What to buy to get there: the plan's own product for an event that never paid, `left_upgrade_*` for one that did. */
   purchaseProductId: string | null;
+  /** What the event may use today, in units of $10 of list price (0 = free). */
+  unlockedLevel: number;
+  /** Whether the event ever bought an unlock. */
+  paid: boolean;
 };
 
 /**
@@ -497,7 +501,14 @@ export async function getPlanQuote(eventId: string, plan: EventPlan): Promise<Pl
   if (error) throw error;
 
   const row = (data ?? [])[0] as
-    | { unlocked_product: string | null; required_product: string | null; purchase_product: string | null }
+    | {
+        unlocked_product: string | null;
+        required_product: string | null;
+        purchase_product: string | null;
+        // Missing on a server from before 2026-12-01's price list.
+        unlocked_level?: number | null;
+        paid?: boolean | null;
+      }
     | undefined;
   // No row: not this user's event to change. The sheet is the host's alone, so
   // nobody meets this in the normal flow (the server's own wording, untranslated).
@@ -507,6 +518,8 @@ export async function getPlanQuote(eventId: string, plan: EventPlan): Promise<Pl
     unlockedProductId: row.unlocked_product,
     requiredProductId: row.required_product,
     purchaseProductId: row.purchase_product,
+    unlockedLevel: row.unlocked_level ?? 0,
+    paid: row.paid ?? false,
   };
 }
 

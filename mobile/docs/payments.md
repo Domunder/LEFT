@@ -49,22 +49,31 @@ customer's history — it never goes near `mobile/`.
 > product list** rather than an error. An empty `getProducts()` result is almost
 > always this, not a bug in the app.
 
-## The four products
+## The products
 
-Create them in both stores, using the **same identifiers in both**.
+Create them in both stores, using the **same identifiers in both**. The list of
+2026-12-01: the group has a price, and unlimited photos add US$9.99 to any
+group. A store cannot sell a plan plus an add-on in one sheet, so every
+combination is a product of its own.
 
-| Event | Price | Product ID |
+| Guests | Finite roll | With unlimited photos |
 |---|---|---|
-| Up to 25 guests, roll of 5–36 | free — nothing is bought | — |
-| Up to 50 guests, any roll (and the unlimited roll in a smaller group) | US$9.99 (set per storefront) | `left_small` |
-| 51–100 guests, any roll | US$29.99 (set per storefront) | `left_medium` |
-| 101–150 guests, any roll | US$39.99 (set per storefront) | `left_large` |
-| 151–200 guests, any roll | US$49.99 (set per storefront) | `left_unlimited` |
+| Up to 25 | free — nothing is bought | US$9.99 `left_roll` |
+| Up to 50 | US$9.99 `left_50` | US$19.99 `left_small` |
+| Up to 100 | US$19.99 `left_100` | US$29.99 `left_medium` |
+| Up to 150 | US$39.99 `left_150` | US$49.99 `left_large` |
+| Up to 200 | US$59.99 `left_200` | US$69.99 `left_unlimited` |
+| Unlimited (500 on the server) | US$89.99 `left_500` | US$99.99 `left_500_roll` |
 
-With a creator's code the same tier is bought as `left_small_c25`,
-`left_medium_c25`, `left_large_c25` or `left_unlimited_c25` (25% off, the price
-set in the stores). A plan change on a paid event buys `left_upgrade_10`,
-`_20`, `_30` or `_40` — the difference between the two list prices.
+The four ids of the first list (`left_small` … `left_unlimited`) are the
+combinations with unlimited photos on purpose: a released app buys them for
+"this group, any roll", which they still cover.
+
+With a creator's code a plan is bought as its product with `_c25` appended
+(25% off, the price set in the stores). A plan change on an event that has
+paid buys `left_upgrade_10` … `left_upgrade_90` — the difference between the
+two list prices, in steps of $10. The server's table is
+`public.product_level()` (migration `20261201000000_pricing_3.sql`).
 
 In **App Store Connect**, create them under In-App Purchases with type
 **Consumable**. In **Google Play Console**, create them under Products →

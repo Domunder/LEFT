@@ -59,14 +59,14 @@ export const LEFT_APP: CompareApp = {
   bestFor: 'Free events up to 25 guests and a real reveal at the end. Launching soon.',
   facts: {
     free: 'Up to 25 guests',
-    paid: '$9.99 (50 guests), $29.99 (100), $39.99 (150), $49.99 (200), once per event',
+    paid: '$9.99 (50 guests), $19.99 (100), $39.99 (150), $59.99 (200), $89.99 (unlimited), once per event',
     guestApp: 'No: app or browser',
-    roll: 'Host picks 5–36; unlimited on paid events',
+    roll: 'Host picks 5–36; unlimited +$9.99',
     reveal: 'Always at the end, everyone’s at once',
     look: '4 film looks, live in the viewfinder',
     video: 'No, photos only',
     extras: 'Missions (free photo dares)',
-    guests: '200',
+    guests: 'Unlimited ($89.99)',
     kept: '6 months after the reveal',
     platforms: 'iOS and Android (launching soon), web for guests',
   },
@@ -107,7 +107,7 @@ const POV: CompareApp = {
     description:
       'LEFT vs POV: free up to 25 guests vs 10, an always-hidden reveal vs live photos, film looks, missions and storage. Checked 19 November 2026.',
     lede: 'POV is flexible: live photos, branding, huge events. LEFT is built around the wait.',
-    pickThem: ['You want photos live during the event', 'More than 200 guests', 'A business event with branding'],
+    pickThem: ['You want photos live during the event', 'A business event with branding'],
     pickUs: ['Up to 25 guests, free (POV: 10)', 'Nobody sees a photo until the end', 'One film look and missions'],
     faq: [
       {
@@ -129,7 +129,7 @@ const ONCE: CompareApp = {
   bestFor: 'iPhone hosts who want to choose when photos appear, kept with no end date.',
   facts: {
     free: 'Up to 5 guests',
-    paid: 'Once per event, up to 200 guests; unlimited shots +$9.99',
+    paid: '$1.99 (10 guests) to $99.99 (unlimited), once per event; unlimited shots +$9.99',
     guestApp: 'No: web or App Clip',
     roll: 'Set by the host; unlimited extra',
     reveal: 'Host’s choice: instant or later',
@@ -155,12 +155,12 @@ const ONCE: CompareApp = {
     description:
       'LEFT vs Once: free up to 25 guests vs 5, the reveal, film looks, missions and storage. Checked 19 November 2026.',
     lede: 'Same idea, both paid once per event. They differ in what’s free and how the reveal works.',
-    pickThem: ['You want an instant or a delayed reveal', 'Photos kept with no end date', 'More than 200 guests'],
+    pickThem: ['You want an instant or a delayed reveal', 'Photos kept with no end date'],
     pickUs: ['Up to 25 guests, free (Once: 5)', 'One reveal at the end, for everyone', 'Four film looks and missions'],
     faq: [
       {
         q: 'Is LEFT or Once cheaper?',
-        a: 'Up to 25 guests, LEFT: it’s free, while Once is free up to 5 (as listed on 19 November 2026). Above that both charge once per event; LEFT’s price includes unlimited photos.',
+        a: 'Up to 25 guests, LEFT: it’s free, while Once is free up to 5 (as listed on 19 November 2026). Above that both charge once per event; both sell unlimited photos as a $9.99 add-on, and LEFT’s plans cost less at every size (as listed on 1 December 2026).',
       },
       {
         q: 'Do LEFT and Once record video?',
@@ -199,7 +199,7 @@ const LENSE: CompareApp = {
     description:
       'LEFT vs Lense: free up to 25 guests vs 7, photos only vs video, the reveal, film looks and storage. Checked 19 November 2026.',
     lede: 'Lense does everything, video included. LEFT does less on purpose: photos, one roll, one reveal.',
-    pickThem: ['Guests should film video too', 'More than 200 guests', 'Photos stored for a year'],
+    pickThem: ['Guests should film video too', 'Photos stored for a year'],
     pickUs: ['Up to 25 guests, free (Lense: 7)', 'Photos only, like a real disposable', 'One reveal at the end, every time'],
     faq: [
       {

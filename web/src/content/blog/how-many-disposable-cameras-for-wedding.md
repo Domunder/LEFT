@@ -93,6 +93,6 @@ In short: count the tables, add three, and ask the lab for its price before you 
 
 LEFT is a [digital disposable camera](/digital-disposable-camera/): guests join with a link or a QR code, without an account, and each gets a limited roll of 5, 10, 16, 24 or 36 photos. Nobody sees any photo until the event ends. Then the whole film is developed at once.
 
-For the comparison this article is about: 100 guests with a roll of 24 each is up to 2,400 frames, against 351 from 13 cameras. It is free up to 25 guests, and $9.99, $29.99, $39.99 or $49.99 once per event for up to 50, 100, 150 or 200 guests. There is nothing to collect or send to a lab. How it runs on the day is on the [wedding page](/wedding/).
+For the comparison this article is about: 100 guests with a roll of 24 each is up to 2,400 frames, against 351 from 13 cameras. It is free up to 25 guests, and $9.99, $19.99, $39.99 or $59.99 once per event for up to 50, 100, 150 or 200 guests. There is nothing to collect or send to a lab. How it runs on the day is on the [wedding page](/wedding/).
 
 What it is not is a camera in the hand. Real disposables give you film grain, an object on the table, something a seven-year-old or a grandparent without a smartphone can pick up, and negatives to keep. If that is what you want from them, buy the cameras and use the table above. If what you want is every guest's view of the night in one album the next morning, a roll per guest in LEFT does that.

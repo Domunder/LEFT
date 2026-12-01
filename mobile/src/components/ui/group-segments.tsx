@@ -19,9 +19,8 @@ import Animated, {
 
 import { Colors, GroupSegments as T, Motion, Radii, Springs } from '@/constants/theme';
 import { Typography } from '@/constants/typography';
-import { t } from '@/i18n';
 import { at } from '@/lib/pair';
-import { GROUP_PRESETS } from '@/lib/roll';
+import { GROUP_PRESETS, groupNumeral, groupWords } from '@/lib/roll';
 
 const TIMING = {
   duration: Motion.duration,
@@ -85,10 +84,10 @@ function Segment({
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={t('onboarding.groupUpTo', { count: preset })}
+      accessibilityLabel={groupWords(preset)}
       onPress={onPress}
       style={styles.segment}>
-      <Animated.Text style={[styles.label, label]}>{preset}</Animated.Text>
+      <Animated.Text style={[styles.label, label]}>{groupNumeral(preset)}</Animated.Text>
     </Pressable>
   );
 }

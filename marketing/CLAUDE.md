@@ -18,11 +18,12 @@ the facts below must change with it — the app's own `CLAUDE.md` at the root wi
   **developed** at once — the reveal.
 - **Missions** (free, optional): small photo challenges per guest, e.g. "A photo
   with someone you have never met".
-- **Price (from the day the 2026-11-30 pricing goes live — until then the old
+- **Price (from the day the 2026-12-01 pricing goes live — until then the old
   list applies: free up to 50, $9.99 / $14.99 / $19.99 / $24.99):** free up to
   25 guests on a limited roll. One-time per event, no subscription: US$9.99
-  (up to 50 guests), $29.99 (up to 100), $39.99 (up to 150), $49.99 (up to
-  200). Every paid event may use the unlimited roll.
+  (up to 50 guests), $19.99 (up to 100), $39.99 (up to 150), $59.99 (up to
+  200), $89.99 (unlimited guests). Unlimited photos per guest add $9.99 to
+  any event, the free one included.
 - **Photos only.** No video. Photos are kept 6 months after the reveal.
 - iOS and Android. Website: leftmoment.com.
 

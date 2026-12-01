@@ -54,6 +54,7 @@ import { handMissionsEvent } from '@/lib/missions';
 import { t } from '@/i18n';
 import { formatEndDate, formatEndTime, formatTimeUntil } from '@/lib/event-end';
 import { askForPushOnce, claimPushExplainer } from '@/lib/push';
+import { isUnlimitedGroup } from '@/lib/roll';
 
 type LoadState =
   | { kind: 'loading' }
@@ -347,7 +348,11 @@ export default function GroupScreen() {
                 `join_event()` refuses whoever comes after the last spot.
               */}
               <StatusPill
-                label={t('host.joinedBadge', { count, capacity })}
+                label={
+                  isUnlimitedGroup(capacity)
+                    ? t('host.joinedBadgeUnlimited', { count })
+                    : t('host.joinedBadge', { count, capacity })
+                }
                 dotColor={spotsLeft === 0 ? Colors.gold : Colors.green}
               />
             </View>

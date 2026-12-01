@@ -36,7 +36,7 @@ export type Guide = {
 };
 
 const JOIN = 'No. Guests open the link or scan the QR code, type a name and shoot, in the LEFT app or right in the browser. No account.';
-const PRICE = 'Free for up to 25 guests. Bigger events are $9.99 (50 guests), $29.99 (100), $39.99 (150) or $49.99 (200), paid once by the host. No subscription.';
+const PRICE = 'Free for up to 25 guests. Bigger events are $9.99 (50 guests), $19.99 (100), $39.99 (150), $59.99 (200) or $89.99 (unlimited guests), paid once by the host; unlimited photos add $9.99. No subscription.';
 
 export const GUIDES: Guide[] = [
   {

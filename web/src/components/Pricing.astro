@@ -5,15 +5,15 @@
  * people for your event?", one bar for the group with its price, the rolls,
  * and the top of the guests' camera, whose counter rolls to the chosen roll.
  *
- * The site shows four plans (`TIERS`). The unlimited roll comes with a paid
- * plan here; `left_small` ($9.99, unlimited for 50) stays unlisted on the
- * website, as decided 2026-11-16. Without JavaScript the first plan and 24
- * photos stand as drawn.
+ * The site shows six plans (`TIERS`, 2026-12-01); the last is "unlimited
+ * guests". The unlimited roll can be picked on any of them, the free one
+ * included, and adds `ROLL_ADD_ON` to the price. Without JavaScript the first
+ * plan and 24 photos stand as drawn.
  */
 import Phone from './Phone.astro';
 import StoreButtons from './StoreButtons.astro';
 import partyToast from '../assets/photos/party-toast.jpg';
-import { SITE, TIERS } from '../site';
+import { ROLL_ADD_ON, SITE, TIERS } from '../site';
 import { dict, fmt, langOf, usd } from '../i18n';
 
 const lang = langOf(Astro.url);
@@ -24,7 +24,15 @@ const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(fmt(d.mail
 const price = (n: number) => (n === 0 ? d.free : usd(lang, n));
 const ROLLS = [5, 10, 16, 24, 36, 0] as const; // 0 = unlimited
 const START_ROLL = 24;
-const tiers = TIERS.map((t, i) => ({ price: price(t.price), free: t.price === 0, note: d.notes[i] }));
+const tiers = TIERS.map((t, i) => ({
+  price: price(t.price),
+  // With the unlimited roll. The combination is a store product of its own,
+  // one price step up: $19.99 becomes $29.99, not $29.98.
+  withRoll: price(t.price === 0 ? ROLL_ADD_ON : Math.round((t.price + ROLL_ADD_ON + 0.01) * 100) / 100),
+  free: t.price === 0,
+  note: d.notes[i],
+}));
+const addOn = fmt(p.unlimitedPaid, { price: usd(lang, ROLL_ADD_ON) });
 const copy = {
   each: p.rollEach,
   unlimited: p.rollUnlimited,
@@ -50,7 +58,7 @@ const copy = {
             TIERS.map((t, i) => (
               <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-tier={i}>
                 <b>{price(t.price)}</b>
-                <span>{fmt(p.upTo, { n: t.guests })}</span>
+                <span>{t.unlimited ? p.unlimited : fmt(p.upTo, { n: t.guests })}</span>
               </button>
             ))
           }
@@ -66,7 +74,6 @@ const copy = {
                 role="radio"
                 aria-checked={r === START_ROLL ? 'true' : 'false'}
                 data-roll={r}
-                disabled={r === 0}
               >
                 {r === 0 ? '∞' : r}
               </button>
@@ -74,7 +81,7 @@ const copy = {
           }
         </div>
         <p class="each" data-each>{fmt(p.rollEach, { n: START_ROLL })}</p>
-        <p class="hint" data-hint>{p.unlimitedPaid}</p>
+        <p class="hint" data-hint>{addOn}</p>
 
         <div class="sum">
           <p class="total"><b data-price>{price(TIERS[0].price)}</b> <span data-once>{d.onceFree}</span></p>
@@ -97,14 +104,13 @@ const copy = {
 
 <script>
   for (const root of document.querySelectorAll<HTMLElement>('[data-pick]')) {
-    const tiers: { price: string; free: boolean; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
+    const tiers: { price: string; withRoll: string; free: boolean; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
     const copy: Record<string, string> = JSON.parse(root.dataset.copy ?? '{}');
     const segs = [...root.querySelectorAll<HTMLButtonElement>('[data-tier]')];
     const rolls = [...root.querySelectorAll<HTMLButtonElement>('[data-roll]')];
     const thumb = root.querySelector<HTMLElement>('.thumb')!;
     const note = root.querySelector<HTMLElement>('[data-note]')!;
     const each = root.querySelector<HTMLElement>('[data-each]')!;
-    const hint = root.querySelector<HTMLElement>('[data-hint]')!;
     const priceEl = root.querySelector<HTMLElement>('[data-price]')!;
     const once = root.querySelector<HTMLElement>('[data-once]')!;
     const counter = root.querySelector<HTMLElement>('[data-mock] .roll')!;
@@ -128,19 +134,17 @@ const copy = {
 
     const show = () => {
       const t = tiers[tier];
-      if (t.free && roll === 0) roll = 24;
+      const paid = !t.free || roll === 0;
       segs.forEach((b, i) => b.setAttribute('aria-checked', String(i === tier)));
       thumb.style.translate = `${tier * 100}% 0`;
       rolls.forEach((b) => {
         const r = Number(b.dataset.roll);
         b.setAttribute('aria-checked', String(r === roll));
-        b.disabled = r === 0 && t.free;
       });
-      hint.style.visibility = t.free ? '' : 'hidden';
       note.textContent = t.note;
       each.textContent = roll === 0 ? copy.unlimited : copy.each.replace('{n}', String(roll));
-      priceEl.textContent = t.price;
-      once.textContent = t.free ? copy.onceFree : `${copy.oncePaid} ${copy.noSub}`;
+      priceEl.textContent = roll === 0 ? t.withRoll : t.price;
+      once.textContent = paid ? `${copy.oncePaid} ${copy.noSub}` : copy.onceFree;
       setCounter(roll === 0 ? '∞' : String(roll));
     };
 

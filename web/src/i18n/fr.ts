@@ -98,7 +98,7 @@ export const fr: Dict = {
       },
       {
         q: 'Combien coûte LEFT ?',
-        a: 'Les événements jusqu’à 25 invités sont gratuits. Les groupes plus grands coûtent 9,99 $ (jusqu’à 50 invités), 29,99 $ (jusqu’à 100), 39,99 $ (jusqu’à 150) et 49,99 $ (jusqu’à 200). L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
+        a: 'Les événements jusqu’à 25 invités sont gratuits. Les groupes plus grands coûtent 9,99 $ (jusqu’à 50 invités), 19,99 $ (jusqu’à 100), 39,99 $ (jusqu’à 150), 59,99 $ (jusqu’à 200) et 89,99 $ (invités illimités). Les photos illimitées par invité ajoutent 9,99 $ à n’importe quel événement. L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
       },
       {
         q: 'Qui peut voir nos photos ?',
@@ -195,7 +195,8 @@ export const fr: Dict = {
       rollLabel: 'Photos par personne',
       rollEach: '{n} photos chacun',
       rollUnlimited: 'Photos illimitées pour chacun',
-      unlimitedPaid: 'La pellicule illimitée est incluse dans chaque formule payante.',
+      unlimitedPaid: 'Les photos illimitées ajoutent {price} à n’importe quel événement.',
+      unlimited: 'Illimité',
       noSub: 'Sans abonnement.',
       mockTitle: 'Fête d’été',
       phone: 'L’appareil photo de tes invités',
@@ -208,11 +209,11 @@ export const fr: Dict = {
     onceFree: 'Rien à payer, pour tout l’événement.',
     oncePaid: 'Une seule fois, pour tout l’événement.',
     writeTo: 'Écris à {email}',
-    scaleAria: 'Les cinq formules',
+    scaleAria: 'Les six formules',
     upTo: 'jusqu’à {n}',
     talk: 'Parlons-en',
     bigger: 'Plus grand que notre plus grande formule.',
-    notes: ['Petites fêtes et voyages', 'Fêtes et petits mariages', 'La plupart des mariages', 'Les grandes fêtes', 'Tout le village'],
+    notes: ['Petites fêtes et voyages', 'Fêtes et petits mariages', 'La plupart des mariages', 'Les grandes fêtes', 'Tout le village', 'Tous ceux que vous connaissez'],
     every: {
       eyebrow: 'Chaque événement',
       title: ['Gratuit, c’est', 'la version complète.'],
@@ -235,7 +236,7 @@ export const fr: Dict = {
     faq: [
       {
         q: 'Combien coûte LEFT ?',
-        a: 'Les événements jusqu’à 25 invités sont gratuits. Les groupes plus grands coûtent 9,99 $ (jusqu’à 50 invités), 29,99 $ (jusqu’à 100), 39,99 $ (jusqu’à 150) et 49,99 $ (jusqu’à 200). L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
+        a: 'Les événements jusqu’à 25 invités sont gratuits. Les groupes plus grands coûtent 9,99 $ (jusqu’à 50 invités), 19,99 $ (jusqu’à 100), 39,99 $ (jusqu’à 150), 59,99 $ (jusqu’à 200) et 89,99 $ (invités illimités). Les photos illimitées par invité ajoutent 9,99 $ à n’importe quel événement. L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
       },
       {
         q: 'Les invités paient-ils quelque chose ?',
@@ -248,7 +249,7 @@ export const fr: Dict = {
       { q: 'Y a-t-il un abonnement ?', a: 'Non. Tu paies une fois par événement, dans l’appli. Rien ne se renouvelle.' },
       {
         q: 'Et si nous sommes plus de 200 ?',
-        a: 'Écris-nous et nous configurerons ton événement. L’adresse se trouve sous les prix.',
+        a: 'Choisis la formule invités illimités. Elle est prévue pour des événements jusqu’à 500 personnes ; si vous êtes plus nombreux, écris-nous. L’adresse se trouve sous les prix.',
       },
     ],
   },
@@ -318,7 +319,7 @@ export const fr: Dict = {
       },
       {
         q: 'Combien d’invités peuvent participer à un mariage ?',
-        a: 'Jusqu’à 200. Les événements jusqu’à 25 invités sont gratuits ; les mariages plus grands paient une fois, selon la taille. Les formules sont sur la page des tarifs.',
+        a: 'Autant que vous voulez : les formules vont de 25 invités à illimité. Les événements jusqu’à 25 invités sont gratuits ; les mariages plus grands paient une fois, selon la taille. Les formules sont sur la page des tarifs.',
       },
       {
         q: 'Et si le lieu a un mauvais Wi-Fi ou pas de réseau ?',

@@ -98,7 +98,7 @@ export const de: Dict = {
       },
       {
         q: 'Was kostet LEFT?',
-        a: 'Events mit bis zu 25 Gästen sind kostenlos. Größere Gruppen kosten 9,99 $ (bis 50 Gäste), 29,99 $ (bis 100), 39,99 $ (bis 150) und 49,99 $ (bis 200). Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
+        a: 'Events mit bis zu 25 Gästen sind kostenlos. Größere Gruppen kosten 9,99 $ (bis 50 Gäste), 19,99 $ (bis 100), 39,99 $ (bis 150), 59,99 $ (bis 200) und 89,99 $ (unbegrenzt viele Gäste). Unbegrenzte Fotos pro Gast kosten bei jedem Event 9,99 $ dazu. Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
       },
       {
         q: 'Wer kann unsere Fotos sehen?',
@@ -195,7 +195,8 @@ export const de: Dict = {
       rollLabel: 'Fotos pro Person',
       rollEach: 'Je {n} Fotos',
       rollUnlimited: 'Unbegrenzt Fotos pro Person',
-      unlimitedPaid: 'Den unbegrenzten Film gibt es mit jedem bezahlten Plan.',
+      unlimitedPaid: 'Unbegrenzte Fotos kosten bei jedem Event {price} dazu.',
+      unlimited: 'Unbegrenzt',
       noSub: 'Kein Abo.',
       mockTitle: 'Sommerparty',
       phone: 'Die Kamera deiner Gäste',
@@ -208,11 +209,11 @@ export const de: Dict = {
     onceFree: 'Nichts zu zahlen, für das ganze Event.',
     oncePaid: 'Einmalig, für das ganze Event.',
     writeTo: 'Schreib an {email}',
-    scaleAria: 'Die fünf Pakete',
+    scaleAria: 'Die sechs Pakete',
     upTo: 'bis {n}',
     talk: 'Lass uns reden',
     bigger: 'Größer als unser größtes Paket.',
-    notes: ['Kleine Partys und Reisen', 'Partys und kleine Hochzeiten', 'Die meisten Hochzeiten', 'Große Feiern', 'Das ganze Dorf'],
+    notes: ['Kleine Partys und Reisen', 'Partys und kleine Hochzeiten', 'Die meisten Hochzeiten', 'Große Feiern', 'Das ganze Dorf', 'Alle, die ihr kennt'],
     every: {
       eyebrow: 'Jedes Event',
       title: ['Kostenlos ist', 'die volle Version.'],
@@ -235,7 +236,7 @@ export const de: Dict = {
     faq: [
       {
         q: 'Was kostet LEFT?',
-        a: 'Events mit bis zu 25 Gästen sind kostenlos. Größere Gruppen kosten 9,99 $ (bis 50 Gäste), 29,99 $ (bis 100), 39,99 $ (bis 150) und 49,99 $ (bis 200). Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
+        a: 'Events mit bis zu 25 Gästen sind kostenlos. Größere Gruppen kosten 9,99 $ (bis 50 Gäste), 19,99 $ (bis 100), 39,99 $ (bis 150), 59,99 $ (bis 200) und 89,99 $ (unbegrenzt viele Gäste). Unbegrenzte Fotos pro Gast kosten bei jedem Event 9,99 $ dazu. Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
       },
       {
         q: 'Zahlen Gäste etwas?',
@@ -248,7 +249,7 @@ export const de: Dict = {
       { q: 'Gibt es ein Abo?', a: 'Nein. Du zahlst einmal pro Event, in der App. Nichts verlängert sich.' },
       {
         q: 'Was, wenn wir mehr als 200 Leute sind?',
-        a: 'Schreib uns, und wir richten dein Event ein. Die Adresse steht unter den Preisen.',
+        a: 'Nimm das Paket für unbegrenzt viele Gäste. Es ist für Events mit bis zu 500 Leuten gedacht; wenn ihr mehr erwartet, schreib uns. Die Adresse steht unter den Preisen.',
       },
     ],
   },
@@ -318,7 +319,7 @@ export const de: Dict = {
       },
       {
         q: 'Wie viele Gäste können bei einer Hochzeit mitmachen?',
-        a: 'Bis zu 200. Events mit bis zu 25 Gästen sind kostenlos; größere Hochzeiten zahlen einmal, je nach Größe. Die Pakete stehen auf der Preisseite.',
+        a: 'So viele ihr wollt: Die Pakete reichen von 25 Gästen bis unbegrenzt. Events mit bis zu 25 Gästen sind kostenlos; größere Hochzeiten zahlen einmal, je nach Größe. Die Pakete stehen auf der Preisseite.',
       },
       {
         q: 'Was, wenn die Location schlechtes WLAN oder keinen Empfang hat?',

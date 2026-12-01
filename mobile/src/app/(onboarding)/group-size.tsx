@@ -6,10 +6,11 @@
  * shots each" is a unit anyone who has held a disposable camera understands.
  *
  * The two answers are independent — changing the group does not touch the roll —
- * and together they decide the price (lib/tiers.ts, 2026-11-30): free up to 25
- * guests on a finite roll, then one purchase sized by the group — $9.99 up to
- * 50 guests (or for the unlimited roll in a smaller group), $29.99 up to 100,
- * $39.99 up to 150, $49.99 up to 200.
+ * and together they decide the price (lib/tiers.ts, 2026-12-01): free up to 25
+ * guests, then the group's price — $9.99 up to 50, $19.99 up to 100, $39.99 up
+ * to 150, $59.99 up to 200, $89.99 for unlimited guests — and the unlimited
+ * roll adds $9.99 to any group. The group's price stands beside the group,
+ * "+$9.99" beside the unlimited roll, and the button carries the sum.
  * `tierFor()` mirrors that for the button; `create_event()` enforces it, so a
  * modified client gets a refusal rather than a free event.
  *
@@ -79,7 +80,14 @@ import { t } from '@/i18n';
 import { setEventReveal, setEventStart } from '@/lib/events';
 import { applyCover, choiceSource, DEFAULT_COVER } from '@/lib/event-cover';
 import { draftToCreateEventInput, useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
-import { DEFAULT_GROUP_SIZE, DEFAULT_ROLL_SIZE, rollWords, type RollSize } from '@/lib/roll';
+import {
+  DEFAULT_GROUP_SIZE,
+  DEFAULT_ROLL_SIZE,
+  groupPresetFor,
+  groupWords,
+  rollWords,
+  type RollSize,
+} from '@/lib/roll';
 import { messageFor } from '@/lib/auth-errors';
 import { changeEventPlan, PurchaseCancelledError, type PlanChangePhase } from '@/lib/purchases';
 import { requestCode } from '@/lib/code-request';
@@ -87,8 +95,8 @@ import {
   ctaLabel,
   discountedTier,
   loadPricing,
+  rollAddOnPrice,
   tierFor,
-  tierOfProduct,
   upgradeFor,
   usePricing,
   type CreatorCode,
@@ -148,7 +156,7 @@ export default function GroupSizeScreen() {
 
   // Preseeded like 02/03/04, so there is no empty state and the CTA is never
   // disabled. Returning to this screen restores the earlier choices.
-  const [groupSize, setGroupSize] = useState(draft.maxMembers ?? DEFAULT_GROUP_SIZE);
+  const [groupSize, setGroupSize] = useState(groupPresetFor(draft.maxMembers ?? DEFAULT_GROUP_SIZE));
 
   // `undefined` in the draft is "never asked"; null is a deliberate unlimited roll.
   const [rollSize, setRollSize] = useState<RollSize>(
@@ -186,6 +194,16 @@ export default function GroupSizeScreen() {
   const tier = listTier ? discountedTier(listTier, code, pricing) : null;
   const discounted = tier !== null && code !== null && code.discountPercent > 0;
 
+  /*
+    The price in two parts (2026-12-01): what the group costs beside the
+    group, and what the unlimited roll adds beside the roll. With a creator's
+    discount the two parts would not add up to the button, so the sum stands
+    beside the group and the roll says nothing.
+  */
+  const groupTier = tierFor(groupSize, DEFAULT_ROLL_SIZE, pricing);
+  const groupPrice = discounted ? tier.price : (groupTier?.price ?? null);
+  const showsAddOn = rollSize === null && !discounted;
+
   function openCode() {
     requestCode({ onDone: setCode });
     router.push('/code-sheet');
@@ -200,7 +218,7 @@ export default function GroupSizeScreen() {
   const [planPhase, setPlanPhase] = useState<PlanChangePhase | 'idle' | null>(null);
   const upgrade =
     edit && tier
-      ? upgradeFor(tierOfProduct(edit.unlockedProductId, pricing), tier, pricing)
+      ? upgradeFor(edit.unlocked, tier, pricing)
       : null;
 
   async function savePlan() {
@@ -355,19 +373,17 @@ export default function GroupSizeScreen() {
         horizontal={false}>
         <Animated.View entering={entering(ENTER_DELAY.group)} layout={LAYOUT}>
           <View style={styles.answerRow}>
-            <Text style={styles.answer}>{t('onboarding.groupUpTo', { count: groupSize })}</Text>
+            <Text style={styles.answer}>{groupWords(groupSize)}</Text>
             {/* Keyed, so a changed price fades in instead of swapping. */}
             <Animated.Text
-              key={tier?.price ?? 'free'}
+              key={groupPrice ?? 'free'}
               entering={FadeIn.duration(Motion.duration)}
-              style={[styles.priceTag, !tier && styles.priceFree]}>
+              style={[styles.priceTag, !groupPrice && styles.priceFree]}>
               {edit
                 ? upgrade
                   ? `+ ${upgrade.price}`
                   : ''
-                : tier
-                  ? tier.price
-                  : t('onboarding.priceFree')}
+                : (groupPrice ?? t('onboarding.priceFree'))}
             </Animated.Text>
           </View>
 
@@ -404,7 +420,9 @@ export default function GroupSizeScreen() {
           <RollChoices value={rollSize} onChange={selectRoll} style={styles.rollChoices} />
 
           <Body small color={Colors.textDim} style={styles.rollSummary}>
-            {rollWords(rollSize)}
+            {showsAddOn && !edit
+              ? t('onboarding.rollUnlimitedAddOn', { price: rollAddOnPrice(pricing) })
+              : rollWords(rollSize)}
           </Body>
           {/* Only when the event costs something. A free event says nothing here. */}
           {tier ? (

@@ -160,8 +160,8 @@ export async function getStorePrices(productIds: string[]): Promise<Record<strin
 }
 
 /**
- * The store product behind any id LEFT sells — the four tiers and the four
- * upgrades (`left_upgrade_10` / `_20` / `_30` / `_40`). `priceString` on the
+ * The store product behind any id LEFT sells — the eleven plan products and
+ * the nine upgrades (`left_upgrade_10` … `_90`), see lib/tiers.ts. `priceString` on the
  * result is the store's own localised price.
  */
 export async function getStoreProduct(productId: string) {

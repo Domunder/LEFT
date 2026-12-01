@@ -98,7 +98,7 @@ export const it: Dict = {
       },
       {
         q: 'Quanto costa LEFT?',
-        a: 'Gli eventi fino a 25 ospiti sono gratis. I gruppi più grandi costano 9,99 $ (fino a 50 ospiti), 29,99 $ (fino a 100), 39,99 $ (fino a 150) e 49,99 $ (fino a 200). Chi organizza paga una volta per evento. Gli ospiti non pagano mai e non c’è nessun abbonamento.',
+        a: 'Gli eventi fino a 25 ospiti sono gratis. I gruppi più grandi costano 9,99 $ (fino a 50 ospiti), 19,99 $ (fino a 100), 39,99 $ (fino a 150), 59,99 $ (fino a 200) e 89,99 $ (ospiti illimitati). Le foto illimitate per ospite aggiungono 9,99 $ a qualsiasi evento. Chi organizza paga una volta per evento. Gli ospiti non pagano mai e non c’è nessun abbonamento.',
       },
       {
         q: 'Chi può vedere le nostre foto?',
@@ -195,7 +195,8 @@ export const it: Dict = {
       rollLabel: 'Foto a persona',
       rollEach: '{n} foto a testa',
       rollUnlimited: 'Foto illimitate a testa',
-      unlimitedPaid: 'Il rullino illimitato è incluso in ogni piano a pagamento.',
+      unlimitedPaid: 'Le foto illimitate aggiungono {price} a qualsiasi evento.',
+      unlimited: 'Illimitati',
       noSub: 'Nessun abbonamento.',
       mockTitle: 'Festa d’estate',
       phone: 'La fotocamera dei tuoi ospiti',
@@ -208,11 +209,11 @@ export const it: Dict = {
     onceFree: 'Niente da pagare, per tutto l’evento.',
     oncePaid: 'Una volta sola, per tutto l’evento.',
     writeTo: 'Scrivi a {email}',
-    scaleAria: 'I cinque piani',
+    scaleAria: 'I sei piani',
     upTo: 'fino a {n}',
     talk: 'Parliamone',
     bigger: 'Più grande del nostro piano più grande.',
-    notes: ['Piccole feste e viaggi', 'Feste e piccoli matrimoni', 'La maggior parte dei matrimoni', 'Grandi festeggiamenti', 'Tutto il paese'],
+    notes: ['Piccole feste e viaggi', 'Feste e piccoli matrimoni', 'La maggior parte dei matrimoni', 'Grandi festeggiamenti', 'Tutto il paese', 'Tutti quelli che conosci'],
     every: {
       eyebrow: 'Ogni evento',
       title: ['Gratis è', 'la versione completa.'],
@@ -235,7 +236,7 @@ export const it: Dict = {
     faq: [
       {
         q: 'Quanto costa LEFT?',
-        a: 'Gli eventi fino a 25 ospiti sono gratis. I gruppi più grandi costano 9,99 $ (fino a 50 ospiti), 29,99 $ (fino a 100), 39,99 $ (fino a 150) e 49,99 $ (fino a 200). Chi organizza paga una volta per evento. Gli ospiti non pagano mai e non c’è nessun abbonamento.',
+        a: 'Gli eventi fino a 25 ospiti sono gratis. I gruppi più grandi costano 9,99 $ (fino a 50 ospiti), 19,99 $ (fino a 100), 39,99 $ (fino a 150), 59,99 $ (fino a 200) e 89,99 $ (ospiti illimitati). Le foto illimitate per ospite aggiungono 9,99 $ a qualsiasi evento. Chi organizza paga una volta per evento. Gli ospiti non pagano mai e non c’è nessun abbonamento.',
       },
       {
         q: 'Gli ospiti pagano qualcosa?',
@@ -248,7 +249,7 @@ export const it: Dict = {
       { q: 'C’è un abbonamento?', a: 'No. Paghi una volta per evento, nell’app. Non si rinnova nulla.' },
       {
         q: 'E se siamo più di 200 persone?',
-        a: 'Scrivici e configuriamo noi il tuo evento. L’indirizzo è sotto i prezzi.',
+        a: 'Scegli il piano con ospiti illimitati. È pensato per eventi fino a 500 persone; se ne aspettate di più, scrivici. L’indirizzo è sotto i prezzi.',
       },
     ],
   },
@@ -318,7 +319,7 @@ export const it: Dict = {
       },
       {
         q: 'Quanti invitati possono partecipare a un matrimonio?',
-        a: 'Fino a 200. Gli eventi fino a 25 ospiti sono gratis; i matrimoni più grandi pagano una volta, in base alle dimensioni. I piani sono nella pagina dei prezzi.',
+        a: 'Quanti ne volete: i piani vanno da 25 ospiti a illimitati. Gli eventi fino a 25 ospiti sono gratis; i matrimoni più grandi pagano una volta, in base alle dimensioni. I piani sono nella pagina dei prezzi.',
       },
       {
         q: 'E se la location ha un Wi-Fi scarso o non c’è campo?',

@@ -770,6 +770,44 @@ and upload queue that use it are described above.
   05.1 shows the price on the button only; under the choices a paid event says
   "No subscription." and a free one says nothing.
 
+- **Pricing, third version (2026-12-01, the user, after reading once.film's
+  list: about $10 under it per size, and its unlimited-shots add-on; branch
+  `feature/pricing`, replacing the second version below before that reached
+  production — NOT live: on staging since 2026-12-01, not on production;
+  store products not created):** free up to 25 guests; **$9.99 up to 50,
+  $19.99 up to 100, $39.99 up to 150, $59.99 up to 200, $89.99 "unlimited
+  guests"** (a group of 500, `max_event_members()`, drawn as ∞); **the
+  unlimited roll adds $9.99 to any group**, the free one included. Migration
+  `20261201000000_pricing_3.sql`, verified on staging with SQL as a host in a
+  rolled-back transaction (the local stack was not running).
+  - **Every combination is a store product**: `left_roll` (25 + ∞),
+    `left_50` / `left_small`, `left_100` / `left_medium`, `left_150` /
+    `left_large`, `left_200` / `left_unlimited`, `left_500` /
+    `left_500_roll`. The four old ids are the combinations *with* the
+    unlimited roll on purpose: a released app buys them for "this group, any
+    roll", and they still cover that — an old app can never pay for something
+    this server refuses.
+  - **Everything is levels of $10**: `plan_level()` = `group_level()` + 1
+    for the unlimited roll; `product_level()`; upgrades `left_upgrade_10` …
+    `_90`. The tier functions (`tier_product`, `plan_tier`, `tier_level`, …)
+    are dropped. `event_plan_quote()` also returns `unlocked_level`,
+    `required_level`, `paid`.
+  - **App:** `lib/tiers.ts` (`GroupTier` with two products, `tierFor()`
+    returns the plan's product, `upgradeFor()` takes `{ level, paid }`);
+    05.1 shows the group's price beside the group, "Unlimited photos each ·
+    +$9.99" under the rolls, and the sum on the button. Group presets are
+    10 · 25 · 50 · 100 · 150 · 200 · ∞ (5 is gone; `lib/roll.ts`). 10's badge
+    reads "3 joined" for an unlimited group.
+  - **Website:** six plans on the pricing picker, the unlimited roll
+    selectable on every one; FAQ, guides and comparisons in all five
+    languages; `ROLL_ADD_ON` in `site.ts`.
+  - **Release order changed:** create the products → `db:push:prod` (the new
+    server understands old and new ids) → release the app → reprice the four
+    old products and deploy the website. The released app against the new
+    server still offers 26–50 guests as free (refused, no money taken).
+  - **Not seen on a device; no purchase ran.** 10's bubbles with hundreds of
+    members are untried. The second version's details below are history.
+
 - **Pricing, second version (2026-11-30, the user; branch `feature/pricing`,
   replacing the bullet above — NOT live: migration on staging since
   2026-11-30, not on production; store prices unchanged, website and

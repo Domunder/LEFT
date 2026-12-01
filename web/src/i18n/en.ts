@@ -176,7 +176,8 @@ export const en = {
       rollLabel: 'Shots per person',
       rollEach: '{n} photos each',
       rollUnlimited: 'Unlimited photos each',
-      unlimitedPaid: 'The unlimited roll comes with every paid plan.',
+      unlimitedPaid: 'Unlimited photos add {price} to any event.',
+      unlimited: 'Unlimited',
       noSub: 'No subscription.',
       mockTitle: 'Summer party',
       phone: 'The camera your guests get',
@@ -189,7 +190,7 @@ export const en = {
     onceFree: 'Nothing to pay, for the whole event.',
     oncePaid: 'Once, for the whole event.',
     writeTo: 'Write to {email}',
-    scaleAria: 'The five plans',
+    scaleAria: 'The six plans',
     upTo: 'up to {n}',
     talk: 'Let’s talk',
     bigger: 'Bigger than our largest plan.',
@@ -281,7 +282,7 @@ export const en = {
       },
       {
         q: 'How many guests can join a wedding?',
-        a: 'Up to 200. Events with up to 25 guests are free; bigger weddings pay once, depending on the size. See the pricing page for the plans.',
+        a: 'As many as you like: plans go from 25 guests to unlimited. Events with up to 25 guests are free; bigger weddings pay once, depending on the size. See the pricing page for the plans.',
       },
       {
         q: 'What if the venue has bad Wi-Fi or no signal?',

@@ -98,7 +98,7 @@ export const es: Dict = {
       },
       {
         q: '¿Cuánto cuesta LEFT?',
-        a: 'Los eventos de hasta 25 invitados son gratis. Los grupos más grandes cuestan 9,99 $ (hasta 50 invitados), 29,99 $ (hasta 100), 39,99 $ (hasta 150) y 49,99 $ (hasta 200). El anfitrión paga una vez por evento. Los invitados nunca pagan y no hay suscripción.',
+        a: 'Los eventos de hasta 25 invitados son gratis. Los grupos más grandes cuestan 9,99 $ (hasta 50 invitados), 19,99 $ (hasta 100), 39,99 $ (hasta 150), 59,99 $ (hasta 200) y 89,99 $ (invitados ilimitados). Las fotos ilimitadas por invitado suman 9,99 $ a cualquier evento. El anfitrión paga una vez por evento. Los invitados nunca pagan y no hay suscripción.',
       },
       {
         q: '¿Quién puede ver nuestras fotos?',
@@ -195,7 +195,8 @@ export const es: Dict = {
       rollLabel: 'Fotos por persona',
       rollEach: '{n} fotos cada uno',
       rollUnlimited: 'Fotos ilimitadas para cada uno',
-      unlimitedPaid: 'El carrete ilimitado viene con cualquier plan de pago.',
+      unlimitedPaid: 'Las fotos ilimitadas suman {price} a cualquier evento.',
+      unlimited: 'Ilimitados',
       noSub: 'Sin suscripción.',
       mockTitle: 'Fiesta de verano',
       phone: 'La cámara de tus invitados',
@@ -208,11 +209,11 @@ export const es: Dict = {
     onceFree: 'Nada que pagar, para todo el evento.',
     oncePaid: 'Una sola vez, para todo el evento.',
     writeTo: 'Escribe a {email}',
-    scaleAria: 'Los cinco planes',
+    scaleAria: 'Los seis planes',
     upTo: 'hasta {n}',
     talk: 'Hablemos',
     bigger: 'Más grande que nuestro plan más grande.',
-    notes: ['Fiestas pequeñas y viajes', 'Fiestas y bodas pequeñas', 'La mayoría de las bodas', 'Grandes celebraciones', 'Todo el pueblo'],
+    notes: ['Fiestas pequeñas y viajes', 'Fiestas y bodas pequeñas', 'La mayoría de las bodas', 'Grandes celebraciones', 'Todo el pueblo', 'Todos tus conocidos'],
     every: {
       eyebrow: 'Cada evento',
       title: ['Gratis es', 'la versión completa.'],
@@ -235,7 +236,7 @@ export const es: Dict = {
     faq: [
       {
         q: '¿Cuánto cuesta LEFT?',
-        a: 'Los eventos de hasta 25 invitados son gratis. Los grupos más grandes cuestan 9,99 $ (hasta 50 invitados), 29,99 $ (hasta 100), 39,99 $ (hasta 150) y 49,99 $ (hasta 200). El anfitrión paga una vez por evento. Los invitados nunca pagan y no hay suscripción.',
+        a: 'Los eventos de hasta 25 invitados son gratis. Los grupos más grandes cuestan 9,99 $ (hasta 50 invitados), 19,99 $ (hasta 100), 39,99 $ (hasta 150), 59,99 $ (hasta 200) y 89,99 $ (invitados ilimitados). Las fotos ilimitadas por invitado suman 9,99 $ a cualquier evento. El anfitrión paga una vez por evento. Los invitados nunca pagan y no hay suscripción.',
       },
       {
         q: '¿Los invitados pagan algo?',
@@ -248,7 +249,7 @@ export const es: Dict = {
       { q: '¿Hay suscripción?', a: 'No. Pagas una vez por evento, en la app. Nada se renueva.' },
       {
         q: '¿Y si somos más de 200 personas?',
-        a: 'Escríbenos y configuramos tu evento. La dirección está debajo de los precios.',
+        a: 'Elige el plan de invitados ilimitados. Está pensado para eventos de hasta 500 personas; si esperáis más, escríbenos. La dirección está debajo de los precios.',
       },
     ],
   },
@@ -318,7 +319,7 @@ export const es: Dict = {
       },
       {
         q: '¿Cuántos invitados pueden unirse a una boda?',
-        a: 'Hasta 200. Los eventos de hasta 25 invitados son gratis; las bodas más grandes pagan una vez, según el tamaño. Los planes están en la página de precios.',
+        a: 'Los que queráis: los planes van de 25 invitados a ilimitados. Los eventos de hasta 25 invitados son gratis; las bodas más grandes pagan una vez, según el tamaño. Los planes están en la página de precios.',
       },
       {
         q: '¿Y si el sitio tiene mal wifi o no hay cobertura?',

@@ -1,31 +1,38 @@
 /**
  * What an event costs, and what the store calls it.
  *
- * Decided 2026-11-30 (replacing 2026-11-15's "free up to 50, $9.99–$24.99"):
+ * Decided 2026-12-01 (the third list; the second never reached production):
+ * the group has a price, and the unlimited roll is an add-on of $9.99 on any
+ * group.
  *
- *   up to 25 guests, a finite roll   free
- *   up to 50 guests, any roll        $9.99   left_small
- *   up to 100 guests, any roll       $29.99  left_medium
- *   up to 150 guests, any roll       $39.99  left_large
- *   up to 200 guests, any roll       $49.99  left_unlimited
+ *   guests        finite roll            with the unlimited roll
+ *   up to 25      free                   $9.99   left_roll
+ *   up to 50      $9.99   left_50        $19.99  left_small
+ *   up to 100     $19.99  left_100       $29.99  left_medium
+ *   up to 150     $39.99  left_150       $49.99  left_large
+ *   up to 200     $59.99  left_200       $69.99  left_unlimited
+ *   "unlimited"   $89.99  left_500       $99.99  left_500_roll
  *
- * The unlimited roll needs a purchase in any group, so a group of up to 25 on
- * the unlimited roll buys `left_small`.
+ * "Unlimited guests" is a group of 500 (`max_event_members()`), a fair-use
+ * ceiling. A store cannot sell a tier plus an add-on in one sheet, so every
+ * combination is a product of its own; the four ids of the first list are the
+ * combinations with the unlimited roll, which is what a released app buys them
+ * for.
  *
- * A display mirror: `create_event()` decides whether an event needs a purchase
- * (`free_max_members()`, and `roll_size is null`), and
- * `public.unlock_max_members()` is the authority on the product ids and the
- * group each one covers. A modified client that skipped the purchase, or bought
- * a smaller tier than its group needs, is refused by the RPC.
+ * Everything is counted in **levels of $10 of list price**: a plan needs its
+ * group's level plus one for the unlimited roll, and an upgrade
+ * (`left_upgrade_10` … `_90`) is the difference between two levels.
  *
- * **The mirror follows the server and the store** (2026-11-30): the version
- * before this one had the free limit and the prices built in, so it showed
- * "$14.99" on a button that charged $29.99 and offered a 40-guest event as
- * free the day the prices changed. `loadPricing()` reads the price list's
- * shape from `pricing()` and the amounts from the store; what is written
- * below is only what shows until both have answered, or when they cannot.
- * Screens read it through `usePricing()` and hand it to the functions here,
- * so they redraw when it arrives.
+ * A display mirror: `create_event()` and `set_event_plan()` decide what needs
+ * a purchase (`public.plan_level()`), and `public.product_level()` what a
+ * product is worth. A modified client that skipped the purchase, or bought a
+ * cheaper product than its plan needs, is refused by the server.
+ *
+ * **The mirror follows the server and the store**: `loadPricing()` reads the
+ * price list's shape from `pricing()` and the amounts from the store; what is
+ * written below is only what shows until both have answered, or when they
+ * cannot. Screens read it through `usePricing()` and hand it to the functions
+ * here, so they redraw when it arrives.
  */
 
 import { useSyncExternalStore } from 'react';
@@ -35,12 +42,27 @@ import { t } from '@/i18n';
 import type { RollSize } from './roll';
 import { getSupabase, isSupabaseConfigured } from './supabase';
 
+/** A paid group size and its two products. */
+export type GroupTier = {
+  /** The largest group it covers. */
+  maxMembers: number;
+  /** The group's list price in units of $10. Mirrors `public.group_level()`. */
+  level: number;
+  /** The consumable for this group on a finite roll. Same id in both stores. */
+  productId: string;
+  /** The consumable for this group with the unlimited roll. */
+  rollProductId: string;
+};
+
+/**
+ * What one plan (a group and a roll) is sold as. Named "tier" from when a
+ * plan was only a group size; callers buy `productId` and show `price`.
+ */
 export type EventTier = {
-  /** The App Store / Play consumable. Same id in both stores. */
   productId: string;
   /** The largest group it covers. Mirrors `public.unlock_max_members()`. */
   maxMembers: number;
-  /** List price in units of $10, for upgrades. Mirrors `public.tier_level()`. */
+  /** List price in units of $10. Mirrors `public.product_level()`. */
   level: number;
   /** Display price: the store's own once known. Never charged from here. */
   price: string;
@@ -49,8 +71,10 @@ export type EventTier = {
 export type Pricing = {
   /** The largest group that costs nothing. Mirrors `public.free_max_members()`. */
   freeMaxMembers: number;
-  /** Everything for sale, smallest first. */
-  tiers: readonly EventTier[];
+  /** The paid groups, smallest first. The last one is "unlimited guests". */
+  tiers: readonly GroupTier[];
+  /** The unlimited roll: its product in a free group, and what it adds anywhere. */
+  roll: { productId: string; level: number };
   /** The discounts a creator's code can carry, in percent. */
   discounts: readonly number[];
   /** The store's localised prices by product id, for what it has answered. */
@@ -65,8 +89,8 @@ export type CreatorCode = {
 };
 
 /**
- * Until the server and the store have answered. Each tier is a *consumable*:
- * one purchase pays for one event.
+ * Until the server and the store have answered. Each product is a
+ * *consumable*: one purchase pays for one event.
  *
  * Do not rename an id once it has shipped — receipts bought under it would be
  * stranded.
@@ -74,11 +98,13 @@ export type CreatorCode = {
 const FALLBACK: Pricing = {
   freeMaxMembers: 25,
   tiers: [
-    { productId: 'left_small', maxMembers: 50, level: 1, price: '$9.99' },
-    { productId: 'left_medium', maxMembers: 100, level: 3, price: '$29.99' },
-    { productId: 'left_large', maxMembers: 150, level: 4, price: '$39.99' },
-    { productId: 'left_unlimited', maxMembers: 200, level: 5, price: '$49.99' },
+    { maxMembers: 50, level: 1, productId: 'left_50', rollProductId: 'left_small' },
+    { maxMembers: 100, level: 2, productId: 'left_100', rollProductId: 'left_medium' },
+    { maxMembers: 150, level: 4, productId: 'left_150', rollProductId: 'left_large' },
+    { maxMembers: 200, level: 6, productId: 'left_200', rollProductId: 'left_unlimited' },
+    { maxMembers: 500, level: 9, productId: 'left_500', rollProductId: 'left_500_roll' },
   ],
+  roll: { productId: 'left_roll', level: 1 },
   discounts: [25],
   storePrices: {},
 };
@@ -118,35 +144,62 @@ function discountProductId(productId: string, percent: number): string {
   return `${productId}_c${percent}`;
 }
 
-/** What shows for an upgrade the store has not priced: "$19.99" for two levels. */
-function upgradeFallbackPrice(levels: number): string {
+/** What shows for anything the store has not priced: "$19.99" for two levels. */
+function levelPrice(levels: number): string {
   return `$${10 * levels - 1}.99`;
 }
 
-type PricingRow = { product?: unknown; max_members?: unknown; level?: unknown };
+type PricingRow = {
+  max_members?: unknown;
+  level?: unknown;
+  product?: unknown;
+  roll_product?: unknown;
+};
 
-/** `pricing()`'s answer as tiers, or null when it is not the shape expected. */
-function parseTiers(value: unknown, prices: Pricing['storePrices']): EventTier[] | null {
+/** `pricing()`'s tiers, or null when they are not the shape expected. */
+function parseTiers(value: unknown): GroupTier[] | null {
   if (!Array.isArray(value) || value.length === 0) return null;
 
-  const tiers: EventTier[] = [];
+  const tiers: GroupTier[] = [];
   for (const row of value as PricingRow[]) {
     if (
-      typeof row?.product !== 'string' ||
-      typeof row.max_members !== 'number' ||
-      typeof row.level !== 'number'
+      typeof row?.max_members !== 'number' ||
+      typeof row.level !== 'number' ||
+      typeof row.product !== 'string' ||
+      typeof row.roll_product !== 'string'
     ) {
       return null;
     }
-    const known = FALLBACK.tiers.find((tier) => tier.productId === row.product);
     tiers.push({
-      productId: row.product,
       maxMembers: row.max_members,
       level: row.level,
-      price: prices[row.product] ?? known?.price ?? '',
+      productId: row.product,
+      rollProductId: row.roll_product,
     });
   }
   return tiers.sort((a, b) => a.maxMembers - b.maxMembers);
+}
+
+/** `pricing()`'s roll, or null when it is not the shape expected. */
+function parseRoll(value: unknown): Pricing['roll'] | null {
+  const row = value as { product?: unknown; level?: unknown } | null;
+  if (typeof row?.product !== 'string' || typeof row.level !== 'number') return null;
+  return { productId: row.product, level: row.level };
+}
+
+/** Every plan the list sells, as products with their level. */
+function allProducts(pricing: Pricing): { productId: string; maxMembers: number; level: number }[] {
+  return [
+    { productId: pricing.roll.productId, maxMembers: pricing.freeMaxMembers, level: pricing.roll.level },
+    ...pricing.tiers.flatMap((tier) => [
+      { productId: tier.productId, maxMembers: tier.maxMembers, level: tier.level },
+      {
+        productId: tier.rollProductId,
+        maxMembers: tier.maxMembers,
+        level: tier.level + pricing.roll.level,
+      },
+    ]),
+  ];
 }
 
 let loading: Promise<void> | null = null;
@@ -173,16 +226,20 @@ export function loadPricing(): Promise<void> {
         const answer = data as {
           free_max_members?: unknown;
           tiers?: unknown;
+          roll?: unknown;
           discounts?: unknown;
         } | null;
 
         if (!error && answer && typeof answer.free_max_members === 'number') {
-          const tiers = parseTiers(answer.tiers, next.storePrices);
+          // An answer in an older shape (no roll products) is not this list:
+          // what is built in stays.
+          const tiers = parseTiers(answer.tiers);
+          const roll = parseRoll(answer.roll);
           const discounts = Array.isArray(answer.discounts)
             ? answer.discounts.filter((d): d is number => typeof d === 'number')
             : next.discounts;
-          if (tiers) {
-            next = { ...next, freeMaxMembers: answer.free_max_members, tiers, discounts };
+          if (tiers && roll) {
+            next = { ...next, freeMaxMembers: answer.free_max_members, tiers, roll, discounts };
           }
         }
       }
@@ -192,15 +249,13 @@ export function loadPricing(): Promise<void> {
         two of them. Required lazily — lib/purchases.ts imports lib/events.ts,
         and nothing here should pull the store SDK in at import time.
       */
-      const ids = new Set(next.tiers.map((tier) => tier.productId));
-      for (const tier of next.tiers) {
-        for (const percent of next.discounts) ids.add(discountProductId(tier.productId, percent));
+      const products = allProducts(next);
+      const ids = new Set(products.map((product) => product.productId));
+      for (const product of products) {
+        for (const percent of next.discounts) ids.add(discountProductId(product.productId, percent));
       }
-      for (const from of next.tiers) {
-        for (const to of next.tiers) {
-          if (to.level > from.level) ids.add(upgradeProductId(to.level - from.level));
-        }
-      }
+      const top = Math.max(...products.map((product) => product.level));
+      for (let levels = 1; levels < top; levels++) ids.add(upgradeProductId(levels));
 
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { getStorePrices } = require('./purchases') as typeof import('./purchases');
@@ -208,14 +263,7 @@ export function loadPricing(): Promise<void> {
 
       if (storePrices && Object.keys(storePrices).length > 0) {
         const merged = { ...next.storePrices, ...storePrices };
-        next = {
-          ...next,
-          storePrices: merged,
-          tiers: next.tiers.map((tier) => ({
-            ...tier,
-            price: merged[tier.productId] ?? tier.price,
-          })),
-        };
+        next = { ...next, storePrices: merged };
       }
 
       if (next !== current) publish(next);
@@ -229,21 +277,51 @@ export function loadPricing(): Promise<void> {
   return loading;
 }
 
+/** The paid group a size falls into, or null while the group is free. */
+export function groupTierFor(maxMembers: number, pricing: Pricing = current): GroupTier | null {
+  if (maxMembers <= pricing.freeMaxMembers) return null;
+  const { tiers } = pricing;
+  return tiers.find((tier) => tier.maxMembers >= maxMembers) ?? tiers[tiers.length - 1];
+}
+
+/** A product as something to buy, at the store's price or the list's. */
+function sold(
+  product: { productId: string; maxMembers: number; level: number },
+  pricing: Pricing
+): EventTier {
+  return { ...product, price: pricing.storePrices[product.productId] ?? levelPrice(product.level) };
+}
+
 /**
  * The purchase this event needs, or null when it is free.
  *
- * The smallest tier that covers the group — which is why a small group on the
- * unlimited roll pays the smallest tier, and a large one pays the same
- * whatever its roll.
+ * The group's product, or its product with the unlimited roll — and in a free
+ * group the unlimited roll alone.
  */
 export function tierFor(
   maxMembers: number,
   rollSize: RollSize,
   pricing: Pricing = current
 ): EventTier | null {
-  if (rollSize !== null && maxMembers <= pricing.freeMaxMembers) return null;
-  const { tiers } = pricing;
-  return tiers.find((tier) => tier.maxMembers >= maxMembers) ?? tiers[tiers.length - 1];
+  const group = groupTierFor(maxMembers, pricing);
+  const { roll } = pricing;
+
+  if (!group) {
+    if (rollSize !== null) return null;
+    return sold({ productId: roll.productId, maxMembers: pricing.freeMaxMembers, level: roll.level }, pricing);
+  }
+
+  return rollSize === null
+    ? sold(
+        { productId: group.rollProductId, maxMembers: group.maxMembers, level: group.level + roll.level },
+        pricing
+      )
+    : sold({ productId: group.productId, maxMembers: group.maxMembers, level: group.level }, pricing);
+}
+
+/** What the unlimited roll adds to a group's price, for the line under the rolls. */
+export function rollAddOnPrice(pricing: Pricing = current): string {
+  return pricing.storePrices[pricing.roll.productId] ?? levelPrice(pricing.roll.level);
 }
 
 /**
@@ -298,12 +376,13 @@ export async function checkCreatorCode(code: string): Promise<CreatorCode | null
   };
 }
 
-/** The tier a product id names, or null — for ids the server hands back (`event_plan_quote()`). */
+/** The plan a product id names, or null — for ids the server hands back (`event_plan_quote()`). */
 export function tierOfProduct(
   productId: string | null | undefined,
   pricing: Pricing = current
 ): EventTier | null {
-  return pricing.tiers.find((tier) => tier.productId === productId) ?? null;
+  const product = allProducts(pricing).find((p) => p.productId === productId);
+  return product ? sold(product, pricing) : null;
 }
 
 /** Something the store sells for an event that already exists. */
@@ -313,28 +392,35 @@ export type PlanPurchase = {
   price: string;
 };
 
+/** What an event may use today, as `event_plan_quote()` answers. */
+export type Unlocked = {
+  /** In units of $10 of list price; 0 is the free plan. */
+  level: number;
+  /** Whether the event ever bought an unlock. One that did buys upgrades. */
+  paid: boolean;
+};
+
 /**
- * What a host buys to take an event from the tier it has unlocked to the tier
- * a new plan needs — null when the plan is already covered.
+ * What a host buys to take an event from what it has unlocked to what a new
+ * plan needs — null when the plan is already covered.
  *
- * Mirrors `public.upgrade_product()`: a free event (`currentTier` null) buys
- * the needed tier's own product; a paid one buys the difference between the
- * two list prices, `left_upgrade_10` / `_20` / `_30` / `_40`. A display mirror
- * like everything here — `set_event_plan()` decides, and `getPlanQuote()`
- * asks the server which product it will accept.
+ * Mirrors `event_plan_quote()`: an event that never paid buys the plan's own
+ * product; one that did buys the difference between the two list prices,
+ * `left_upgrade_10` … `_90`. A display mirror like everything here —
+ * `set_event_plan()` decides, and `getPlanQuote()` asks the server which
+ * product it will accept.
  */
 export function upgradeFor(
-  currentTier: EventTier | null,
-  neededTier: EventTier,
+  unlocked: Unlocked | null,
+  needed: EventTier,
   pricing: Pricing = current
 ): PlanPurchase | null {
-  if (!currentTier) return { productId: neededTier.productId, price: neededTier.price };
-
-  const levels = neededTier.level - currentTier.level;
+  const levels = needed.level - (unlocked?.level ?? 0);
   if (levels <= 0) return null;
+  if (!unlocked?.paid) return { productId: needed.productId, price: needed.price };
 
   const productId = upgradeProductId(levels);
-  return { productId, price: pricing.storePrices[productId] ?? upgradeFallbackPrice(levels) };
+  return { productId, price: pricing.storePrices[productId] ?? levelPrice(levels) };
 }
 
 /** The display price of anything the store sells here, or null for an unknown id. */

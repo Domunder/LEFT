@@ -61,7 +61,7 @@ import { listMembers, photoAccessOf, setEventPhotoAccess } from '@/lib/events';
 import { haptic } from '@/lib/haptics';
 import { useOnboarding } from '@/lib/onboarding-draft';
 import { useConfirmDelete } from '@/hooks/use-moment-actions';
-import { rollNumeral } from '@/lib/roll';
+import { isUnlimitedGroup, rollNumeral } from '@/lib/roll';
 
 const REVEAL_KEYS: Record<RevealMode, TKey> = {
   end: 'onboarding.revealEnd',
@@ -77,7 +77,7 @@ export default function EventSettingsScreen() {
   const insets = useSafeAreaInsets();
   const [event, setEvent] = useState<Event | null>(null);
   const [name, setName] = useState('');
-  const [unlocked, setUnlocked] = useState<string | null>(null);
+  const [unlocked, setUnlocked] = useState({ level: 0, paid: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +108,7 @@ export default function EventSettingsScreen() {
           // What the event has paid for, for the price on 05.1's button.
           getPlanQuote(found.id, { maxMembers: found.max_members, rollSize: found.roll_size })
             .then((quote) => {
-              if (!cancelled) setUnlocked(quote.unlockedProductId);
+              if (!cancelled) setUnlocked({ level: quote.unlockedLevel, paid: quote.paid });
             })
             .catch(() => undefined);
         })
@@ -242,10 +242,14 @@ export default function EventSettingsScreen() {
             <Row
               icon="users"
               label={t('host.settingsPlan')}
-              value={t('host.settingsPlanValue', {
-                count: event.max_members,
-                roll: rollNumeral(event.roll_size),
-              })}
+              value={
+                isUnlimitedGroup(event.max_members)
+                  ? t('host.settingsPlanValueUnlimited', { roll: rollNumeral(event.roll_size) })
+                  : t('host.settingsPlanValue', {
+                      count: event.max_members,
+                      roll: rollNumeral(event.roll_size),
+                    })
+              }
               disabled={over}
               onPress={() => edit('/(onboarding)/group-size')}
             />

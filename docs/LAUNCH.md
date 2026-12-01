@@ -157,37 +157,55 @@ nur Schlüssel:
 
 Details und Fallstricke: `mobile/docs/payments.md`.
 
-1. ☐ In **beiden** Stores vier **Consumables** mit identischen IDs:
+1. ☐ In **beiden** Stores **Consumables** mit identischen IDs. Preisliste
+   vom 1.12.2026 (ersetzt die vom 30.11., die nie live war): die Gruppe hat
+   einen Preis, unbegrenzte Fotos kosten bei jeder Gruppe 9.99 $ dazu. Ein
+   Store kann „Paket plus Zusatz" nicht in einem Kauf verkaufen, darum ist
+   jede Kombination ein eigenes Produkt.
 
-   | Produkt-ID | Preis | deckt |
-   |---|---|---|
-   | `left_small` | US$ 9.99 | bis 50 Gäste |
-   | `left_medium` | US$ 29.99 | bis 100 Gäste |
-   | `left_large` | US$ 39.99 | bis 150 Gäste |
-   | `left_unlimited` | US$ 49.99 | bis 200 Gäste |
+   **a) Die elf Pakete** (ohne sie kann niemand ein bezahltes Event anlegen):
 
-   Preise seit dem 30.11.2026 (vorher 9.99 / 14.99 / 19.99 / 24.99; gratis
-   neu bis 25 statt 50 Gäste). **Erst am Tag umstellen, an dem die neue
-   App-Version live ist** — zusammen mit `npm run db:push:prod` und der Website.
+   | Produkt-ID | Preis | deckt | Status |
+   |---|---|---|---|
+   | `left_roll` | US$ 9.99 | bis 25 Gäste + unbegrenzte Fotos | neu |
+   | `left_50` | US$ 9.99 | bis 50 Gäste | neu |
+   | `left_small` | US$ 19.99 | bis 50 Gäste + unbegrenzte Fotos | gibt es, Preis ändern (war 9.99) |
+   | `left_100` | US$ 19.99 | bis 100 Gäste | neu |
+   | `left_medium` | US$ 29.99 | bis 100 Gäste + unbegrenzte Fotos | gibt es, Preis ändern (war 14.99) |
+   | `left_150` | US$ 39.99 | bis 150 Gäste | neu |
+   | `left_large` | US$ 49.99 | bis 150 Gäste + unbegrenzte Fotos | gibt es, Preis ändern (war 19.99) |
+   | `left_200` | US$ 59.99 | bis 200 Gäste | neu |
+   | `left_unlimited` | US$ 69.99 | bis 200 Gäste + unbegrenzte Fotos | gibt es, Preis ändern (war 24.99) |
+   | `left_500` | US$ 89.99 | unbegrenzt viele Gäste (technisch 500) | neu |
+   | `left_500_roll` | US$ 99.99 | unbegrenzt viele Gäste + unbegrenzte Fotos | neu |
 
-   Dazu acht weitere Consumables, gleiche IDs in beiden Stores:
+   Die vier alten IDs sind absichtlich die Kombinationen mit unbegrenzten
+   Fotos: die veröffentlichte App kauft sie für „diese Gruppe, beliebiger
+   Film", und genau das decken sie weiterhin. **Die Preise der vier alten
+   Produkte erst am Tag ändern, an dem die neue App-Version live ist.**
 
-   | Produkt-ID | Preis | wofür |
-   |---|---|---|
-   | `left_upgrade_10` | US$ 9.99 | Upgrade um eine Preisstufe von 10 $ |
-   | `left_upgrade_20` | US$ 19.99 | Upgrade um 20 $ |
-   | `left_upgrade_30` | US$ 29.99 | Upgrade um 30 $ |
-   | `left_upgrade_40` | US$ 39.99 | Upgrade um 40 $ |
-   | `left_small_c25` | ca. US$ 7.49 | bis 50 Gäste, mit Creator-Code (25 % Rabatt) |
-   | `left_medium_c25` | ca. US$ 22.49 | bis 100 Gäste, mit Creator-Code |
-   | `left_large_c25` | ca. US$ 29.99 | bis 150 Gäste, mit Creator-Code |
-   | `left_unlimited_c25` | ca. US$ 37.49 | bis 200 Gäste, mit Creator-Code |
+   **b) Neun Upgrades** (nur für „Gruppe und Film" nachträglich in den
+   Event-Einstellungen vergrössern): `left_upgrade_10`, `_20`, `_30`, `_40`,
+   `_50`, `_60`, `_70`, `_80`, `_90` — Preis jeweils die Zahl minus einen
+   Cent (US$ 9.99, 19.99 … 89.99).
 
-   Die alten `left_upgrade_5` und `left_upgrade_15` werden nicht mehr gebraucht.
+   **c) Elf Rabatt-Produkte für Creator-Codes** (nur nötig, sobald ein Code
+   mit 25 % Rabatt ausgegeben wird): jede ID aus a) mit `_c25` am Ende, zum
+   Listenpreis minus 25 %, auf den nächsten Store-Preispunkt gerundet
+   (`left_roll_c25` 7.49, `left_50_c25` 7.49, `left_small_c25` 14.99,
+   `left_100_c25` 14.99, `left_medium_c25` 22.49, `left_150_c25` 29.99,
+   `left_large_c25` 37.49, `left_200_c25` 44.99, `left_unlimited_c25` 52.49,
+   `left_500_c25` 67.49, `left_500_roll_c25` 74.99).
 
-   Anzeigename z. B. „Event up to 100 guests"; IDs nach dem Livegang nie umbenennen.
+   Reihenfolge beim Livegang: Produkte a) anlegen → `npm run db:push:prod`
+   (der neue Server versteht alte und neue IDs, die alte App läuft weiter) →
+   neue App-Version veröffentlichen → Preise der vier alten Produkte ändern
+   und Website deployen.
+
+   Anzeigename z. B. „Up to 100 guests" bzw. „Up to 100 guests, unlimited
+   photos"; IDs nach dem Livegang nie umbenennen.
 2. ☐ RevenueCat: Projekt, iOS- und Android-App (`com.leftmoment.app`),
-   App-Store-Shared-Secret und Play-Service-Account hochladen, die vier
+   App-Store-Shared-Secret und Play-Service-Account hochladen, alle
    Produkte importieren — **kein Entitlement, kein Offering**.
 3. ☐ SDK-Keys (`appl_…`, `goog_…`) in `mobile/.env` / EAS;
    `sk_…` als Supabase-Secret (Schritt 2.6).
