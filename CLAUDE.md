@@ -788,7 +788,7 @@ and upload queue that use it are described above.
     roll", and they still cover that — an old app can never pay for something
     this server refuses.
   - **Everything is levels of $10**: `plan_level()` = `group_level()` + 1
-    for the unlimited roll; `product_level()`; upgrades `left_upgrade_10` …
+    for the unlimited roll; `product_level()`; upgrades `upgrade_10` …
     `_90`. The tier functions (`tier_product`, `plan_tier`, `tier_level`, …)
     are dropped. `event_plan_quote()` also returns `unlocked_level`,
     `required_level`, `paid`.

@@ -21,7 +21,7 @@
  *
  * Everything is counted in **levels of $10 of list price**: a plan needs its
  * group's level plus one for the unlimited roll, and an upgrade
- * (`left_upgrade_10` … `_90`) is the difference between two levels.
+ * (`upgrade_10` … `_90`) is the difference between two levels.
  *
  * A display mirror: `create_event()` and `set_event_plan()` decide what needs
  * a purchase (`public.plan_level()`), and `public.product_level()` what a
@@ -136,7 +136,7 @@ export function usePricing(): Pricing {
 
 /** An upgrade's product id: the difference between two tiers, in dollars. */
 function upgradeProductId(levels: number): string {
-  return `left_upgrade_${10 * levels}`;
+  return `upgrade_${10 * levels}`;
 }
 
 /** A tier's product at a creator's discount. Mirrors `public.discount_product()`. */
@@ -406,7 +406,7 @@ export type Unlocked = {
  *
  * Mirrors `event_plan_quote()`: an event that never paid buys the plan's own
  * product; one that did buys the difference between the two list prices,
- * `left_upgrade_10` … `_90`. A display mirror like everything here —
+ * `upgrade_10` … `_90`. A display mirror like everything here —
  * `set_event_plan()` decides, and `getPlanQuote()` asks the server which
  * product it will accept.
  */

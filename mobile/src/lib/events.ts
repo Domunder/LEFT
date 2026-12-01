@@ -479,7 +479,7 @@ export type PlanQuote = {
   unlockedProductId: string | null;
   /** The tier the plan needs. */
   requiredProductId: string | null;
-  /** What to buy to get there: the plan's own product for an event that never paid, `left_upgrade_*` for one that did. */
+  /** What to buy to get there: the plan's own product for an event that never paid, `upgrade_*` for one that did. */
   purchaseProductId: string | null;
   /** What the event may use today, in units of $10 of list price (0 = free). */
   unlockedLevel: number;

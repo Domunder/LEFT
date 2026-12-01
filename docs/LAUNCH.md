@@ -185,7 +185,7 @@ Details und Fallstricke: `mobile/docs/payments.md`.
    Produkte erst am Tag ändern, an dem die neue App-Version live ist.**
 
    **b) Neun Upgrades** (nur für „Gruppe und Film" nachträglich in den
-   Event-Einstellungen vergrössern): `left_upgrade_10`, `_20`, `_30`, `_40`,
+   Event-Einstellungen vergrössern): `upgrade_10`, `_20`, `_30`, `_40`,
    `_50`, `_60`, `_70`, `_80`, `_90` — Preis jeweils die Zahl minus einen
    Cent (US$ 9.99, 19.99 … 89.99).
 

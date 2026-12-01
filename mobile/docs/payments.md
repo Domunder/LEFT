@@ -71,7 +71,7 @@ combinations with unlimited photos on purpose: a released app buys them for
 
 With a creator's code a plan is bought as its product with `_c25` appended
 (25% off, the price set in the stores). A plan change on an event that has
-paid buys `left_upgrade_10` … `left_upgrade_90` — the difference between the
+paid buys `upgrade_10` … `upgrade_90` (no `left_` prefix since 2026-12-01; the server still accepts the old spelling) — the difference between the
 two list prices, in steps of $10. The server's table is
 `public.product_level()` (migration `20261201000000_pricing_3.sql`).
 
