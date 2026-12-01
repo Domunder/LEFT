@@ -798,6 +798,16 @@ and upload queue that use it are described above.
     +$9.99" under the rolls, and the sum on the button. Group presets are
     10 · 25 · 50 · 100 · 150 · 200 · ∞ (5 is gone; `lib/roll.ts`). 10's badge
     reads "3 joined" for an unlimited group.
+  - **05.1 laid out again the same day (the user: on an iPhone the pricing
+    "looks bad"):** each question is a label with its answer at the right
+    end of the row, the subcopy and divider are gone, the close-up is
+    shorter (`RollSetup.windowShare` 0.46), and **one card adds the price
+    up** (`components/ui/plan-receipt.tsx`, tokens `PlanReceipt`,
+    `PlanSetup`): the group, the roll ("Included" / "+ $9.99"), a creator's
+    discount as its own line, the total with "No subscription." The price
+    beside the group and the "· +$9.99" line under the rolls are gone — this
+    supersedes the two sentences above about them. In edit mode the total
+    reads "To pay now". **Not seen on a device.**
   - **Website:** six plans on the pricing picker, the unlimited roll
     selectable on every one; FAQ, guides and comparisons in all five
     languages; `ROLL_ADD_ON` in `site.ts`.

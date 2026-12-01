@@ -51,7 +51,11 @@ export const onboarding: Translation<typeof source> = {
   rollLabel: 'Fotos pro Person',
   rollEach: '{count} Fotos pro Person',
   rollUnlimitedEach: 'Unbegrenzte Fotos pro Person',
-  rollUnlimitedAddOn: 'Unbegrenzte Fotos pro Person · +{price}',
+  // 05.1 · the price summary (2026-12-01)
+  groupLabel: 'Gäste',
+  priceTotal: 'Gesamt',
+  priceIncluded: 'Inklusive',
+  priceDue: 'Jetzt zu zahlen',
   shotsLeft: '{count} übrig',
   noSubscription: 'Kein Abo.',
   ctaCreate: 'Event erstellen',

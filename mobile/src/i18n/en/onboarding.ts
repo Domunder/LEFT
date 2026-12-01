@@ -55,7 +55,11 @@ export const onboarding = {
   rollLabel: 'Shots per person',
   rollEach: '{count} photos each',
   rollUnlimitedEach: 'Unlimited photos each',
-  rollUnlimitedAddOn: 'Unlimited photos each · +{price}',
+  // 05.1 · the price summary (2026-12-01)
+  groupLabel: 'Guests',
+  priceTotal: 'Total',
+  priceIncluded: 'Included',
+  priceDue: 'To pay now',
   shotsLeft: '{count} left',
   noSubscription: 'No subscription.',
   ctaCreate: 'Create event',
