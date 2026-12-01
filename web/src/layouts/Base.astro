@@ -11,6 +11,8 @@ import { LANGS, LANG_NAMES, OG_LOCALES, basePath, dict, isTranslated, langOf, lo
 import { GUIDES } from '../guides';
 import TryBadge from '../components/TryBadge.astro';
 import StoreButtons from '../components/StoreButtons.astro';
+import Phone from '../components/Phone.astro';
+import footPhoto from '../assets/photos/party-dance.jpg';
 // The four faces every page shows above the fold. Preloaded so they are there
 // for the first layout: each one that arrives later re-lays the whole page.
 import newsreader from '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2?url';
@@ -257,10 +259,18 @@ const FOOTER = [
     {!app && (
     <footer class="site-footer">
       <div class="wrap foot-top" id="get">
-        <p class="foot-line">{d.footer.line[0]} <em>{d.footer.line[1]}</em></p>
-        <div class="foot-get">
-          <StoreButtons />
-          <p>{d.footer.getNote}</p>
+        <div class="foot-say">
+          <p class="foot-line">{d.footer.line[0]} <em>{d.footer.line[1]}</em></p>
+          <div class="foot-get">
+            <StoreButtons />
+            <p>{d.footer.getNote}</p>
+          </div>
+        </div>
+        {/* The camera looks out of the footer's edge (the user, 2026-12-01). */}
+        <div class="foot-phone" aria-hidden="true">
+          <div class="reveal">
+            <Phone screen="camera" photo={footPhoto} title="Summer party" shotsLeft={24} label="" />
+          </div>
         </div>
       </div>
       <div class="wrap foot-cols">
@@ -733,18 +743,40 @@ const FOOTER = [
 
   .foot-top {
     display: grid;
-    gap: 32px;
+    gap: 40px;
     align-items: end;
-    padding-bottom: clamp(48px, 7vw, 80px);
     border-bottom: 1px solid var(--line);
+  }
+
+  .foot-say {
+    display: grid;
+    gap: 32px;
+  }
+
+  /* Only the phone's top shows: the footer's line cuts it off. */
+  .foot-phone {
+    --w: min(250px, 62vw);
+    justify-self: center;
+    width: var(--w);
+    height: calc(var(--w) * 1.05);
+    overflow: hidden;
+    /* Room for the shadow and the arrival at the sides and the top. */
+    padding: 24px 28px 0;
+    margin: -24px -28px 0;
+    box-sizing: content-box;
   }
 
   @media (min-width: 900px) {
     .foot-top {
-      grid-template-columns: 1.4fr 1fr;
+      grid-template-columns: 1.5fr 1fr;
     }
-    .foot-get {
+    .foot-say {
+      padding-bottom: clamp(48px, 7vw, 80px);
+    }
+    .foot-phone {
+      --w: 290px;
       justify-self: end;
+      margin-right: clamp(0px, 4vw, 56px);
     }
   }
 

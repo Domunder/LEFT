@@ -1789,8 +1789,13 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
    * (`.story`'s height), so every later moment keeps its scroll distance.
    */
   const START = 0.135;
+  /**
+   * The invitation lies there alone for a moment, then the phone flies in
+   * over its QR code (the user, 2026-12-01: "as it was previously").
+   */
+  const INTRO_DELAY_MS = 900;
   /** How long the arrival takes by itself. */
-  const INTRO_MS = 1500;
+  const INTRO_MS = 2200;
   /** The three shots. */
   const SHOTS = [0.37, 0.44, 0.51];
 
@@ -2106,7 +2111,7 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
       const raw = clamp((window.scrollY - top) / total);
       // Scrolled into the story before the arrival is through: it is done.
       if (raw > 0) base = START;
-      goal = Math.max(base, START + (1 - START) * raw);
+      goal = base + (1 - START) * raw;
     };
     const loop = (now: number) => {
       const dt = Math.min(64, now - (then || now));
@@ -2145,7 +2150,12 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
       const start = () => {
         if (started) return;
         started = true;
-        requestAnimationFrame(play);
+        // Counted from the first paint: the page is hidden until its fonts are in.
+        const painted = () => {
+          if (document.documentElement.classList.contains('fonts-wait')) requestAnimationFrame(painted);
+          else setTimeout(() => requestAnimationFrame(play), INTRO_DELAY_MS);
+        };
+        painted();
       };
       if (!frame || frame.complete) start();
       else {
