@@ -3,14 +3,14 @@
  * Pricing, on a page of its own (2026-11-29, the user: "move the pricing
  * section to a separate sub page"). Since the same day (the user, after
  * ONCE): the app's group-and-roll picker (`Pricing.astro`), voices, the use
- * cases, the questions (`PRICING_FAQ`) and two large phones with the store.
+ * cases and the questions (`PRICING_FAQ`). The two large phones with the store
+ * buttons (`AppDownload`) left this page on 2026-12-01 (the user).
  */
 import Base from '../layouts/Base.astro';
 import Pricing from '../components/Pricing.astro';
 import Faq from '../components/Faq.astro';
 import Testimonials from '../components/Testimonials.astro';
 import UseCases from '../components/UseCases.astro';
-import AppDownload from '../components/AppDownload.astro';
 import { SITE, TIERS } from '../site';
 import { dict, fmt, langOf, localize } from '../i18n';
 
@@ -52,5 +52,4 @@ const jsonLd = [
   <Testimonials />
   <UseCases />
   <Faq items={d.faq} compact />
-  <AppDownload />
 </Base>
