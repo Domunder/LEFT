@@ -1,14 +1,16 @@
 ---
 /**
- * The pricing page's picker (2026-11-29, the user: "do the exact same as in
- * the app also with a mock"; replaces the slider). The app's 05.1: "How many
- * people for your event?", one bar for the group with its price, the rolls,
- * and the top of the guests' camera, whose counter rolls to the chosen roll.
+ * The pricing page's picker. One question — how many people — answered on a
+ * bar of numbers (25 · 50 · 100 · 150 · 200 · ∞), one switch for unlimited
+ * photos, and the price worked out under them (2026-12-01, the user: the
+ * prices on the bar and the six rolls were clutter; a visitor needs the
+ * number of people and whether photos are unlimited, nothing else). The top
+ * of the guests' camera stands beside it; its counter rolls to ∞ with the
+ * switch.
  *
- * The site shows six plans (`TIERS`, 2026-12-01); the last is "unlimited
- * guests". The unlimited roll can be picked on any of them, the free one
- * included, and adds `ROLL_ADD_ON` to the price. Without JavaScript the first
- * plan and 24 photos stand as drawn.
+ * The unlimited roll can be added to any plan, the free one included, and is
+ * one price step (`ROLL_ADD_ON`). Without JavaScript the first plan stands
+ * as drawn.
  */
 import Phone from './Phone.astro';
 import StoreButtons from './StoreButtons.astro';
@@ -22,23 +24,21 @@ const p = d.picker;
 const largest = TIERS[TIERS.length - 1].guests;
 const mail = `mailto:${SITE.eventsEmail}?subject=${encodeURIComponent(fmt(d.mailSubject, { n: largest }))}`;
 const price = (n: number) => (n === 0 ? d.free : usd(lang, n));
-const ROLLS = [5, 10, 16, 24, 36, 0] as const; // 0 = unlimited
+/** The roll the mock camera shows while photos are not unlimited. */
 const START_ROLL = 24;
-const tiers = TIERS.map((t, i) => ({
+const tiers = TIERS.map((t) => ({
   price: price(t.price),
   // With the unlimited roll. The combination is a store product of its own,
   // one price step up: $19.99 becomes $29.99, not $29.98.
   withRoll: price(t.price === 0 ? ROLL_ADD_ON : Math.round((t.price + ROLL_ADD_ON + 0.01) * 100) / 100),
   free: t.price === 0,
-  note: d.notes[i],
+  answer: t.unlimited ? p.unlimited : fmt(p.upTo, { n: t.guests }),
 }));
-const addOn = fmt(p.unlimitedPaid, { price: usd(lang, ROLL_ADD_ON) });
 const copy = {
-  each: p.rollEach,
-  unlimited: p.rollUnlimited,
   onceFree: d.onceFree,
   oncePaid: d.oncePaid,
   noSub: p.noSub,
+  roll: String(START_ROLL),
 };
 ---
 
@@ -52,44 +52,43 @@ const copy = {
     </div>
 
     <div class="controls enter" style="--i:3">
-        <div class="seg" role="radiogroup" aria-label={d.scaleAria} style={`--n:${TIERS.length}`}>
-          <span class="thumb" aria-hidden="true"></span>
-          {
-            TIERS.map((t, i) => (
-              <button type="button" role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-tier={i}>
-                <b>{price(t.price)}</b>
-                <span>{t.unlimited ? p.unlimited : fmt(p.upTo, { n: t.guests })}</span>
-              </button>
-            ))
-          }
-        </div>
-        <p class="note" data-note>{d.notes[0]}</p>
+      <p class="label">
+        <span>{p.people}</span>
+        <b data-answer>{tiers[0].answer}</b>
+      </p>
+      <div class="seg" role="radiogroup" aria-label={d.scaleAria} style={`--n:${TIERS.length}`}>
+        <span class="thumb" aria-hidden="true"></span>
+        {
+          TIERS.map((t, i) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={i === 0 ? 'true' : 'false'}
+              aria-label={tiers[i].answer}
+              data-tier={i}
+            >
+              {t.unlimited ? '∞' : t.guests}
+            </button>
+          ))
+        }
+      </div>
 
-        <p class="label">{p.rollLabel}</p>
-        <div class="rolls" role="radiogroup" aria-label={p.rollLabel}>
-          {
-            ROLLS.map((r) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={r === START_ROLL ? 'true' : 'false'}
-                data-roll={r}
-              >
-                {r === 0 ? '∞' : r}
-              </button>
-            ))
-          }
-        </div>
-        <p class="each" data-each>{fmt(p.rollEach, { n: START_ROLL })}</p>
-        <p class="hint" data-hint>{addOn}</p>
+      <button type="button" class="extra" role="switch" aria-checked="false" data-unlimited>
+        <span class="words">
+          <b>{p.unlimitedTitle}</b>
+          <small>{p.unlimitedSub}</small>
+        </span>
+        <span class="plus">+ {usd(lang, ROLL_ADD_ON)}</span>
+        <span class="knob" aria-hidden="true"></span>
+      </button>
 
-        <div class="sum">
-          <p class="total"><b data-price>{price(TIERS[0].price)}</b> <span data-once>{d.onceFree}</span></p>
-          <StoreButtons />
-          <p class="fine">
-            {d.fine} <a href={mail}>{fmt(d.paid.more, { n: largest })} {d.paid.writeUs}</a>
-          </p>
-        </div>
+      <div class="sum">
+        <p class="total"><b data-price>{price(TIERS[0].price)}</b> <span data-once>{d.onceFree}</span></p>
+        <StoreButtons />
+        <p class="fine">
+          {d.fine} <a href={mail}>{fmt(d.paid.more, { n: largest })} {d.paid.writeUs}</a>
+        </p>
+      </div>
     </div>
 
     <div class="mock enter" style="--i:2" data-mock>
@@ -104,13 +103,12 @@ const copy = {
 
 <script>
   for (const root of document.querySelectorAll<HTMLElement>('[data-pick]')) {
-    const tiers: { price: string; withRoll: string; free: boolean; note: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
+    const tiers: { price: string; withRoll: string; free: boolean; answer: string }[] = JSON.parse(root.dataset.tiers ?? '[]');
     const copy: Record<string, string> = JSON.parse(root.dataset.copy ?? '{}');
     const segs = [...root.querySelectorAll<HTMLButtonElement>('[data-tier]')];
-    const rolls = [...root.querySelectorAll<HTMLButtonElement>('[data-roll]')];
+    const extra = root.querySelector<HTMLButtonElement>('[data-unlimited]')!;
     const thumb = root.querySelector<HTMLElement>('.thumb')!;
-    const note = root.querySelector<HTMLElement>('[data-note]')!;
-    const each = root.querySelector<HTMLElement>('[data-each]')!;
+    const answer = root.querySelector<HTMLElement>('[data-answer]')!;
     const priceEl = root.querySelector<HTMLElement>('[data-price]')!;
     const once = root.querySelector<HTMLElement>('[data-once]')!;
     const counter = root.querySelector<HTMLElement>('[data-mock] .roll')!;
@@ -118,7 +116,7 @@ const copy = {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let tier = 0;
-    let roll = Number(rolls.find((b) => b.getAttribute('aria-checked') === 'true')?.dataset.roll ?? 24);
+    let unlimited = false;
 
     const setCounter = (text: string) => {
       if (digits.textContent === text) return;
@@ -134,36 +132,30 @@ const copy = {
 
     const show = () => {
       const t = tiers[tier];
-      const paid = !t.free || roll === 0;
+      const paid = !t.free || unlimited;
       segs.forEach((b, i) => b.setAttribute('aria-checked', String(i === tier)));
       thumb.style.translate = `${tier * 100}% 0`;
-      rolls.forEach((b) => {
-        const r = Number(b.dataset.roll);
-        b.setAttribute('aria-checked', String(r === roll));
-      });
-      note.textContent = t.note;
-      each.textContent = roll === 0 ? copy.unlimited : copy.each.replace('{n}', String(roll));
-      priceEl.textContent = roll === 0 ? t.withRoll : t.price;
+      extra.setAttribute('aria-checked', String(unlimited));
+      answer.textContent = t.answer;
+      priceEl.textContent = unlimited ? t.withRoll : t.price;
       once.textContent = paid ? `${copy.oncePaid} ${copy.noSub}` : copy.onceFree;
-      setCounter(roll === 0 ? '∞' : String(roll));
+      setCounter(unlimited ? '∞' : copy.roll);
     };
 
     segs.forEach((b, i) => b.addEventListener('click', () => ((tier = i), show())));
-    rolls.forEach((b) => b.addEventListener('click', () => ((roll = Number(b.dataset.roll)), show())));
+    extra.addEventListener('click', () => ((unlimited = !unlimited), show()));
 
-    // Arrow keys move inside each group, as radio groups do.
-    const arrows = (list: HTMLButtonElement[]) => (e: KeyboardEvent) => {
-      const k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-      if (!k) return;
-      e.preventDefault();
-      const live = list.filter((b) => !b.disabled);
-      const at = live.indexOf(document.activeElement as HTMLButtonElement);
-      const next = live[(at + k + live.length) % live.length];
-      next.focus();
-      next.click();
-    };
-    segs.forEach((b) => b.addEventListener('keydown', arrows(segs)));
-    rolls.forEach((b) => b.addEventListener('keydown', arrows(rolls)));
+    // Arrow keys move inside the group, as a radio group does.
+    segs.forEach((b) =>
+      b.addEventListener('keydown', (e) => {
+        const k = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+        if (!k) return;
+        e.preventDefault();
+        const next = segs[(segs.indexOf(b) + k + segs.length) % segs.length];
+        next.focus();
+        next.click();
+      })
+    );
     show();
   }
 </script>
@@ -222,12 +214,35 @@ const copy = {
 
   .controls {
     display: grid;
-    gap: 12px;
+    gap: 14px;
     margin-top: 14px;
     max-width: 560px;
   }
 
-  /* The group: one bar, a thumb sliding under the chosen plan (`GroupSegments`). */
+  /* The question's name, and its answer at the other end of the line. */
+  .label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-inline: 6px;
+  }
+
+  .label span {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-55);
+  }
+
+  .label b {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.15rem;
+  }
+
+  /* The group: one bar of numbers, a thumb sliding under the chosen one. */
   .seg {
     position: relative;
     display: grid;
@@ -252,125 +267,135 @@ const copy = {
 
   .seg button {
     position: relative;
-    display: grid;
-    gap: 1px;
-    justify-items: center;
-    padding: 10px 4px;
+    height: 48px;
     border: 0;
     border-radius: 999px;
     background: none;
     color: var(--ink-70);
     font: inherit;
+    font-weight: 600;
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition: color 0.3s var(--ease), scale 0.2s var(--ease);
   }
 
   .seg button:active {
-    scale: 0.96;
-  }
-
-  .seg b {
-    font-weight: 600;
-    font-size: 1rem;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .seg span {
-    font-size: 0.72rem;
-    line-height: 1.2;
-    text-align: center;
-    opacity: 0.8;
-  }
-
-  @media (max-width: 520px) {
-    .seg b {
-      font-size: 0.85rem;
-    }
-    .seg span {
-      font-size: 0.62rem;
-    }
-    .rolls button {
-      font-size: 1.25rem;
-    }
+    scale: 0.94;
   }
 
   .seg button[aria-checked='true'] {
     color: var(--ink-dark);
   }
 
-  .note {
-    padding-left: 6px;
-    color: var(--ink-55);
-    font-size: 0.9rem;
-  }
-
-  .label {
-    margin-top: 18px;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-55);
-  }
-
-  /* The rolls, one row of pills. */
-  .rolls {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .rolls button {
-    height: 52px;
-    border-radius: 16px;
+  /* Unlimited photos: one row, one switch. */
+  .extra {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 16px 14px 20px;
+    border-radius: 22px;
     border: 1px solid var(--line);
     background: rgba(240, 237, 232, 0.04);
     color: var(--ink);
-    font-family: var(--numeral);
-    font-size: 1.5rem;
+    font: inherit;
+    text-align: left;
     cursor: pointer;
-    transition: background 0.25s var(--ease), color 0.25s var(--ease), scale 0.2s var(--ease), opacity 0.25s;
+    transition: background 0.3s var(--ease), border-color 0.3s var(--ease), scale 0.2s var(--ease);
   }
 
-  .rolls button:active:not(:disabled) {
-    scale: 0.94;
+  .extra:active {
+    scale: 0.985;
   }
 
-  .rolls button[aria-checked='true'] {
+  .extra[aria-checked='true'] {
+    background: rgba(240, 237, 232, 0.08);
+    border-color: var(--ink-55);
+  }
+
+  .extra .words {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .extra b {
+    font-weight: 600;
+  }
+
+  .extra small {
+    color: var(--ink-55);
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .extra .plus {
+    color: var(--ink-70);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition: color 0.3s var(--ease);
+  }
+
+  .extra[aria-checked='true'] .plus {
+    color: var(--amber);
+  }
+
+  .extra .knob {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(240, 237, 232, 0.16);
+    transition: background 0.3s var(--ease);
+  }
+
+  .extra .knob::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
     background: var(--ink);
-    color: var(--ink-dark);
-    border-color: var(--ink);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    transition: translate 0.35s cubic-bezier(0.32, 0.72, 0, 1), background 0.3s var(--ease);
   }
 
-  .rolls button:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
+  .extra[aria-checked='true'] .knob {
+    background: var(--ink);
+  }
+
+  .extra[aria-checked='true'] .knob::after {
+    translate: 18px 0;
+    background: var(--ink-dark);
   }
 
   .seg button:focus-visible,
-  .rolls button:focus-visible {
+  .extra:focus-visible {
     outline: 2px solid var(--amber);
     outline-offset: 2px;
   }
 
-  .each {
-    padding-left: 6px;
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: 1.15rem;
-  }
-
-  .hint {
-    padding-left: 6px;
-    color: var(--ink-55);
-    font-size: 0.85rem;
-    margin-top: -6px;
+  @media (max-width: 520px) {
+    .seg button {
+      height: 44px;
+      font-size: 0.95rem;
+    }
+    .extra {
+      padding-left: 16px;
+      gap: 10px;
+    }
   }
 
   .sum {
     display: grid;
     gap: 16px;
     justify-items: start;
-    margin-top: 22px;
+    margin-top: 10px;
     padding-top: 22px;
     border-top: 1px solid var(--line);
   }
