@@ -17,7 +17,7 @@ npm run assets       # regenerate public/og*.jpg and the icons
 
 | URL | File | Notes |
 |---|---|---|
-| `/` | `src/pages/index.astro` | Home: hero, how it works, looks, album, use cases, pricing, FAQ |
+| `/` | `src/pages/index.astro` | Home: hero, how it works, looks, album, use cases, pricing, FAQ. The story's phone is in the first screen and arrives by itself on load (`START` in `Story.astro`); the scroll runs the rest |
 | `/missions/` | `src/pages/missions.astro` | Missions: the guest's camera and mission list, the dares, the reveal, personal missions, own FAQ |
 | `/use-cases/` | `src/pages/use-cases.astro` | Weddings first, then parties, trips, birthdays, more |
 | `/wedding/` | `src/pages/wedding.astro` | The wedding landing page, own FAQ |

@@ -292,7 +292,7 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
             <div class="status"><span>9:41</span><span class="sys">●●●</span></div>
           </div>
         </div>
-        <Image src={frame} alt="" class="frame" widths={[640, 960]} sizes="340px" width={640} loading="eager" />
+        <Image src={frame} alt="" class="frame" widths={[640, 960]} sizes="340px" width={640} loading="eager" fetchpriority="high" />
       </div>
     </div>
 
@@ -330,7 +330,9 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
   .story {
     --line-h: 1em;
     position: relative;
-    height: 520vh;
+    /* One screen that sticks plus 420vh of scroll, less the arrival's share
+       (START in the script: it plays by itself). */
+    height: 463vh;
   }
 
   .stage {
@@ -1779,6 +1781,16 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
     [0.29, 0.585],
     [0.585, 0.97],
   ];
+  /**
+   * Where the scroll takes over (the user, 2026-12-01: "the demo should be
+   * visible from the start"). The phone's arrival over the invitation —
+   * progress 0 to START — plays by itself when the page opens; the scroll then
+   * runs START to 1. The section's height is shortened by the same share
+   * (`.story`'s height), so every later moment keeps its scroll distance.
+   */
+  const START = 0.135;
+  /** How long the arrival takes by itself. */
+  const INTRO_MS = 1500;
   /** The three shots. */
   const SHOTS = [0.37, 0.44, 0.51];
 
@@ -2079,7 +2091,7 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
         captions.forEach((el, i) => el.classList.toggle('on', i === scene));
         indexItems.forEach((el, i) => el.classList.toggle('on', i === scene));
       }
-      bars.forEach((el, i) => (el.style.transform = `scaleX(${span(p, CHAPTERS[i][0], CHAPTERS[i][1])})`));
+      bars.forEach((el, i) => (el.style.transform = `scaleX(${span(p, Math.max(START, CHAPTERS[i][0]), CHAPTERS[i][1])})`));
     };
 
     // The shown progress glides after the scroll: smooth on stepped wheels,
@@ -2088,7 +2100,14 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
     let shown = 0;
     let raf = 0;
     let then = 0;
-    const read = () => (goal = clamp((window.scrollY - top) / total));
+    /** The arrival's own progress, 0 to START: played once, by time. */
+    let base = 0;
+    const read = () => {
+      const raw = clamp((window.scrollY - top) / total);
+      // Scrolled into the story before the arrival is through: it is done.
+      if (raw > 0) base = START;
+      goal = Math.max(base, START + (1 - START) * raw);
+    };
     const loop = (now: number) => {
       const dt = Math.min(64, now - (then || now));
       then = now;
@@ -2107,9 +2126,34 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
     };
 
     measure();
+    if (still) base = START;
     read();
     shown = goal;
     render(shown);
+    // The arrival plays by itself, once the phone's frame is there to be seen.
+    if (base < START) {
+      const frame = deviceEl.querySelector<HTMLImageElement>('.frame');
+      let began = 0;
+      const play = (now: number) => {
+        if (base >= START) return;
+        began ||= now;
+        base = Math.min(START, (START * (now - began)) / INTRO_MS);
+        kick();
+        if (base < START) requestAnimationFrame(play);
+      };
+      let started = false;
+      const start = () => {
+        if (started) return;
+        started = true;
+        requestAnimationFrame(play);
+      };
+      if (!frame || frame.complete) start();
+      else {
+        frame.addEventListener('load', start, { once: true });
+        frame.addEventListener('error', start, { once: true });
+        setTimeout(start, 700);
+      }
+    }
     window.addEventListener('scroll', kick, { passive: true });
     window.addEventListener('resize', () => {
       measure();
@@ -2125,8 +2169,8 @@ const CHAPTERS = d.chapters.map((chapter, i) => ({ ...chapter, n: `0${i + 1}` })
     $$<HTMLButtonElement>('[data-goto]').forEach((button) => {
       button.addEventListener('click', () => {
         const i = Number(button.dataset.goto);
-        const at = i === 0 ? 0.02 : CHAPTERS[i][0] + 0.03;
-        window.scrollTo({ top: top + at * total, behavior: still ? 'auto' : 'smooth' });
+        const at = i === 0 ? START : CHAPTERS[i][0] + 0.03;
+        window.scrollTo({ top: top + ((at - START) / (1 - START)) * total, behavior: still ? 'auto' : 'smooth' });
       });
     });
   }

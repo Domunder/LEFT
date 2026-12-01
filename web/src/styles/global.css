@@ -298,8 +298,8 @@ section {
 }
 
 .enter {
-  animation: enter 1s var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 90ms + 80ms);
+  animation: enter 0.7s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
 }
 
 @keyframes enter {
@@ -319,8 +319,8 @@ section {
 
 .line > span {
   display: block;
-  animation: line 1.1s var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 110ms + 120ms);
+  animation: line 0.8s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
 }
 
 @keyframes line {

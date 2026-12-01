@@ -122,8 +122,11 @@ const jsonLd = [
 <style>
   /* Hero */
   .hero {
-    padding-top: clamp(120px, 14vw, 160px);
-    padding-bottom: clamp(16px, 3vw, 32px);
+    /* Short, so the phone under it is in the first screen (2026-12-01). */
+    position: relative;
+    z-index: 1;
+    padding-top: clamp(92px, 10vw, 116px);
+    padding-bottom: 0;
     /* Sideways only: cut at the bottom, the glow drew a line above the story. */
     overflow-x: clip;
   }
@@ -142,9 +145,15 @@ const jsonLd = [
     justify-items: center;
   }
 
+  /* The story's stage starts under the header's height it keeps clear. */
+  .hero + :global(.story) {
+    margin-top: -56px;
+    padding-top: 0;
+  }
+
   .hero-copy {
     display: grid;
-    gap: 22px;
+    gap: 18px;
     justify-items: center;
     text-align: center;
     max-width: 680px;
