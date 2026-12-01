@@ -175,7 +175,7 @@ const copy = {
     top: -40%;
   }
 
-  /* Narrow: words, the phone, the choices. Wide: the phone beside both. */
+  /* Narrow: words, then the choices. Wide: the phone beside both. */
   .grid {
     display: grid;
     grid-template-areas: 'copy' 'mock' 'controls';
@@ -455,6 +455,16 @@ const copy = {
     45% { translate: 0 -40%; opacity: 0; }
     55% { translate: 0 40%; opacity: 0; }
     100% { translate: 0 0; opacity: 1; }
+  }
+
+  /* Narrow screens get no mock (2026-12-01, the user): the choices come first. */
+  @media (max-width: 959px) {
+    .grid {
+      grid-template-areas: 'copy' 'controls';
+    }
+    .mock {
+      display: none;
+    }
   }
 
   @media (min-width: 960px) {
