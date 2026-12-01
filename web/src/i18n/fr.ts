@@ -282,7 +282,7 @@ export const fr: Dict = {
       'Des invités sur la piste de danse autour des mariés',
       'La mariée avec un bouquet de roses blanches',
       'Les chaussures de la mariée sur son voile',
-      'Des invités lèvent leur verre pendant le dîner',
+      'Les mariés enlacés',
       'Les mariés marchent main dans la main',
     ],
     by: 'par {name}',

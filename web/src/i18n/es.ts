@@ -282,7 +282,7 @@ export const es: Dict = {
       'Invitados en la pista de baile alrededor de los novios',
       'La novia con un ramo de rosas blancas',
       'Los zapatos de la novia sobre el velo',
-      'Invitados levantando sus copas en la cena',
+      'Los novios abrazados',
       'Los novios caminando de la mano',
     ],
     by: 'de {name}',
