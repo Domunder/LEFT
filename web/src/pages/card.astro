@@ -48,7 +48,7 @@ const FAQ: FaqItem[] = [
   {
     icon: 'camera',
     q: 'Where do I get a LEFT QR code?',
-    a: 'Create your event in the LEFT app — free for up to 50 guests — then open the invite and tap “Share link”. Paste that link here and the card gets your event’s code. Guests who scan it get a limited roll of photos, and everyone sees the pictures when the event ends.',
+    a: 'Create your event in the LEFT app — free for up to 25 guests — then open the invite and tap “Share link”. Paste that link here and the card gets your event’s code. Guests who scan it get a limited roll of photos, and everyone sees the pictures when the event ends.',
   },
   {
     icon: 'image',
@@ -179,7 +179,7 @@ const jsonLd = [
                 </label>
                 <p class="status" id="qr-status" aria-live="polite"></p>
                 <div class="promo">
-                  <p><b>No event yet?</b> With LEFT every guest gets a limited roll, and the photos stay hidden until the end. Free for up to 50 guests.</p>
+                  <p><b>No event yet?</b> With LEFT every guest gets a limited roll, and the photos stay hidden until the end. Free for up to 25 guests.</p>
                   <a class="pill pill-primary small" href={SITE.appStoreUrl ?? '/#get'}>Create your event</a>
                 </div>
               </div>
@@ -289,7 +289,7 @@ const jsonLd = [
       </ol>
       <div class="cta reveal">
         <StoreButtons />
-        <p>Free for up to 50 guests. No account for guests.</p>
+        <p>Free for up to 25 guests. No account for guests.</p>
       </div>
     </div>
   </section>

@@ -10,7 +10,7 @@ export const fr: Dict = {
     nav: { how: 'Comment ça marche', weddings: 'Mariages', missions: 'Missions', pricing: 'Tarifs' },
     footer: {
       line: ['Chaque invité, un appareil photo.', 'Un seul album à la fin.'],
-      getNote: 'Gratuit jusqu’à 50 invités. Aucun compte pour les invités.',
+      getNote: 'Gratuit jusqu’à 25 invités. Aucun compte pour les invités.',
       brand: 'L’appli appareil photo jetable pour les mariages, les fêtes et les voyages.',
       tryDemo: 'Essayer la démo',
       faq: 'FAQ',
@@ -37,14 +37,14 @@ export const fr: Dict = {
     },
     band: {
       line: ['Chaque invité, un appareil photo.', 'Prends LEFT pour ton prochain événement.'],
-      fine: 'Gratuit jusqu’à 50 invités. Les invités n’ont besoin ni de l’appli ni d’un compte.',
+      fine: 'Gratuit jusqu’à 25 invités. Les invités n’ont besoin ni de l’appli ni d’un compte.',
       aria: 'Télécharger l’appli LEFT',
       qrAria: 'LEFT sur l’App Store',
       scan: 'Scanner pour télécharger',
     },
     getApp: {
       title: ['Ton prochain événement,', 'dans la poche de chaque invité.'],
-      lede: 'Gratuit jusqu’à 50 invités. Tes invités rejoignent par QR code — sans appli, sans compte.',
+      lede: 'Gratuit jusqu’à 25 invités. Tes invités rejoignent par QR code — sans appli, sans compte.',
       cameraLabel: 'L’appareil photo sur le téléphone d’un invité',
       albumLabel: 'L’album développé',
     },
@@ -65,7 +65,7 @@ export const fr: Dict = {
     eyebrow: 'Un appareil photo jetable pour tes événements',
     h1: ['Une pellicule chacun.', 'Développée ensemble.'],
     lede: 'Le téléphone de chaque invité devient un appareil photo jetable. Rien à voir avant la fin de la fête — puis toutes les photos apparaissent d’un coup.',
-    hint: 'Gratuit jusqu’à 50 invités. Aucun compte pour les invités.',
+    hint: 'Gratuit jusqu’à 25 invités. Aucun compte pour les invités.',
     looks: {
       eyebrow: 'La pellicule',
       title: ['Un seul rendu', 'pour toute la soirée.'],
@@ -98,7 +98,7 @@ export const fr: Dict = {
       },
       {
         q: 'Combien coûte LEFT ?',
-        a: 'Les événements jusqu’à 50 invités sont gratuits. Les groupes plus grands coûtent 14,99 $ (jusqu’à 100 invités), 19,99 $ (jusqu’à 150) et 24,99 $ (jusqu’à 200). L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
+        a: 'Les événements jusqu’à 25 invités sont gratuits. Les groupes plus grands coûtent 9,99 $ (jusqu’à 50 invités), 19,99 $ (jusqu’à 100), 39,99 $ (jusqu’à 150), 59,99 $ (jusqu’à 200) et 89,99 $ (invités illimités). Les photos illimitées par invité ajoutent 9,99 $ à n’importe quel événement. L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
       },
       {
         q: 'Qui peut voir nos photos ?',
@@ -162,7 +162,7 @@ export const fr: Dict = {
     eyebrow: 'Comment ça marche',
     title: ['Prêt en', 'une minute.'],
     steps: [
-      { title: ['Crée', 'ton événement.'], body: 'Un nom, un rendu de pellicule et le nombre de photos de chacun. Gratuit jusqu’à 50 invités.' },
+      { title: ['Crée', 'ton événement.'], body: 'Un nom, un rendu de pellicule et le nombre de photos de chacun. Gratuit jusqu’à 25 invités.' },
       { title: ['Partage', 'le QR code.'], body: 'Imprime-le sur le faire-part, pose-le sur les tables ou envoie le lien. Les invités sont là en quelques secondes.' },
       { title: ['Reçois', 'l’album de tous.'], body: 'À la fin, toutes les photos se développent d’un coup — un seul album, de tous les points de vue.' },
     ],
@@ -183,9 +183,9 @@ export const fr: Dict = {
   pricing: {
     title: 'Tarifs — LEFT, l’appli appareil photo jetable pour les événements',
     description:
-      'LEFT est gratuit pour les événements jusqu’à 50 invités. Les groupes plus grands paient une fois par événement, à partir de 14,99 $. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
+      'LEFT est gratuit pour les événements jusqu’à 25 invités. Les groupes plus grands paient une fois par événement, à partir de 9,99 $. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
     eyebrow: 'Tarifs',
-    h1: ['Gratuit pour la plupart des fêtes.', 'Quelques dollars pour les grandes.'],
+    h1: ['Gratuit pour les petits groupes.', 'Un seul prix pour les grands.'],
     lede: 'L’hôte paie une fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
     band: ['Commence gratuitement.', 'Passe à la formule supérieure seulement si ton groupe grandit.'],
     picker: {
@@ -195,7 +195,8 @@ export const fr: Dict = {
       rollLabel: 'Photos par personne',
       rollEach: '{n} photos chacun',
       rollUnlimited: 'Photos illimitées pour chacun',
-      unlimitedPaid: 'La pellicule illimitée est incluse dans chaque formule payante.',
+      unlimitedPaid: 'Les photos illimitées ajoutent {price} à n’importe quel événement.',
+      unlimited: 'Illimité',
       noSub: 'Sans abonnement.',
       mockTitle: 'Fête d’été',
       phone: 'L’appareil photo de tes invités',
@@ -208,11 +209,11 @@ export const fr: Dict = {
     onceFree: 'Rien à payer, pour tout l’événement.',
     oncePaid: 'Une seule fois, pour tout l’événement.',
     writeTo: 'Écris à {email}',
-    scaleAria: 'Les quatre formules',
+    scaleAria: 'Les six formules',
     upTo: 'jusqu’à {n}',
     talk: 'Parlons-en',
     bigger: 'Plus grand que notre plus grande formule.',
-    notes: ['Pour la plupart des fêtes', 'La plupart des mariages', 'Les grandes fêtes', 'Tout le village'],
+    notes: ['Petites fêtes et voyages', 'Fêtes et petits mariages', 'La plupart des mariages', 'Les grandes fêtes', 'Tout le village', 'Tous ceux que vous connaissez'],
     every: {
       eyebrow: 'Chaque événement',
       title: ['Gratuit, c’est', 'la version complète.'],
@@ -235,11 +236,11 @@ export const fr: Dict = {
     faq: [
       {
         q: 'Combien coûte LEFT ?',
-        a: 'Les événements jusqu’à 50 invités sont gratuits. Les groupes plus grands coûtent 14,99 $ (jusqu’à 100 invités), 19,99 $ (jusqu’à 150) et 24,99 $ (jusqu’à 200). L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
+        a: 'Les événements jusqu’à 25 invités sont gratuits. Les groupes plus grands coûtent 9,99 $ (jusqu’à 50 invités), 19,99 $ (jusqu’à 100), 39,99 $ (jusqu’à 150), 59,99 $ (jusqu’à 200) et 89,99 $ (invités illimités). Les photos illimitées par invité ajoutent 9,99 $ à n’importe quel événement. L’hôte paie une seule fois par événement. Les invités ne paient jamais, et il n’y a pas d’abonnement.',
       },
       {
         q: 'Les invités paient-ils quelque chose ?',
-        a: 'Non. Les invités ne paient jamais et n’ont jamais besoin d’un compte. L’hôte paie une fois pour l’événement, et seulement si le groupe dépasse 50 personnes.',
+        a: 'Non. Les invités ne paient jamais et n’ont jamais besoin d’un compte. L’hôte paie une fois pour l’événement, et seulement si le groupe dépasse 25 personnes.',
       },
       {
         q: 'Qu’apporte un événement payant ?',
@@ -248,7 +249,7 @@ export const fr: Dict = {
       { q: 'Y a-t-il un abonnement ?', a: 'Non. Tu paies une fois par événement, dans l’appli. Rien ne se renouvelle.' },
       {
         q: 'Et si nous sommes plus de 200 ?',
-        a: 'Écris-nous et nous configurerons ton événement. L’adresse se trouve sous les prix.',
+        a: 'Choisis la formule invités illimités. Elle est prévue pour des événements jusqu’à 500 personnes ; si vous êtes plus nombreux, écris-nous. L’adresse se trouve sous les prix.',
       },
     ],
   },
@@ -261,7 +262,7 @@ export const fr: Dict = {
     eyebrow: 'LEFT pour les mariages',
     h1: ['Votre mariage,', 'à travers les yeux de chaque invité.'],
     lede: 'Un seul QR code sur votre faire-part. Chaque invité reçoit une pellicule sur son propre téléphone, et tout l’album apparaît le lendemain matin.',
-    facts: ['Gratuit jusqu’à 50 invités', 'Ni appli ni compte pour les invités'],
+    facts: ['Gratuit jusqu’à 25 invités', 'Ni appli ni compte pour les invités'],
     why: ['Les photos', 'dont vous ignoriez l’existence.'],
     reasons: [
       {
@@ -318,7 +319,7 @@ export const fr: Dict = {
       },
       {
         q: 'Combien d’invités peuvent participer à un mariage ?',
-        a: 'Jusqu’à 200. Les événements jusqu’à 50 invités sont gratuits ; les mariages plus grands paient une fois, selon la taille. Les formules sont sur la page des tarifs.',
+        a: 'Autant que vous voulez : les formules vont de 25 invités à illimité. Les événements jusqu’à 25 invités sont gratuits ; les mariages plus grands paient une fois, selon la taille. Les formules sont sur la page des tarifs.',
       },
       {
         q: 'Et si le lieu a un mauvais Wi-Fi ou pas de réseau ?',

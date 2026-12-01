@@ -36,7 +36,7 @@ export type Guide = {
 };
 
 const JOIN = 'No. Guests open the link or scan the QR code, type a name and shoot, in the LEFT app or right in the browser. No account.';
-const PRICE = 'Free for up to 50 guests. Bigger events are $14.99 (100 guests), $19.99 (150) or $24.99 (200), paid once by the host. No subscription.';
+const PRICE = 'Free for up to 25 guests. Bigger events are $9.99 (50 guests), $19.99 (100), $39.99 (150), $59.99 (200) or $89.99 (unlimited guests), paid once by the host; unlimited photos add $9.99. No subscription.';
 
 export const GUIDES: Guide[] = [
   {
@@ -44,7 +44,7 @@ export const GUIDES: Guide[] = [
     short: 'QR code for wedding photos',
     title: 'QR code for wedding photos: collect every guest’s pictures | LEFT',
     description:
-      'Put one QR code on the tables and every guest’s photos land in one album. No app needed for guests, free up to 50 guests.',
+      'Put one QR code on the tables and every guest’s photos land in one album. No app needed for guests, free up to 25 guests.',
     eyebrow: 'Weddings',
     h1: ['One QR code,', 'every guest’s photos.'],
     lede: 'Print it on the table cards. Guests scan, shoot, and the album appears the morning after.',
@@ -109,7 +109,7 @@ export const GUIDES: Guide[] = [
     short: 'Disposable camera app for parties',
     title: 'Disposable camera app for parties and birthdays | LEFT',
     description:
-      'Turn every guest’s phone into a disposable camera for your party: a few shots each, and the photos develop the next morning. Free up to 50 guests.',
+      'Turn every guest’s phone into a disposable camera for your party: a few shots each, and the photos develop the next morning. Free up to 25 guests.',
     eyebrow: 'Parties',
     h1: ['A disposable camera', 'for the whole party.'],
     lede: 'Ten shots each, nobody sees anything, and the photos develop the morning after.',
@@ -117,7 +117,7 @@ export const GUIDES: Guide[] = [
     points: [
       { title: 'Fewer phones out', text: 'A small roll means one good shot, then back to the party.' },
       { title: 'The morning after', text: 'The best part of the night arrives with breakfast: everyone’s photos at once.' },
-      { title: 'Free for most parties', text: 'Up to 50 guests costs nothing.' },
+      { title: 'Free for small parties', text: 'Up to 25 guests costs nothing.' },
     ],
     list: {
       title: 'Set it up in a minute',
@@ -209,7 +209,7 @@ export const GUIDES: Guide[] = [
     photo: { src: partyToast, alt: 'Guests toasting with glasses at a party', look: 'golden' },
     points: [
       { title: 'The whole room', text: 'The dance floor, the bar, the kids’ table, not just the booth corner.' },
-      { title: 'Nothing to rent', text: 'No hardware, no staff, no setup. Free up to 50 guests.' },
+      { title: 'Nothing to rent', text: 'No hardware, no staff, no setup. Free up to 25 guests.' },
       { title: 'Candid, not posed', text: 'The photos people take when nobody is standing in front of a backdrop.' },
     ],
     list: {

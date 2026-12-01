@@ -10,7 +10,7 @@ export const de: Dict = {
     nav: { how: 'So funktioniert’s', weddings: 'Hochzeiten', missions: 'Missionen', pricing: 'Preise' },
     footer: {
       line: ['Jeder Gast eine Kamera.', 'Ein Album am Ende.'],
-      getNote: 'Kostenlos bis 50 Gäste. Gäste brauchen kein Konto.',
+      getNote: 'Kostenlos bis 25 Gäste. Gäste brauchen kein Konto.',
       brand: 'Die Einwegkamera-App für Hochzeiten, Partys und Reisen.',
       tryDemo: 'Demo ausprobieren',
       faq: 'Häufige Fragen',
@@ -37,14 +37,14 @@ export const de: Dict = {
     },
     band: {
       line: ['Jeder Gast eine Kamera.', 'Hol dir LEFT für dein nächstes Event.'],
-      fine: 'Kostenlos bis 50 Gäste. Gäste brauchen weder App noch Konto.',
+      fine: 'Kostenlos bis 25 Gäste. Gäste brauchen weder App noch Konto.',
       aria: 'Die LEFT-App laden',
       qrAria: 'LEFT im App Store',
       scan: 'Zum Laden scannen',
     },
     getApp: {
       title: ['Dein nächstes Event,', 'in der Tasche jedes Gastes.'],
-      lede: 'Kostenlos bis 50 Gäste. Deine Gäste kommen per QR-Code dazu – ohne App, ohne Konto.',
+      lede: 'Kostenlos bis 25 Gäste. Deine Gäste kommen per QR-Code dazu – ohne App, ohne Konto.',
       cameraLabel: 'Die Kamera auf dem Handy eines Gastes',
       albumLabel: 'Das entwickelte Album',
     },
@@ -65,7 +65,7 @@ export const de: Dict = {
     eyebrow: 'Eine Einwegkamera für Events',
     h1: ['Ein Film für jeden.', 'Gemeinsam entwickelt.'],
     lede: 'Das Handy jedes Gastes wird zur Einwegkamera. Bis die Party vorbei ist, sieht niemand etwas — dann erscheinen alle Fotos auf einmal.',
-    hint: 'Kostenlos bis 50 Gäste. Kein Konto für Gäste.',
+    hint: 'Kostenlos bis 25 Gäste. Kein Konto für Gäste.',
     looks: {
       eyebrow: 'Der Film',
       title: ['Ein Look', 'für die ganze Nacht.'],
@@ -98,7 +98,7 @@ export const de: Dict = {
       },
       {
         q: 'Was kostet LEFT?',
-        a: 'Events mit bis zu 50 Gästen sind kostenlos. Größere Gruppen kosten 14,99 $ (bis 100 Gäste), 19,99 $ (bis 150) und 24,99 $ (bis 200). Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
+        a: 'Events mit bis zu 25 Gästen sind kostenlos. Größere Gruppen kosten 9,99 $ (bis 50 Gäste), 19,99 $ (bis 100), 39,99 $ (bis 150), 59,99 $ (bis 200) und 89,99 $ (unbegrenzt viele Gäste). Unbegrenzte Fotos pro Gast kosten bei jedem Event 9,99 $ dazu. Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
       },
       {
         q: 'Wer kann unsere Fotos sehen?',
@@ -162,7 +162,7 @@ export const de: Dict = {
     eyebrow: 'So funktioniert’s',
     title: ['Fertig in', 'einer Minute.'],
     steps: [
-      { title: ['Erstelle', 'dein Event.'], body: 'Ein Name, ein Film-Look und wie viele Fotos jeder bekommt. Kostenlos bis 50 Gäste.' },
+      { title: ['Erstelle', 'dein Event.'], body: 'Ein Name, ein Film-Look und wie viele Fotos jeder bekommt. Kostenlos bis 25 Gäste.' },
       { title: ['Teile', 'den QR-Code.'], body: 'Druck ihn auf die Einladung, stell ihn auf die Tische oder schick den Link. Gäste sind in Sekunden dabei.' },
       { title: ['Bekomm', 'das Album von allen.'], body: 'Am Ende wird jedes Foto auf einmal entwickelt — ein Album, aus jedem Blickwinkel.' },
     ],
@@ -183,9 +183,9 @@ export const de: Dict = {
   pricing: {
     title: 'Preise — LEFT, die Einwegkamera-App für Events',
     description:
-      'LEFT ist kostenlos für Events mit bis zu 50 Gästen. Größere Gruppen zahlen einmal pro Event, ab 14,99 $. Gäste zahlen nie, und es gibt kein Abo.',
+      'LEFT ist kostenlos für Events mit bis zu 25 Gästen. Größere Gruppen zahlen einmal pro Event, ab 9,99 $. Gäste zahlen nie, und es gibt kein Abo.',
     eyebrow: 'Preise',
-    h1: ['Kostenlos für die meisten Partys.', 'Ein paar Dollar für die großen.'],
+    h1: ['Kostenlos für kleine Runden.', 'Ein Preis für die großen.'],
     lede: 'Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
     band: ['Starte kostenlos.', 'Upgrade nur, wenn deine Gruppe wächst.'],
     picker: {
@@ -195,7 +195,8 @@ export const de: Dict = {
       rollLabel: 'Fotos pro Person',
       rollEach: 'Je {n} Fotos',
       rollUnlimited: 'Unbegrenzt Fotos pro Person',
-      unlimitedPaid: 'Den unbegrenzten Film gibt es mit jedem bezahlten Plan.',
+      unlimitedPaid: 'Unbegrenzte Fotos kosten bei jedem Event {price} dazu.',
+      unlimited: 'Unbegrenzt',
       noSub: 'Kein Abo.',
       mockTitle: 'Sommerparty',
       phone: 'Die Kamera deiner Gäste',
@@ -208,11 +209,11 @@ export const de: Dict = {
     onceFree: 'Nichts zu zahlen, für das ganze Event.',
     oncePaid: 'Einmalig, für das ganze Event.',
     writeTo: 'Schreib an {email}',
-    scaleAria: 'Die vier Pakete',
+    scaleAria: 'Die sechs Pakete',
     upTo: 'bis {n}',
     talk: 'Lass uns reden',
     bigger: 'Größer als unser größtes Paket.',
-    notes: ['Für die meisten Partys', 'Die meisten Hochzeiten', 'Große Feiern', 'Das ganze Dorf'],
+    notes: ['Kleine Partys und Reisen', 'Partys und kleine Hochzeiten', 'Die meisten Hochzeiten', 'Große Feiern', 'Das ganze Dorf', 'Alle, die ihr kennt'],
     every: {
       eyebrow: 'Jedes Event',
       title: ['Kostenlos ist', 'die volle Version.'],
@@ -235,11 +236,11 @@ export const de: Dict = {
     faq: [
       {
         q: 'Was kostet LEFT?',
-        a: 'Events mit bis zu 50 Gästen sind kostenlos. Größere Gruppen kosten 14,99 $ (bis 100 Gäste), 19,99 $ (bis 150) und 24,99 $ (bis 200). Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
+        a: 'Events mit bis zu 25 Gästen sind kostenlos. Größere Gruppen kosten 9,99 $ (bis 50 Gäste), 19,99 $ (bis 100), 39,99 $ (bis 150), 59,99 $ (bis 200) und 89,99 $ (unbegrenzt viele Gäste). Unbegrenzte Fotos pro Gast kosten bei jedem Event 9,99 $ dazu. Der Gastgeber zahlt einmal pro Event. Gäste zahlen nie, und es gibt kein Abo.',
       },
       {
         q: 'Zahlen Gäste etwas?',
-        a: 'Nein. Gäste zahlen nie und brauchen nie ein Konto. Der Gastgeber zahlt einmal für das Event, und nur wenn die Gruppe größer als 50 Leute ist.',
+        a: 'Nein. Gäste zahlen nie und brauchen nie ein Konto. Der Gastgeber zahlt einmal für das Event, und nur wenn die Gruppe größer als 25 Leute ist.',
       },
       {
         q: 'Was bringt ein bezahltes Event?',
@@ -248,7 +249,7 @@ export const de: Dict = {
       { q: 'Gibt es ein Abo?', a: 'Nein. Du zahlst einmal pro Event, in der App. Nichts verlängert sich.' },
       {
         q: 'Was, wenn wir mehr als 200 Leute sind?',
-        a: 'Schreib uns, und wir richten dein Event ein. Die Adresse steht unter den Preisen.',
+        a: 'Nimm das Paket für unbegrenzt viele Gäste. Es ist für Events mit bis zu 500 Leuten gedacht; wenn ihr mehr erwartet, schreib uns. Die Adresse steht unter den Preisen.',
       },
     ],
   },
@@ -261,7 +262,7 @@ export const de: Dict = {
     eyebrow: 'LEFT für Hochzeiten',
     h1: ['Eure Hochzeit,', 'mit den Augen jedes Gastes.'],
     lede: 'Ein QR-Code auf eurer Einladung. Jeder Gast bekommt einen Film auf seinem eigenen Handy, und am Morgen danach erscheint das ganze Album.',
-    facts: ['Kostenlos bis 50 Gäste', 'Keine App und kein Konto für Gäste'],
+    facts: ['Kostenlos bis 25 Gäste', 'Keine App und kein Konto für Gäste'],
     why: ['Die Fotos,', 'von denen ihr nichts wusstet.'],
     reasons: [
       {
@@ -318,7 +319,7 @@ export const de: Dict = {
       },
       {
         q: 'Wie viele Gäste können bei einer Hochzeit mitmachen?',
-        a: 'Bis zu 200. Events mit bis zu 50 Gästen sind kostenlos; größere Hochzeiten zahlen einmal, je nach Größe. Die Pakete stehen auf der Preisseite.',
+        a: 'So viele ihr wollt: Die Pakete reichen von 25 Gästen bis unbegrenzt. Events mit bis zu 25 Gästen sind kostenlos; größere Hochzeiten zahlen einmal, je nach Größe. Die Pakete stehen auf der Preisseite.',
       },
       {
         q: 'Was, wenn die Location schlechtes WLAN oder keinen Empfang hat?',

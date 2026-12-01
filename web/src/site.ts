@@ -50,19 +50,24 @@ export const NAV = [
  * Mirrors `create_event()` on the server (see CLAUDE.md → Pricing). The store
  * is the authority on the final price; these are the US dollar prices.
  *
- * `left_small` ($9.99, the unlimited roll for up to 50 guests) is still not
- * listed: next to "free up to 50" it read as the same offer twice (the
- * user's call, 2026-11-16). The three larger tiers do advertise their
- * unlimited roll since 2026-11-18 (the user): a paid event may pick any roll.
- * "Unlimited" has a fair-use ceiling of 150 per guest (`unlimited_roll_cap()`),
- * named in the fine print under the cards.
+ * Six plans since 2026-12-01 (the user, about $10 under the nearest
+ * competitor per size): free up to 25 guests, then $9.99 (50), $19.99 (100),
+ * $39.99 (150), $59.99 (200) and $89.99 for unlimited guests — a group of
+ * 500 on the server (`max_event_members()`), shown as "Unlimited". The
+ * unlimited roll is an add-on of `ROLL_ADD_ON` on any plan, the free one
+ * included; it has a fair-use ceiling of 150 per guest (`unlimited_roll_cap()`).
  */
 export const TIERS = [
-  { id: 'free', price: 0, guests: 50, features: ['Rolls of 5 to 36 photos', 'All four film looks', 'Missions'], note: 'For most parties' },
-  { id: 'left_medium', price: 14.99, guests: 100, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'Most weddings' },
-  { id: 'left_large', price: 19.99, guests: 150, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'Big celebrations' },
-  { id: 'left_unlimited', price: 24.99, guests: 200, features: ['Unlimited photos', 'All four film looks', 'Missions'], note: 'The whole village' },
+  { id: 'free', price: 0, guests: 25, unlimited: false, note: 'Small parties and trips' },
+  { id: 'left_50', price: 9.99, guests: 50, unlimited: false, note: 'Parties and small weddings' },
+  { id: 'left_100', price: 19.99, guests: 100, unlimited: false, note: 'Most weddings' },
+  { id: 'left_150', price: 39.99, guests: 150, unlimited: false, note: 'Big celebrations' },
+  { id: 'left_200', price: 59.99, guests: 200, unlimited: false, note: 'The whole village' },
+  { id: 'left_500', price: 89.99, guests: 500, unlimited: true, note: 'Everyone you know' },
 ] as const;
+
+/** What the unlimited roll adds to any plan, in US dollars. */
+export const ROLL_ADD_ON = 9.99;
 
 export const LOOKS = [
   { id: 'golden', name: 'Golden', blurb: 'Warm and nostalgic. Soft, sunny colour.' },
@@ -126,7 +131,7 @@ export const HOME_FAQ: Faq[] = [
   {
     icon: 'tag',
     q: 'What does LEFT cost?',
-    a: 'Events with up to 50 guests are free. Larger groups are $14.99 (up to 100 guests), $19.99 (up to 150) and $24.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
+    a: 'Events with up to 25 guests are free. Larger groups are $9.99 (up to 50 guests), $19.99 (up to 100), $39.99 (up to 150), $59.99 (up to 200) and $89.99 (unlimited guests). Unlimited photos per guest add $9.99 to any event. The host pays once per event. Guests never pay, and there is no subscription.',
   },
   {
     icon: 'lock',
@@ -139,11 +144,11 @@ export const HOME_FAQ: Faq[] = [
 export const PRICING_FAQ: Faq[] = [
   {
     q: 'What does LEFT cost?',
-    a: 'Events with up to 50 guests are free. Larger groups are $14.99 (up to 100 guests), $19.99 (up to 150) and $24.99 (up to 200). The host pays once per event. Guests never pay, and there is no subscription.',
+    a: 'Events with up to 25 guests are free. Larger groups are $9.99 (up to 50 guests), $19.99 (up to 100), $39.99 (up to 150), $59.99 (up to 200) and $89.99 (unlimited guests). Unlimited photos per guest add $9.99 to any event. The host pays once per event. Guests never pay, and there is no subscription.',
   },
   {
     q: 'Do guests pay anything?',
-    a: 'No. Guests never pay and never need an account. The host pays once for the event, and only when the group is larger than 50 people.',
+    a: 'No. Guests never pay and never need an account. The host pays once for the event, and only when the group is larger than 25 people.',
   },
   {
     q: 'What does a paid event add?',
@@ -155,6 +160,6 @@ export const PRICING_FAQ: Faq[] = [
   },
   {
     q: 'What if we are more than 200 people?',
-    a: 'Write to us and we will set your event up. The address is under the prices.',
+    a: 'Pick the unlimited-guests plan. It is made for events of up to 500 people; if you expect more, write to us. The address is under the prices.',
   },
 ];
