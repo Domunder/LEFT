@@ -9,8 +9,8 @@
  * and together they decide the price (lib/tiers.ts, 2026-12-01): free up to 25
  * guests, then the group's price — $9.99 up to 50, $19.99 up to 100, $39.99 up
  * to 150, $59.99 up to 200, $89.99 for unlimited guests — and the unlimited
- * roll adds $9.99 to any group. One summary card under the two questions
- * lists the parts and the sum (`PlanReceipt`), and the button carries the sum.
+ * roll adds $9.99 to any group. Each question's row carries its own price
+ * and the button carries the sum.
  * `tierFor()` mirrors that for the button; `create_event()` enforces it, so a
  * modified client gets a refusal rather than a free event.
  *
@@ -26,6 +26,15 @@
  * creator's discount, the total with "No subscription." beside it. The card
  * keeps its height for a free event ("Free", "Included"), so a pick moves
  * nothing. **Not seen on a device.**
+ *
+ * **The card is gone again (2026-12-02, the user, after TestFlight: "remove
+ * this calculation table so everything has a little more space").** The price
+ * stands where the answer in words stood: the group's price ("Free",
+ * "$19.99") at the right end of the Guests row, and "+ $9.99" at the right end
+ * of the roll's row only while the unlimited roll is picked. The bar and the
+ * cards already say the number, so the words ("Up to 50 people", "24 photos
+ * each") and "No subscription." are dropped. The sum is on the button; a
+ * creator's discount is named in the line with the code.
  *
  * **Rebuilt for 1.3.0 (2026-11-28, the plan's step 4):**
  *  - The group is one segment bar with a sliding thumb (`GroupSegments`),
@@ -58,15 +67,14 @@ import { haptic } from '@/lib/haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { CreatingOverlay } from '@/components/ui/creating-overlay';
 import { CameraMock } from '@/components/ui/camera-mock';
 import { GroupSegments } from '@/components/ui/group-segments';
 import { PhoneFrame } from '@/components/ui/phone-frame';
 import { PillButton } from '@/components/ui/pill-button';
-import { PlanReceipt, type ReceiptLine } from '@/components/ui/plan-receipt';
 import { RollChoices } from '@/components/ui/roll-choices';
 import { Rise } from '@/components/ui/rise';
 import { Screen } from '@/components/ui/screen';
@@ -93,8 +101,6 @@ import {
   DEFAULT_GROUP_SIZE,
   DEFAULT_ROLL_SIZE,
   groupPresetFor,
-  groupWords,
-  rollWords,
   type RollSize,
 } from '@/lib/roll';
 import { messageFor } from '@/lib/auth-errors';
@@ -117,7 +123,7 @@ const START_MARGIN_MS = 60_000;
 
 const EASING = Easing.bezier(...Motion.bezier).factory();
 
-/** The group question arrives after the headline, the roll and the price trail it. */
+/** The group question arrives after the headline, the roll and the code trail it. */
 const ENTER_DELAY = { group: 120, roll: 180, price: 240 } as const;
 
 function entering(delay: number) {
@@ -204,26 +210,12 @@ export default function GroupSizeScreen() {
   const discounted = tier !== null && code !== null && code.discountPercent > 0;
 
   /*
-    The price in its parts (2026-12-01), for the summary card: what the group
-    costs, what the unlimited roll adds, and a creator's discount as a line
-    of its own, so the parts always lead to the sum on the button.
+    The price in its parts, each beside the question that sets it: what the
+    group costs, and what the unlimited roll adds — only while it is picked.
   */
   const groupTier = tierFor(groupSize, DEFAULT_ROLL_SIZE, pricing);
-  const lines: ReceiptLine[] = [
-    groupTier
-      ? { label: groupWords(groupSize), value: groupTier.price }
-      : { label: groupWords(groupSize), value: t('onboarding.priceFree'), tone: 'quiet' },
-    rollSize === null
-      ? { label: rollWords(rollSize), value: `+ ${rollAddOnPrice(pricing)}` }
-      : { label: rollWords(rollSize), value: t('onboarding.priceIncluded'), tone: 'quiet' },
-  ];
-  if (discounted) {
-    lines.push({
-      label: t('onboarding.codeDiscount', { percent: code.discountPercent, code: code.code }),
-      value: `− ${code.discountPercent}%`,
-      tone: 'gold',
-    });
-  }
+  const groupPrice = groupTier ? groupTier.price : t('onboarding.priceFree');
+  const rollPrice = rollSize === null ? `+ ${rollAddOnPrice(pricing)}` : null;
 
   function openCode() {
     requestCode({ onDone: setCode });
@@ -391,7 +383,13 @@ export default function GroupSizeScreen() {
         <Animated.View entering={entering(ENTER_DELAY.group)} layout={LAYOUT}>
           <View style={styles.labelRow}>
             <Label small>{t('onboarding.groupLabel')}</Label>
-            <Text style={styles.answer}>{groupWords(groupSize)}</Text>
+            {/* Keyed, so a changed price fades in instead of swapping. */}
+            <Animated.Text
+              key={groupPrice}
+              entering={FadeIn.duration(Motion.duration)}
+              style={[styles.answer, !groupTier && styles.answerQuiet]}>
+              {groupPrice}
+            </Animated.Text>
           </View>
 
           <GroupSegments value={groupSize} onChange={selectGroup} />
@@ -403,7 +401,11 @@ export default function GroupSizeScreen() {
           style={styles.section}>
           <View style={styles.labelRow}>
             <Label small>{t('onboarding.rollLabel')}</Label>
-            <Text style={styles.answer}>{rollWords(rollSize)}</Text>
+            {rollPrice ? (
+              <Animated.Text entering={FadeIn.duration(Motion.duration)} style={styles.answer}>
+                {rollPrice}
+              </Animated.Text>
+            ) : null}
           </View>
 
           {/*
@@ -429,31 +431,19 @@ export default function GroupSizeScreen() {
           <RollChoices value={rollSize} onChange={selectRoll} style={styles.rollChoices} />
         </Animated.View>
 
-        {/*
-          What the two answers cost, in one place (2026-12-01): a line for the
-          group, a line for the roll, the sum. The button repeats the sum.
-        */}
         <Animated.View
           entering={entering(ENTER_DELAY.price)}
           layout={LAYOUT}
           style={styles.receipt}>
-          <PlanReceipt
-            lines={lines}
-            totalLabel={edit ? t('onboarding.priceDue') : t('onboarding.priceTotal')}
-            total={
-              edit
-                ? (upgrade?.price ?? t('onboarding.priceIncluded'))
-                : (tier?.price ?? t('onboarding.priceFree'))
-            }
-            // Only when the event costs something. A free event says nothing.
-            note={(edit ? upgrade : tier) ? t('onboarding.noSubscription') : null}
-          />
-
           {/* A creator's code: asked for quietly, shown once it is in. */}
           {edit ? null : (
             <View style={styles.code}>
-              {code && !discounted ? (
-                <Caption color={Colors.gold}>{t('onboarding.codeAdded', { code: code.code })}</Caption>
+              {code ? (
+                <Caption color={Colors.gold}>
+                  {discounted
+                    ? t('onboarding.codeDiscount', { percent: code.discountPercent, code: code.code })
+                    : t('onboarding.codeAdded', { code: code.code })}
+                </Caption>
               ) : null}
               <Pressable
                 accessibilityRole="button"
@@ -542,14 +532,20 @@ const styles = StyleSheet.create({
   // A question's name on the left, its current answer on the right.
   labelRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    // Held to one height: the roll's row has a price only for the unlimited roll.
+    minHeight: PlanSetup.labelRowHeight,
     marginBottom: PlanSetup.labelGap,
   },
   answer: {
     ...Typography.choice,
     fontSize: PlanSetup.answerSize,
     color: Colors.text,
+    fontVariant: ['tabular-nums'],
+  },
+  answerQuiet: {
+    color: Colors.textDim,
   },
   section: {
     marginTop: PlanSetup.sectionGap,
@@ -570,13 +566,12 @@ const styles = StyleSheet.create({
     marginTop: RollSetup.choicesTop,
   },
   receipt: {
-    marginTop: PlanSetup.receiptTop,
+    marginTop: PlanSetup.codeTop,
   },
   code: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: PlanSetup.codeGap,
-    marginTop: PlanSetup.codeTop,
   },
   codeLink: {
     textDecorationLine: 'underline',

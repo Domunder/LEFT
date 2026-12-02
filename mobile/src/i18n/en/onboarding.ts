@@ -57,11 +57,7 @@ export const onboarding = {
   rollUnlimitedEach: 'Unlimited photos each',
   // 05.1 · the price summary (2026-12-01)
   groupLabel: 'Guests',
-  priceTotal: 'Total',
-  priceIncluded: 'Included',
-  priceDue: 'To pay now',
   shotsLeft: '{count} left',
-  noSubscription: 'No subscription.',
   ctaCreate: 'Create event',
   ctaPaid: 'Continue · {price}',
   ctaOpeningStore: 'Opening the store…',

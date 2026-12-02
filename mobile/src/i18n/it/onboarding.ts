@@ -53,11 +53,7 @@ export const onboarding: Translation<typeof source> = {
   rollUnlimitedEach: 'Foto illimitate a testa',
   // 05.1 · the price summary (2026-12-01)
   groupLabel: 'Ospiti',
-  priceTotal: 'Totale',
-  priceIncluded: 'Incluso',
-  priceDue: 'Da pagare ora',
   shotsLeft: '{count} rimaste',
-  noSubscription: 'Nessun abbonamento.',
   ctaCreate: 'Crea evento',
   ctaPaid: 'Continua · {price}',
   ctaOpeningStore: 'Apertura dello store…',

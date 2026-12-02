@@ -808,6 +808,17 @@ and upload queue that use it are described above.
     beside the group and the "· +$9.99" line under the rolls are gone — this
     supersedes the two sentences above about them. In edit mode the total
     reads "To pay now". **Not seen on a device.**
+  - **The price card is gone again (2026-12-02, the user, after TestFlight:
+    "remove this calculation table"):** `plan-receipt.tsx` is deleted. The
+    group's price ("Free", "$19.99") stands at the right end of the Guests
+    row, "+ $9.99" at the right end of the roll's row only while ∞ is picked;
+    the answers in words and "No subscription." are dropped, the sum is on
+    the button. **Until the four old products are repriced the button's sum
+    is lower than the parts** (it shows the store's price of `left_small` …).
+    **Staging has no `REVENUECAT_SECRET_API_KEY`**: a paid creation there
+    fails after the purchase ("reconcile failed") until the secret is set.
+    Landing's demo photo `20-mia.jpg` was a landscape picture squeezed to
+    2:3; re-cropped from the website's original.
   - **Website:** six plans on the pricing picker, the unlimited roll
     selectable on every one; FAQ, guides and comparisons in all five
     languages; `ROLL_ADD_ON` in `site.ts`.
