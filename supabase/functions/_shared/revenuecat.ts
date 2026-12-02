@@ -51,7 +51,7 @@ export async function maxMembersFor(supabaseUrl: string, productId: string): Pro
 
 /**
  * What a product is worth in the ledger: an event unlock (`maxMembers`) or an
- * upgrade of an existing event (`upgradeSteps`, one to three tiers). Exactly one
+ * upgrade of an existing event (`upgradeSteps`, levels of $10 of list price). Exactly one
  * of the two is set — the table's check constraint insists on it.
  */
 export type ProductGrant =

@@ -18,7 +18,7 @@
  * client inventing an id gets nothing — and the row is recorded under the
  * store's id, the same key the webhook uses, never under the client's string.
  *
- * **Free events never reach the paid path.** Up to 50 guests on a finite roll
+ * **Free events never reach the paid path.** Up to 25 guests on a finite roll
  * the client sends no transaction id and `create_event()` skips the claim — the
  * free tier is enforced in the database, not here, so a client that lies about
  * its group or roll is refused by the RPC rather than by this function.
@@ -46,6 +46,8 @@ type CreateEventBody = {
   /** 1–3 missions per guest, or null/absent for none. */
   missionsPerGuest?: number | null;
   transactionId?: string | null;
+  /** A creator's code typed on 05.1. create_event() decides whether it counts. */
+  creatorCode?: string | null;
 };
 
 Deno.serve(async (req) => {
@@ -62,8 +64,17 @@ Deno.serve(async (req) => {
     return json({ error: 'invalid body' }, 400);
   }
 
-  const { name, eventType, look, endsAt, maxMembers, rollSize, missionsPerGuest, transactionId } =
-    body;
+  const {
+    name,
+    eventType,
+    look,
+    endsAt,
+    maxMembers,
+    rollSize,
+    missionsPerGuest,
+    transactionId,
+    creatorCode,
+  } = body;
 
   /*
     Shape checks only. Every *rule* — the ending being in the future, the group
@@ -132,6 +143,11 @@ Deno.serve(async (req) => {
     */
     p_transaction_id:
       ledgerId ?? (typeof transactionId === 'string' && transactionId ? transactionId : null),
+    // Only sent when there is one, so this function also works against a
+    // database from before create_event() took a code.
+    ...(typeof creatorCode === 'string' && creatorCode.trim()
+      ? { p_creator_code: creatorCode.trim().slice(0, 40) }
+      : {}),
   });
 
   if (error) {

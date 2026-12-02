@@ -10,6 +10,7 @@ import { unhideMoment } from './hidden-moments';
 import { subscribeToChanges } from './realtime';
 import type { RollSize } from './roll';
 import { getSupabase } from './supabase';
+import type { CreatorCode } from './tiers';
 import { t } from '@/i18n';
 import type { Database } from '@/types/database';
 
@@ -41,6 +42,11 @@ export type CreateEventInput = {
    * about it directly and the RPC spends a real ledger row.
    */
   transactionId?: string;
+  /**
+   * A creator's code, checked on 05.1 (`checkCreatorCode()`). The event
+   * remembers it, and a paid event is bought as the discounted product.
+   */
+  creatorCode?: CreatorCode | null;
 };
 
 /**
@@ -66,8 +72,8 @@ export function isPurchaseUnsettled(e: unknown): e is PurchaseUnsettledError {
  * added as a member by trigger — both are already on the returned row.
  *
  * Clients cannot insert into `events`; `create_event()` is the only door, and it
- * decides whether the event needs a purchase (unlimited roll, or more than 100
- * guests) rather than trusting this call.
+ * decides whether the event needs a purchase (unlimited roll, or more guests
+ * than `free_max_members()`) rather than trusting this call.
  *
  * Goes through the `create-event` edge function rather than the RPC directly:
  * `purchaseStoreProduct()` resolves the moment the store takes the money, but
@@ -88,6 +94,7 @@ export async function createEvent(input: CreateEventInput): Promise<Event> {
       rollSize: input.rollSize,
       missionsPerGuest: input.missionsPerGuest ?? null,
       transactionId: input.transactionId ?? null,
+      creatorCode: input.creatorCode?.code ?? null,
     },
   });
 
@@ -101,6 +108,8 @@ export async function createEvent(input: CreateEventInput): Promise<Event> {
     max_members: input.maxMembers,
     missions: input.missionsPerGuest ?? 0,
     paid: Boolean(input.transactionId),
+    // Whether, never which: no codes in analytics.
+    with_code: Boolean(input.creatorCode),
   });
 
   return data.event;
@@ -404,8 +413,8 @@ export type EventPlan = {
 
 /**
  * The plan is not covered by what the event has paid for
- * (`hint = 'payment_required'`). `requiredProductId` is the tier the plan
- * needs (`left_small` … `left_unlimited`) — not necessarily what to buy: an
+ * (`hint = 'payment_required'`). `requiredProductId` is the product that
+ * buys the plan from nothing (`left_roll` … `left_500_roll`) — not necessarily what to buy: an
  * event that already paid buys the difference (`getPlanQuote()`, or
  * `upgradeFor()` in lib/tiers.ts).
  */
@@ -470,8 +479,12 @@ export type PlanQuote = {
   unlockedProductId: string | null;
   /** The tier the plan needs. */
   requiredProductId: string | null;
-  /** What to buy to get there: a tier's product from free, `left_upgrade_*` from a paid tier. */
+  /** What to buy to get there: the plan's own product for an event that never paid, `upgrade_*` for one that did. */
   purchaseProductId: string | null;
+  /** What the event may use today, in units of $10 of list price (0 = free). */
+  unlockedLevel: number;
+  /** Whether the event ever bought an unlock. */
+  paid: boolean;
 };
 
 /**
@@ -488,7 +501,14 @@ export async function getPlanQuote(eventId: string, plan: EventPlan): Promise<Pl
   if (error) throw error;
 
   const row = (data ?? [])[0] as
-    | { unlocked_product: string | null; required_product: string | null; purchase_product: string | null }
+    | {
+        unlocked_product: string | null;
+        required_product: string | null;
+        purchase_product: string | null;
+        // Missing on a server from before 2026-12-01's price list.
+        unlocked_level?: number | null;
+        paid?: boolean | null;
+      }
     | undefined;
   // No row: not this user's event to change. The sheet is the host's alone, so
   // nobody meets this in the normal flow (the server's own wording, untranslated).
@@ -498,6 +518,8 @@ export async function getPlanQuote(eventId: string, plan: EventPlan): Promise<Pl
     unlockedProductId: row.unlocked_product,
     requiredProductId: row.required_product,
     purchaseProductId: row.purchase_product,
+    unlockedLevel: row.unlocked_level ?? 0,
+    paid: row.paid ?? false,
   };
 }
 

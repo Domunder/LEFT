@@ -1387,15 +1387,38 @@ export const RollSetup = {
   /** How far the phone stays inside the content column, each side. */
   phoneInset: 6,
   /** The window's height, as a share of the phone's width. */
-  windowShare: 0.54,
+  windowShare: 0.46,
   fade: ['rgba(16,16,16,0)', '#101010'] as const,
-  fadeHeight: 64,
+  fadeHeight: 48,
   /** Close-up -> the row of rolls. */
   choicesTop: 6,
   /** Share of the row one card takes when three stand side by side. */
   cardBasis: '28%',
   summaryGap: 12,
   footnoteGap: 4,
+} as const;
+
+/**
+ * 05.1's layout since 2026-12-01 (the user: on an iPhone the pricing looked
+ * bad): headline, two labelled questions with their price, the button —
+ * spaced so that all of it fits a 6.1" screen without scrolling.
+ */
+export const PlanSetup = {
+  /** Back button -> headline. */
+  headerGap: 20,
+  /** Headline -> the first question. */
+  headlineGap: 22,
+  /** A question's label row -> its control. */
+  labelGap: 12,
+  /** The group's bar -> the roll's label. */
+  sectionGap: 28,
+  /** The row of rolls -> "Have a code?". */
+  codeTop: 20,
+  codeGap: 12,
+  /** The price at the right end of a label row ("Free", "+ $9.99"). */
+  answerSize: 15,
+  /** A label row's height, with or without a price in it. */
+  labelRowHeight: 22,
 } as const;
 
 /** 02's name suggestions (2026-11-28): a quiet row of pills under the field. */

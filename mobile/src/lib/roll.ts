@@ -19,12 +19,41 @@ export const ROLL_SIZES: readonly RollSize[] = [5, 10, 16, 24, 36, null] as cons
 export const DEFAULT_ROLL_SIZE = 24;
 
 /**
- * 05.1's group presets. Seven, because the row of circles is drawn for seven
- * (`GroupRow.diameters`). `max_members` is a hard cap on joins.
+ * "Unlimited guests" as a number: `max_event_members()`, a fair-use ceiling
+ * like the unlimited roll's. Drawn as "∞", never as 500.
  */
-export const GROUP_PRESETS = [5, 10, 25, 50, 100, 150, 200] as const;
+export const UNLIMITED_GROUP = 500;
+
+/**
+ * 05.1's group presets. Seven, which is what the bar has room for; the last
+ * is "unlimited guests" (2026-12-01 — it took the place of 5, which cost the
+ * same as 10 and 25: nothing). `max_members` is a hard cap on joins.
+ */
+export const GROUP_PRESETS = [10, 25, 50, 100, 150, 200, UNLIMITED_GROUP] as const;
 
 export const DEFAULT_GROUP_SIZE = 25;
+
+/** Whether a group size is the "unlimited guests" plan. */
+export function isUnlimitedGroup(maxMembers: number): boolean {
+  return maxMembers >= UNLIMITED_GROUP;
+}
+
+/** The numeral on a group segment: "100", or "∞". */
+export function groupNumeral(maxMembers: number): string {
+  return isUnlimitedGroup(maxMembers) ? '∞' : String(maxMembers);
+}
+
+/** "Up to 100 people", or "Unlimited guests". */
+export function groupWords(maxMembers: number): string {
+  return isUnlimitedGroup(maxMembers)
+    ? t('onboarding.groupUnlimited')
+    : t('onboarding.groupUpTo', { count: maxMembers });
+}
+
+/** The preset a group size is shown as: itself, or the next one up. */
+export function groupPresetFor(maxMembers: number): number {
+  return GROUP_PRESETS.find((preset) => preset >= maxMembers) ?? UNLIMITED_GROUP;
+}
 
 export function isUnlimited(roll: RollSize): roll is null {
   return roll === null;

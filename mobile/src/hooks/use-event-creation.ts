@@ -34,7 +34,7 @@ import {
   PURCHASES_UNAVAILABLE,
   purchaseTier,
 } from '@/lib/purchases';
-import { tierFor } from '@/lib/tiers';
+import { discountedTier, tierFor } from '@/lib/tiers';
 
 /**
  * Waits between creation attempts while a purchase settles, in ms.
@@ -116,7 +116,10 @@ export function useEventCreation(): EventCreation {
         server refuses a paid group size without a receipt whatever this says, so
         a wrong answer here is a bad screen rather than a free event.
       */
-      const tier = tierFor(input.maxMembers, input.rollSize);
+      const listTier = tierFor(input.maxMembers, input.rollSize);
+      // With a creator's code the same tier is bought as its discounted
+      // product; create_event() spends that only on an event with the code.
+      const tier = listTier ? discountedTier(listTier, input.creatorCode) : null;
       if (!tier) {
         setPhase({ kind: 'creating' });
         return await createEvent({ ...input, missionsPerGuest: input.missionsPerGuest ?? null });

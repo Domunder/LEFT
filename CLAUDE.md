@@ -783,6 +783,111 @@ and upload queue that use it are described above.
   05.1 shows the price on the button only; under the choices a paid event says
   "No subscription." and a free one says nothing.
 
+- **Pricing, third version (2026-12-01, the user, after reading once.film's
+  list: about $10 under it per size, and its unlimited-shots add-on; branch
+  `feature/pricing`, replacing the second version below before that reached
+  production — NOT live: on staging since 2026-12-01, not on production;
+  store products not created):** free up to 25 guests; **$9.99 up to 50,
+  $19.99 up to 100, $39.99 up to 150, $59.99 up to 200, $89.99 "unlimited
+  guests"** (a group of 500, `max_event_members()`, drawn as ∞); **the
+  unlimited roll adds $9.99 to any group**, the free one included. Migration
+  `20261201000000_pricing_3.sql`, verified on staging with SQL as a host in a
+  rolled-back transaction (the local stack was not running).
+  - **Every combination is a store product**: `left_roll` (25 + ∞),
+    `left_50` / `left_small`, `left_100` / `left_medium`, `left_150` /
+    `left_large`, `left_200` / `left_unlimited`, `left_500` /
+    `left_500_roll`. The four old ids are the combinations *with* the
+    unlimited roll on purpose: a released app buys them for "this group, any
+    roll", and they still cover that — an old app can never pay for something
+    this server refuses.
+  - **Everything is levels of $10**: `plan_level()` = `group_level()` + 1
+    for the unlimited roll; `product_level()`; upgrades `upgrade_10` …
+    `_90`. The tier functions (`tier_product`, `plan_tier`, `tier_level`, …)
+    are dropped. `event_plan_quote()` also returns `unlocked_level`,
+    `required_level`, `paid`.
+  - **App:** `lib/tiers.ts` (`GroupTier` with two products, `tierFor()`
+    returns the plan's product, `upgradeFor()` takes `{ level, paid }`);
+    05.1 shows the group's price beside the group, "Unlimited photos each ·
+    +$9.99" under the rolls, and the sum on the button. Group presets are
+    10 · 25 · 50 · 100 · 150 · 200 · ∞ (5 is gone; `lib/roll.ts`). 10's badge
+    reads "3 joined" for an unlimited group.
+  - **05.1 laid out again the same day (the user: on an iPhone the pricing
+    "looks bad"):** each question is a label with its answer at the right
+    end of the row, the subcopy and divider are gone, the close-up is
+    shorter (`RollSetup.windowShare` 0.46), and **one card adds the price
+    up** (`components/ui/plan-receipt.tsx`, tokens `PlanReceipt`,
+    `PlanSetup`): the group, the roll ("Included" / "+ $9.99"), a creator's
+    discount as its own line, the total with "No subscription." The price
+    beside the group and the "· +$9.99" line under the rolls are gone — this
+    supersedes the two sentences above about them. In edit mode the total
+    reads "To pay now". **Not seen on a device.**
+  - **The price card is gone again (2026-12-02, the user, after TestFlight:
+    "remove this calculation table"):** `plan-receipt.tsx` is deleted. The
+    group's price ("Free", "$19.99") stands at the right end of the Guests
+    row, "+ $9.99" at the right end of the roll's row only while ∞ is picked;
+    the answers in words and "No subscription." are dropped, the sum is on
+    the button. **Until the four old products are repriced the button's sum
+    is lower than the parts** (it shows the store's price of `left_small` …).
+    **Staging has no `REVENUECAT_SECRET_API_KEY`**: a paid creation there
+    fails after the purchase ("reconcile failed") until the secret is set.
+    Landing's demo photo `20-mia.jpg` was a landscape picture squeezed to
+    2:3; re-cropped from the website's original.
+  - **Website:** six plans on the pricing picker, the unlimited roll
+    selectable on every one; FAQ, guides and comparisons in all five
+    languages; `ROLL_ADD_ON` in `site.ts`.
+  - **Release order changed:** create the products → `db:push:prod` (the new
+    server understands old and new ids) → release the app → reprice the four
+    old products and deploy the website. The released app against the new
+    server still offers 26–50 guests as free (refused, no money taken).
+  - **Not seen on a device; no purchase ran.** 10's bubbles with hundreds of
+    members are untried. The second version's details below are history.
+
+- **Pricing, second version (2026-11-30, the user; branch `feature/pricing`,
+  replacing the bullet above — NOT live: migration on staging since
+  2026-11-30, not on production; store prices unchanged, website and
+  marketing still say the old ones):** free up to
+  **25** guests on a finite roll (25 is a group size 05.1 offers); `left_small`
+  $9.99 up to 50 guests, any roll (and the unlimited roll in a smaller
+  group); `left_medium` $29.99; `left_large` $39.99; `left_unlimited` $49.99.
+  Migration `20261130000000_pricing_2.sql`, verified locally with SQL as the
+  host. Upgrades are counted in **levels of $10 of list price**
+  (`tier_level()`: 1, 3, 4, 5; `purchases.upgrade_steps` now holds levels):
+  `left_upgrade_10` / `_20` / `_30` / `_40` — **none exists in a store**.
+  Events that exist keep their plan (`event_unlocked_tier()`); an event that
+  never paid buys the tier's own product when it grows. **The app no longer
+  has the price list built in:** `loadPricing()` in `lib/tiers.ts` reads the
+  free limit and the tiers from `pricing()` and the amounts from the store,
+  05.1 reads them through `usePricing()`; the constants there are only the
+  fallback. The released app still has the old list built in: after the
+  switch it shows the old price on the button and offers 26–50 guests as
+  free, which the server refuses. **Not seen on a device; no real purchase
+  ran.** Release order: new app version out, then store prices,
+  `db:push:prod` and the website on the same day.
+
+- **Creator codes (2026-11-30, the user; same branch, NOT live: migration
+  on staging since 2026-11-30, not on production; the discounted products
+  exist in no store):** a creator or
+  photographer gets a code ("ANNA200"); a host types it on 05.1 ("Have a
+  code?" → the native sheet `code-sheet`, `lib/code-request.ts`). Migration
+  `20261130010000_creator_codes.sql`, verified locally with SQL and, for
+  `create-event`, over HTTP. `creator_codes` is the operator's table (no
+  client access; rows are added with SQL). `check_creator_code()` answers
+  05.1; `create_event()` takes `p_creator_code` and writes
+  `events.creator_code` **on paid and free events**, dropping a code that is
+  not usable today without an error. A paid event with a code is bought as
+  the tier's discounted product, `left_small_c25` / `left_medium_c25` /
+  `left_large_c25` / `left_unlimited_c25` (25% off, the price set in the
+  stores). **A discounted purchase can only be spent on an event carrying a
+  code with that discount** — a trigger on `purchases`, so it holds for every
+  door. The discount applies at creation only; a later plan change is sold at
+  the list price. The operator reads `creator_code_sales` and
+  `creator_code_summary` (service role; the commission there is a US
+  estimate at 85% proceeds — pay from the store's own reports). Deal agreed:
+  25% off for the host, 50% of what LEFT receives to the creator, 6 months
+  for creators, 12 for photographers. **Not built:** a code in the invite or
+  a link, the code in Event settings, free top-tier events for creators.
+  **Not seen on a device; no purchase ran.**
+
 Statuses: `setup → live → developed`. Clients cannot write `status`, `ends_at`,
 `roll_size`, `max_members` or `shots_taken`, cannot INSERT events or photos, and
 cannot UPDATE a photo row or DELETE a roster row — `create_event()`,

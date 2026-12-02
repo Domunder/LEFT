@@ -88,8 +88,8 @@ export type OnboardingDraft = {
     status: 'setup' | 'live' | 'developed';
     /** The end the event had when editing began (ISO). */
     endsAt: string;
-    /** The tier the event has paid for; null is the free plan. */
-    unlockedProductId: string | null;
+    /** What the event may use without paying again (`event_plan_quote()`). */
+    unlocked: { level: number; paid: boolean };
   };
 };
 

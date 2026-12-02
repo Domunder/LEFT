@@ -6,14 +6,35 @@
  * shots each" is a unit anyone who has held a disposable camera understands.
  *
  * The two answers are independent — changing the group does not touch the roll —
- * and together they decide the price (lib/tiers.ts): free up to 50 guests on a
- * finite roll, then one purchase sized by the group — $9.99 for the unlimited
- * roll in a small group, 15 up to 100 guests, 20 up to 150, 25 up to 200.
+ * and together they decide the price (lib/tiers.ts, 2026-12-01): free up to 25
+ * guests, then the group's price — $9.99 up to 50, $19.99 up to 100, $39.99 up
+ * to 150, $59.99 up to 200, $89.99 for unlimited guests — and the unlimited
+ * roll adds $9.99 to any group. Each question's row carries its own price
+ * and the button carries the sum.
  * `tierFor()` mirrors that for the button; `create_event()` enforces it, so a
  * modified client gets a refusal rather than a free event.
  *
  * The price is on the button that charges it; under the choices a paid event
  * says only "No subscription." (the user's call, 2026-11-15).
+ *
+ * **Laid out again 2026-12-01 (the user: on an iPhone the pricing looked
+ * bad).** The price stood in three places — a tag beside the group, a line
+ * under the rolls, the button — on a column too long for the screen. Now:
+ * each question is a label with its answer at the right end of the same row
+ * ("Guests · Up to 100 people"), the subcopy and the divider are gone, the
+ * close-up is shorter, and one card adds it up: the group, the roll, a
+ * creator's discount, the total with "No subscription." beside it. The card
+ * keeps its height for a free event ("Free", "Included"), so a pick moves
+ * nothing. **Not seen on a device.**
+ *
+ * **The card is gone again (2026-12-02, the user, after TestFlight: "remove
+ * this calculation table so everything has a little more space").** The price
+ * stands where the answer in words stood: the group's price ("Free",
+ * "$19.99") at the right end of the Guests row, and "+ $9.99" at the right end
+ * of the roll's row only while the unlimited roll is picked. The bar and the
+ * cards already say the number, so the words ("Up to 50 people", "24 photos
+ * each") and "No subscription." are dropped. The sum is on the button; a
+ * creator's discount is named in the line with the code.
  *
  * **Rebuilt for 1.3.0 (2026-11-28, the plan's step 4):**
  *  - The group is one segment bar with a sliding thumb (`GroupSegments`),
@@ -44,9 +65,9 @@
 
 import { haptic } from '@/lib/haptics';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 
 import { CreatingOverlay } from '@/components/ui/creating-overlay';
@@ -59,14 +80,12 @@ import { Rise } from '@/components/ui/rise';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { em } from '@/components/ui/rich';
-import { Body, Caption, Display, Label } from '@/components/ui/typography';
+import { Caption, Display, Label } from '@/components/ui/typography';
 import { DEFAULT_LOOK } from '@/constants/looks';
 import {
   Colors,
-  GroupRow,
-  GroupSegments as SegmentTokens,
-  LengthChoice,
   Motion,
+  PlanSetup,
   RollSetup,
   Spacing,
   Springs,
@@ -78,18 +97,34 @@ import { t } from '@/i18n';
 import { setEventReveal, setEventStart } from '@/lib/events';
 import { applyCover, choiceSource, DEFAULT_COVER } from '@/lib/event-cover';
 import { draftToCreateEventInput, useGlow, useOnboarding, useStep } from '@/lib/onboarding-draft';
-import { DEFAULT_GROUP_SIZE, DEFAULT_ROLL_SIZE, rollWords, type RollSize } from '@/lib/roll';
+import {
+  DEFAULT_GROUP_SIZE,
+  DEFAULT_ROLL_SIZE,
+  groupPresetFor,
+  type RollSize,
+} from '@/lib/roll';
 import { messageFor } from '@/lib/auth-errors';
 import { changeEventPlan, PurchaseCancelledError, type PlanChangePhase } from '@/lib/purchases';
-import { ctaLabel, tierFor, tierOfProduct, upgradeFor, type EventTier } from '@/lib/tiers';
+import { requestCode } from '@/lib/code-request';
+import {
+  ctaLabel,
+  discountedTier,
+  loadPricing,
+  rollAddOnPrice,
+  tierFor,
+  upgradeFor,
+  usePricing,
+  type CreatorCode,
+  type EventTier,
+} from '@/lib/tiers';
 
 /** A start closer than this is "now": the host starts the event on 10. */
 const START_MARGIN_MS = 60_000;
 
 const EASING = Easing.bezier(...Motion.bezier).factory();
 
-/** The group question arrives after the headline, the roll trails it. */
-const ENTER_DELAY = { group: 120, roll: 180 } as const;
+/** The group question arrives after the headline, the roll and the code trail it. */
+const ENTER_DELAY = { group: 120, roll: 180, price: 240 } as const;
 
 function entering(delay: number) {
   return FadeInDown.duration(Motion.duration).easing(EASING).delay(delay);
@@ -136,7 +171,7 @@ export default function GroupSizeScreen() {
 
   // Preseeded like 02/03/04, so there is no empty state and the CTA is never
   // disabled. Returning to this screen restores the earlier choices.
-  const [groupSize, setGroupSize] = useState(draft.maxMembers ?? DEFAULT_GROUP_SIZE);
+  const [groupSize, setGroupSize] = useState(groupPresetFor(draft.maxMembers ?? DEFAULT_GROUP_SIZE));
 
   // `undefined` in the draft is "never asked"; null is a deliberate unlimited roll.
   const [rollSize, setRollSize] = useState<RollSize>(
@@ -156,8 +191,36 @@ export default function GroupSizeScreen() {
   /** The event exists and its last settings are being written. */
   const [finishing, setFinishing] = useState(false);
 
-  // A mirror of the server's rule, for the copy and the button only.
-  const tier = tierFor(groupSize, rollSize);
+  // A mirror of the server's rule, for the copy and the button only. It
+  // follows the server's free limit and the store's prices once they answer.
+  const pricing = usePricing();
+  useEffect(() => {
+    void loadPricing();
+  }, []);
+  const listTier = tierFor(groupSize, rollSize, pricing);
+
+  /*
+    A creator's code (2026-11-30), typed in `code-sheet` and checked by the
+    server. The event remembers it, paid or free; a paid event is bought as
+    the tier's discounted product, so the price here and on the button drops.
+    Not when editing: the discount belongs to the creation.
+  */
+  const [code, setCode] = useState<CreatorCode | null>(null);
+  const tier = listTier ? discountedTier(listTier, code, pricing) : null;
+  const discounted = tier !== null && code !== null && code.discountPercent > 0;
+
+  /*
+    The price in its parts, each beside the question that sets it: what the
+    group costs, and what the unlimited roll adds — only while it is picked.
+  */
+  const groupTier = tierFor(groupSize, DEFAULT_ROLL_SIZE, pricing);
+  const groupPrice = groupTier ? groupTier.price : t('onboarding.priceFree');
+  const rollPrice = rollSize === null ? `+ ${rollAddOnPrice(pricing)}` : null;
+
+  function openCode() {
+    requestCode({ onDone: setCode });
+    router.push('/code-sheet');
+  }
 
   /*
     Editing an existing event (`lib/event-edit.ts`): the same two questions,
@@ -166,7 +229,10 @@ export default function GroupSizeScreen() {
   */
   const edit = draft.edit ?? null;
   const [planPhase, setPlanPhase] = useState<PlanChangePhase | 'idle' | null>(null);
-  const upgrade = edit && tier ? upgradeFor(tierOfProduct(edit.unlockedProductId), tier) : null;
+  const upgrade =
+    edit && tier
+      ? upgradeFor(edit.unlocked, tier, pricing)
+      : null;
 
   async function savePlan() {
     if (!edit || planPhase !== null) return;
@@ -242,7 +308,7 @@ export default function GroupSizeScreen() {
       across a retry so a second attempt never charges twice.
     */
     const began = Date.now();
-    const event = await creation.submit(narrowed.input);
+    const event = await creation.submit({ ...narrowed.input, creatorCode: code });
     // Null means the hook's phase now explains why — including a cancelled sheet,
     // which returns to idle and says nothing.
     if (!event) return;
@@ -295,10 +361,6 @@ export default function GroupSizeScreen() {
         <Display size="md" style={styles.headline}>
           {em(t('onboarding.groupHeadline'))}
         </Display>
-
-        <Body small style={styles.subcopy}>
-          {t('onboarding.groupSubcopy')}
-        </Body>
       </Rise>
 
       {/*
@@ -319,32 +381,32 @@ export default function GroupSizeScreen() {
         // child pan the whole view.
         horizontal={false}>
         <Animated.View entering={entering(ENTER_DELAY.group)} layout={LAYOUT}>
-          <View style={styles.answerRow}>
-            <Text style={styles.answer}>{t('onboarding.groupUpTo', { count: groupSize })}</Text>
+          <View style={styles.labelRow}>
+            <Label small>{t('onboarding.groupLabel')}</Label>
             {/* Keyed, so a changed price fades in instead of swapping. */}
             <Animated.Text
-              key={tier?.price ?? 'free'}
+              key={groupPrice}
               entering={FadeIn.duration(Motion.duration)}
-              style={[styles.priceTag, !tier && styles.priceFree]}>
-              {edit
-                ? upgrade
-                  ? `+ ${upgrade.price}`
-                  : ''
-                : tier
-                  ? tier.price
-                  : t('onboarding.priceFree')}
+              style={[styles.answer, !groupTier && styles.answerQuiet]}>
+              {groupPrice}
             </Animated.Text>
           </View>
 
           <GroupSegments value={groupSize} onChange={selectGroup} />
         </Animated.View>
 
-        <Animated.View layout={LAYOUT} style={styles.divider} />
-
-        <Animated.View entering={entering(ENTER_DELAY.roll)} layout={LAYOUT}>
-          <Label small style={styles.sectionLabel}>
-            {t('onboarding.rollLabel')}
-          </Label>
+        <Animated.View
+          entering={entering(ENTER_DELAY.roll)}
+          layout={LAYOUT}
+          style={styles.section}>
+          <View style={styles.labelRow}>
+            <Label small>{t('onboarding.rollLabel')}</Label>
+            {rollPrice ? (
+              <Animated.Text entering={FadeIn.duration(Motion.duration)} style={styles.answer}>
+                {rollPrice}
+              </Animated.Text>
+            ) : null}
+          </View>
 
           {/*
             A close-up of the top of the phone: the event's picture, its name
@@ -367,16 +429,33 @@ export default function GroupSizeScreen() {
           </View>
 
           <RollChoices value={rollSize} onChange={selectRoll} style={styles.rollChoices} />
+        </Animated.View>
 
-          <Body small color={Colors.textDim} style={styles.rollSummary}>
-            {rollWords(rollSize)}
-          </Body>
-          {/* Only when the event costs something. A free event says nothing here. */}
-          {tier ? (
-            <Caption color={Colors.textFaint} style={styles.price}>
-              {t('onboarding.noSubscription')}
-            </Caption>
-          ) : null}
+        <Animated.View
+          entering={entering(ENTER_DELAY.price)}
+          layout={LAYOUT}
+          style={styles.receipt}>
+          {/* A creator's code: asked for quietly, shown once it is in. */}
+          {edit ? null : (
+            <View style={styles.code}>
+              {code ? (
+                <Caption color={Colors.gold}>
+                  {discounted
+                    ? t('onboarding.codeDiscount', { percent: code.discountPercent, code: code.code })
+                    : t('onboarding.codeAdded', { code: code.code })}
+                </Caption>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={Spacing.md}
+                disabled={creation.busy || created}
+                onPress={code ? () => setCode(null) : openCode}>
+                <Caption color={Colors.textDim} style={styles.codeLink}>
+                  {code ? t('onboarding.codeRemove') : t('onboarding.codeLink')}
+                </Caption>
+              </Pressable>
+            </View>
+          )}
         </Animated.View>
       </ScrollView>
 
@@ -437,15 +516,11 @@ export default function GroupSizeScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    marginBottom: GroupRow.headerGap,
+    marginBottom: PlanSetup.headerGap,
   },
   headline: {
     textAlign: 'center',
-    marginBottom: GroupRow.headlineGap,
-  },
-  subcopy: {
-    textAlign: 'center',
-    marginBottom: GroupRow.subcopyGap,
+    marginBottom: PlanSetup.headlineGap,
   },
   scroll: {
     flex: 1,
@@ -454,23 +529,26 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
   },
-  answerRow: {
+  // A question's name on the left, its current answer on the right.
+  labelRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: SegmentTokens.headingGap,
+    // Held to one height: the roll's row has a price only for the unlimited roll.
+    minHeight: PlanSetup.labelRowHeight,
+    marginBottom: PlanSetup.labelGap,
   },
   answer: {
-    ...Typography.groupHeading,
+    ...Typography.choice,
+    fontSize: PlanSetup.answerSize,
     color: Colors.text,
+    fontVariant: ['tabular-nums'],
   },
-  priceTag: {
-    ...Typography.numeric,
-    fontSize: SegmentTokens.priceSize,
-    color: Colors.text,
-  },
-  priceFree: {
+  answerQuiet: {
     color: Colors.textDim,
+  },
+  section: {
+    marginTop: PlanSetup.sectionGap,
   },
   // Only the top of the phone: the rest is cut off and fades into the page.
   closeUp: {
@@ -487,22 +565,16 @@ const styles = StyleSheet.create({
   rollChoices: {
     marginTop: RollSetup.choicesTop,
   },
-  rollSummary: {
-    textAlign: 'center',
-    marginTop: RollSetup.summaryGap,
+  receipt: {
+    marginTop: PlanSetup.codeTop,
   },
-  divider: {
-    height: 1,
-    backgroundColor: GroupRow.divider,
-    marginTop: GroupRow.bottomGap,
-    marginBottom: GroupRow.dividerGap,
+  code: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: PlanSetup.codeGap,
   },
-  sectionLabel: {
-    marginBottom: LengthChoice.labelGap,
-  },
-  price: {
-    textAlign: 'center',
-    marginTop: RollSetup.footnoteGap,
+  codeLink: {
+    textDecorationLine: 'underline',
   },
   cta: {
     marginTop: Spacing.lg,

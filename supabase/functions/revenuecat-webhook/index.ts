@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     escapes to the outer handler and returns non-200 so RevenueCat retries. Only a
     genuine null lands in the branch below.
   */
-  // An event unlock (left_small … left_unlimited) or an upgrade (left_upgrade_*).
+  // An event unlock (public.unlock_max_members() knows the ids) or an upgrade (upgrade_10 … _90).
   const grant = await grantFor(Deno.env.get('SUPABASE_URL')!, productId);
   if (!grant) {
     // A config error, not a transient one — 200 so it is not retried five times.

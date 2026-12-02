@@ -20,7 +20,10 @@ import { revealModeOf, type Event } from './events';
 import { useOnboarding, type OnboardingDraft } from './onboarding-draft';
 
 /** The draft a creation step shows for this event. */
-export function draftFromEvent(event: Event, unlockedProductId: string | null): OnboardingDraft {
+export function draftFromEvent(
+  event: Event,
+  unlocked: { level: number; paid: boolean }
+): OnboardingDraft {
   return {
     filmName: event.name,
     look: event.look,
@@ -33,7 +36,7 @@ export function draftFromEvent(event: Event, unlockedProductId: string | null): 
       eventId: event.id,
       status: event.status,
       endsAt: event.ends_at,
-      unlockedProductId,
+      unlocked,
     },
   };
 }

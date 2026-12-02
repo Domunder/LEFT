@@ -319,6 +319,16 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="code-sheet"
+                options={{
+                  presentation: 'formSheet',
+                  sheetAllowedDetents: 'fitToContents',
+                  sheetGrabberVisible: true,
+                  sheetCornerRadius: Radii.sheet,
+                  contentStyle: { backgroundColor: Colors.card },
+                }}
+              />
+              <Stack.Screen
                 name="name-sheet"
                 options={{
                   presentation: 'formSheet',
