@@ -70,7 +70,7 @@ export const en = {
   },
 
   home: {
-    title: 'LEFT — The disposable camera app for weddings, parties and trips',
+    title: 'LEFT app — the disposable camera for weddings, parties and trips',
     description:
       'Guests join by link or QR code and get a limited roll of photos. Nothing is visible until the event ends — then the whole group’s film is developed together.',
     eyebrow: 'A disposable camera for events',
@@ -217,12 +217,12 @@ export const en = {
   },
 
   wedding: {
-    title: 'Wedding disposable camera app — LEFT for weddings',
+    title: 'Wedding photo sharing app — disposable camera for guests | LEFT',
     description:
-      'A disposable camera for every wedding guest, on their own phone. Print the QR code on your invitation, every guest shoots a limited roll, and the whole album appears the morning after.',
+      'Wedding photo sharing with a disposable camera for every guest, on their own phone. Print the QR code on your invitation, every guest shoots a limited roll, and the whole album appears the morning after.',
     crumb: 'Weddings',
     eyebrow: 'LEFT for weddings',
-    h1: ['Your wedding,', 'through every guest’s eyes.'],
+    h1: ['Wedding photo sharing,', 'through every guest’s eyes.'],
     lede: 'Put one QR code on your invitation. Every guest gets a roll of photos on their own phone, and the whole album appears the morning after.',
     facts: ['Free for up to 25 guests', 'No app or account for guests'],
     why: ['The photos', 'you never knew were taken.'],

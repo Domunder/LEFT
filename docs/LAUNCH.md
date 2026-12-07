@@ -365,13 +365,16 @@ Danach
 
 **Name (30):** `LEFT – Disposable Event Camera`
 
-**Subtitle (30):** `One roll each. Reveal together`
+**Subtitle (30):** `Wedding & party photo sharing` (29 Zeichen, Stand 2026-12-07; vorher `One roll each. Reveal together`, das keine Suchwörter trug)
 
 **Promotional text (170):** (165 Zeichen, Stand 2026-11-19 mit Missionen)
 `Give every guest a roll of film and a secret mission. No sign-up, just a link or a QR code. The photos stay hidden until it’s over — then everyone sees them at once.`
 
-**Keywords (100):**
-`guest,album,film,qr,birthday,reveal,retro,vintage,analog,shared,group,roll,bachelorette,reunion,trip`
+**Keywords (100):** (Stand 2026-12-07, aus den Search-Console-Anfragen; 98 Zeichen — setzt den neuen Subtitle voraus)
+`guest,qr,album,booth,photobooth,share,scavenger,hunt,birthday,bachelorette,trip,film,retro,instant`
+
+Bleibt der alte Subtitle, stattdessen (95 Zeichen):
+`wedding,photo,sharing,guest,qr,album,booth,scavenger,hunt,birthday,bachelorette,trip,film,retro`
 
 **Description:**
 
